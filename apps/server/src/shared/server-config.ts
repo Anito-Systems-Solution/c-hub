@@ -1,0 +1,41 @@
+import { ChubError } from "@chub/core";
+import { z } from "zod";
+
+const masterKeyBytes = 32;
+
+// Key order is the order invalid variables are reported in.
+const schema = z.object({
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  CHUB_PUBLIC_URL: z.url(),
+  CHUB_PORT: z.coerce.number().int().min(1).max(65_535).default(8080),
+  CHUB_LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+  CHUB_MASTER_KEY: z.base64().refine((key) => Buffer.from(key, "base64").length === masterKeyBytes),
+});
+
+export interface ServerConfig {
+  databaseUrl: string;
+  publicUrl: string;
+  port: number;
+  logLevel: "debug" | "info" | "warn" | "error";
+  masterKey: Buffer;
+}
+
+/**
+ * Reads the server's configuration from environment variables. Throws CHUB_E_CONFIG_INVALID naming every bad
+ * variable in `details.variables`, never their values: CHUB_MASTER_KEY and DATABASE_URL are Secrets.
+ */
+export function loadServerConfig(env: Readonly<Record<string, string | undefined>>): ServerConfig {
+  const parsed = schema.safeParse(env);
+  if (!parsed.success) {
+    const variables = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0])))];
+    throw new ChubError("CHUB_E_CONFIG_INVALID", { details: { variables } });
+  }
+  const values = parsed.data;
+  return {
+    databaseUrl: values.DATABASE_URL,
+    publicUrl: values.CHUB_PUBLIC_URL,
+    port: values.CHUB_PORT,
+    logLevel: values.CHUB_LOG_LEVEL,
+    masterKey: Buffer.from(values.CHUB_MASTER_KEY, "base64"),
+  };
+}

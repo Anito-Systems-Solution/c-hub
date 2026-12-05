@@ -1,0 +1,10 @@
+# Only what the image build copies; everything else stays out of the build context.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+reference
+tests
+docs
+workers
+.scratch
