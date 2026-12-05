@@ -4,13 +4,13 @@
 // actual source at the pinned commits. If one fails, upstream changed: re-verify
 // the design section named in `dep` before rebasing the vendored copy.
 //
-// Usage: node tests/facts/design-facts.test.mjs [dir containing ai-memory/ graphify/ floorplan/]
+// Usage: node scripts/verify-upstream-facts.mjs [dir containing ai-memory/ graphify/ floorplan/]
 //        (defaults to ./reference at the project root)
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-const ROOT = process.argv[2] || path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../reference");
+const ROOT = process.argv[2] || path.resolve(path.dirname(new URL(import.meta.url).pathname), "../reference");
 if (!fs.existsSync(ROOT)) { console.error(`reference repos not found at ${ROOT}`); process.exit(2); }
 const P = (...p) => path.join(ROOT, ...p);
 const read = (...p) => fs.readFileSync(P(...p), "utf8");

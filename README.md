@@ -1,41 +1,33 @@
 # chub
 
-One shared place where a team and their AI agents can see **what agents did**, **how the code connects**, and **what's unhealthy** in it.
+One shared place where a team and their AI Agents can see **what Agents did**, **how the code connects**, and **what's unhealthy** in it.
 
-chub is a new product. It lifts specific implementation code from three open-source projects instead of forking them:
+chub is a self-hosted team server plus a `chub` CLI. It records every Agent Session, routes work through GitHub Issues with atomic Claims, keeps a code graph, Blueprint and Health checks, indexes docs, stores Secrets that Agents use without seeing, manages Skills, and runs a learning loop that improves Skills only when evals prove it.
 
-| Capability | Lifted from | What we want from it |
-|---|---|---|
-| Activity record ("team brain") | [ai-memory](https://github.com/akitaonrails/ai-memory) (Rust, MIT) | Capture every agent session (prompts, tool calls, changes) into one central store, so any agent or person can see what was done and why |
-| Code knowledge graph | [Graphify](https://github.com/Graphify-Labs/graphify) (Python, Apache-2.0 + MIT) | A queryable graph where every edge is explained and tagged EXTRACTED / INFERRED / AMBIGUOUS. Its "dot galaxy" visual is not used. |
-| Blueprint + health | [Floorplan](https://github.com/haydenschmitty/floorplan) (Node, MIT) | A visual map of how every file and route connects, dead-code spotting, and Health checks with ready-to-paste fixes |
+It lifts specific implementation code from open-source projects instead of forking them (ADR 0001, `LIFTED.md`):
+
+| Capability | Lifted from |
+|---|---|
+| Activity record | [ai-memory](https://github.com/akitaonrails/ai-memory) (Rust, MIT) |
+| Code knowledge graph | [Graphify](https://github.com/Graphify-Labs/graphify) (Python, Apache-2.0 + MIT) |
+| Blueprint and Health | [Floorplan](https://github.com/haydenschmitty/floorplan) (Node, MIT) |
 
 ## Status
 
-**Design phase. No product code yet.** We're working through the design by grilling (a structured Q&A in rounds). See [`docs/grilling/`](docs/grilling/).
+**In development.** Progress, what's next and what's in progress: the repo's Milestones and Issues, or `scripts/dev-status.sh`.
 
-The earlier "fork ai-memory" design ([`docs/design/system-design-v2.html`](docs/design/system-design-v2.html)) is **superseded** by the decision not to fork. Its research and upstream facts are still valid.
+## Start here
 
-## Layout
-
-```
-chub/
-  README.md               this file
-  docs/
-    grilling/             design Q&A rounds: open questions and answers
-    design/               design documents (v2: forking design, superseded)
-    research/             facts about the three upstream codebases
-    archive/              earlier artifacts kept for reference
-      architecture-map-v1/  first map by other agents (self-referential tests; see v2 audit)
-  tests/
-    facts/                checks every upstream fact the design relies on
-  reference/              pinned clones of the three upstreams (gitignored, read-only)
-```
-
-Two more files appear as decisions settle: `GLOSSARY.md` (domain terms) and `docs/adr/` (architecture decision records).
+- `AGENTS.md`: the rules for every Agent and person working on chub
+- `GLOSSARY.md`: domain language
+- `docs/agents/`: the architecture map, engineering rules, folder structure, verification and work-list rules
+- `docs/adr/`: decisions
+- `docs/research/`: facts about the upstream code
 
 ## Commands
 
 ```sh
-node tests/facts/design-facts.test.mjs   # 47 checks against reference/ at the pinned commits
+scripts/dev-status.sh                 # milestone progress, work in progress, next Ticket
+scripts/next-ticket.sh                # the next Ticket to work on
+node scripts/verify-upstream-facts.mjs   # checks the upstream facts the design relies on (needs reference/)
 ```

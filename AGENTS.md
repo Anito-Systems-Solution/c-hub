@@ -12,6 +12,8 @@ Read before starting any Ticket:
 
 Workflow: Matt Pocock's engineering skills. Each milestone is one Spec issue with Tickets as sub-issues. Build with `/implement-spec`, where every Ticket uses `tdd`, and check with `/code-review`. Stay inside the Ticket. Anything else becomes a new issue.
 
+Project Scripts: `scripts/dev-status.sh`, `next-ticket.sh`, `claim-ticket.sh`, `close-ticket.sh`, `verify-upstream-facts.mjs`.
+
 Never edit `CHANGELOG.md` (release-please writes it). Never edit files under `reference/`. Lifted code goes in `lifted/` folders and is recorded in `LIFTED.md`.
 
 ## Agent skills

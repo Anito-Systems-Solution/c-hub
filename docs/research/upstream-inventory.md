@@ -1,6 +1,6 @@
 # Upstream inventory (verified 2026-12-05)
 
-Facts from reading the source at the pinned commits (see `reference/README.md`). The ones the design depends on are checked by `tests/facts/design-facts.test.mjs`.
+Facts from reading the source at the pinned commits (see `reference/README.md`). The ones the design depends on are checked by `scripts/verify-upstream-facts.mjs`.
 
 ## ai-memory (Rust, ~720k lines incl. tests, 11 crates)
 

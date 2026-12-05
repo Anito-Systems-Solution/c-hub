@@ -17,4 +17,4 @@ git clone -b v8 https://github.com/Graphify-Labs/graphify.git && git -C graphify
 git clone https://github.com/haydenschmitty/floorplan.git && git -C floorplan checkout 94f81b4
 ```
 
-After changing a pin, run `node tests/facts/design-facts.test.mjs`. A failing check names the design section to re-verify.
+After changing a pin, run `node scripts/verify-upstream-facts.mjs`. A failing check names the design section to re-verify.
