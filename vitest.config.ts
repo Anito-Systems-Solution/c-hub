@@ -22,7 +22,12 @@ export default defineConfig({
         test: {
           name: "acceptance",
           include: ["tests/acceptance/**/*.test.ts"],
-          testTimeout: 60_000,
+          // The harness (tests/acceptance/harness/): the image, network and Postgres once per run, and the
+          // failure-bundle and leak-check hooks around every file.
+          globalSetup: ["tests/acceptance/harness/global-setup.ts"],
+          setupFiles: ["tests/acceptance/harness/failure-bundle.ts"],
+          testTimeout: 120_000,
+          hookTimeout: 120_000,
         },
       },
     ],

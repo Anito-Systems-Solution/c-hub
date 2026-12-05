@@ -185,6 +185,33 @@ test("M0-02/AC8 lifted code is exempt from size and style rules", () => {
   expect(names.join("\n")).not.toContain(lifted);
 });
 
+test("M0-13/AC5 Mocks are rejected", () => {
+  const mocks = `${gates}/mocks`;
+  const { status, files } = eslint(mocks);
+  const typescript = files.flatMap((file) =>
+    file.messages.map(({ ruleId, message }) => `${ruleId ?? ""} ${message.split(" ")[0] ?? ""}`),
+  );
+  const ruff = python(["ruff", "check", "--no-force-exclude", "--output-format", "json", mocks]);
+  const banned = (JSON.parse(ruff.stdout) as { code: string; filename: string }[]).map(
+    ({ code, filename }) => `${code} ${filename.replace(join(repoRoot, mocks), mocks)}`,
+  );
+  const monkeypatch = run("node", ["scripts/check-mock-ban.mjs", mocks]);
+
+  expect(status).toBe(1);
+  expect(typescript.sort()).toEqual([
+    "no-restricted-properties 'jest.mock'",
+    "no-restricted-properties 'vi.doMock'",
+    "no-restricted-properties 'vi.mock'",
+    "no-restricted-properties 'vi.spyOn'",
+  ]);
+  expect(ruff.status).toBe(1);
+  expect(banned).toEqual([`TID251 ${mocks}/unittest_mock.py`]);
+  expect(monkeypatch.status).toBe(1);
+  expect(monkeypatch.stdout.trim().split("\n")).toEqual([
+    expect.stringMatching(new RegExp(`^${mocks}/test_monkeypatch.py:2: .test_reads_env. takes .monkeypatch.`)),
+  ]);
+});
+
 test("M0-02 CI runs each gate as its own job", () => {
   const workflow = parse(readFileSync(join(repoRoot, ".github/workflows/quality.yml"), "utf8")) as {
     jobs: Record<string, { steps: { run?: string }[] }>;

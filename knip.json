@@ -3,7 +3,7 @@
   "ignore": ["tests/fixtures/**", "**/src/lifted/**"],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.mjs", "tests/acceptance/**/*.test.ts"],
+      "entry": ["scripts/*.mjs", "tests/acceptance/**/*.test.ts", "tests/acceptance/harness/index.ts"],
       "project": ["scripts/**", "tests/**/*.ts", "eslint-rules/**", "*.{js,ts,cjs}"],
       "commitlint": true
     },

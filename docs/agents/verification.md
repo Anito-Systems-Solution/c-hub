@@ -91,6 +91,8 @@ Every failing acceptance or integration test leaves a **failure bundle** as a CI
 
 Bundles and Playwright traces are scanned for secrets, or redacted, before upload, and kept only briefly, because the repo is public (ADR 0024). An Agent fixing it starts from that bundle, not from guessing.
 
+**Where it is.** The harness (`tests/acceptance/harness/`) writes each bundle to `test-results/failure-bundles/<scenario id>/`, with `/` in the ID written as `__` (for example `M0-13__AC2/`): `summary.md` (scenario ID, failing step, error), `server.log.jsonl` and `cli.log.jsonl` (the lines carrying the scenario's correlation ids), `db/<table>.json` for every non-empty table of the file's database, and `trace.zip` plus `screenshot.png` when the scenario used `browser()`. Locally, open the folder. In CI, each acceptance shard uploads its bundles as the artifact `failure-bundles-<shard>`; download one with `gh run download <run-id> -n failure-bundles-<shard>`, and open a trace with `pnpm exec playwright show-trace trace.zip`.
+
 ## 6. Bugs
 
 Every bug, whether found by a person or a test, follows Matt's `diagnosing-bugs` skill:

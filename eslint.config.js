@@ -15,6 +15,8 @@ const sizeAndStyle = {
   "no-nested-ternary": "error",
 };
 
+const noMocks = "No mocks: test against the real system (CODING_STANDARDS.md, Testing and TDD).";
+
 export default tseslint.config(
   {
     // The gate fixtures break the rules on purpose; the acceptance tests lint them with --no-ignore.
@@ -55,6 +57,17 @@ export default tseslint.config(
       "chub/glossary-words": [
         "error",
         { exceptions: { message: "`Error.message` is the JavaScript built-in, not a Prompt" } },
+      ],
+    },
+  },
+  {
+    // Mock ban (CODING_STANDARDS.md, Testing and TDD): test against the real system, never a mock of it.
+    files: ["**/*.test.ts", "**/test/**", "tests/**"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        ...["mock", "doMock", "spyOn"].map((property) => ({ object: "vi", property, message: noMocks })),
+        { object: "jest", message: noMocks },
       ],
     },
   },
