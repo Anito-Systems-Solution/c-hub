@@ -81,7 +81,7 @@ The fifth workflow step: an Agent reviews its own **Session** for improvements t
 _Avoid_: post-mortem, lessons learned
 
 **Ratchet**:
-The rule that every **Retro** or review finding a machine could check becomes a **Ticket** adding a CI rule, so the gates only ever get stricter.
+The rule that every **Retro** or review finding a machine could check becomes a **Ticket** adding a CI rule, so the gates only ever get stricter. Parked in chub's own repo until the app is built: findings go to the parking issue #268 instead (ADR 0031).
 _Avoid_: tightening, hardening
 
 **Failure bundle**:

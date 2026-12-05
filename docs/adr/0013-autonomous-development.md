@@ -60,3 +60,8 @@ The 2026-12-05 audit (#153) found that the plan above couldn't start on its own,
 - **Budgets.** Every Agent session, including autopilot jobs and audits, has a hard cap of about 150k tokens. Each Ticket's ~90k figure is its planning estimate (ADR 0028).
 - **Automated audits** run after every milestone and every new Spec (ADR 0029).
 - **The repo is public** and stays within GitHub's free Actions limits; the autopilot reads only issues and comments by repo members (ADR 0024).
+
+## Amended 2026-12-06 (ADR 0031)
+
+- **The ratchet is parked until the app is built.** Retro findings and proposed checks no longer become `ready-for-agent` Tickets; each is a checklist line on the parking issue #268, and a person promotes items from it. Only real breakages become `bug` issues.
+- **Frontier Tickets before bugs.** The autopilot picks frontier Tickets first and bugs fill the slots left, except the sweep's `Integration branch <branch> is red` bug, which still goes first. A released-with-fixes bug is filed against a red release, so it is a real breakage, but it now waits for a free slot.

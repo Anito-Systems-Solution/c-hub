@@ -27,7 +27,7 @@ Follow `diagnosing-bugs` phase by phase, with these chub rules on top:
 - **Phase 1, the loop.** Prefer a failing test at the seam `architecture.md` names. For a user-visible bug, use an acceptance scenario with the harness in `tests/acceptance/harness/index.ts`. For a CI or workflow bug, replay the failing run's logs or failure bundle (`gh run view <id> --log-failed`, `gh run download <id> -n failure-bundles-<shard>`). Show the command and its red output.
 - **Phase 3, hypotheses.** Nobody is watching in an autopilot run. Rank them, test them in order, and record all of them in the RCA, including the ones you ruled out and how.
 - **Phase 5, the fix.** Write the regression test red first, at a seam that reproduces the real call chain, then fix. Fix the cause, not the symptom. Never weaken an assertion, skip a test, or widen a timeout to get green.
-- **Siblings.** When you know the cause, search the codebase for the same pattern (`rg`, similar call sites, copies of the helper). Fix siblings that share the same root cause in the same change. File anything else as a new `needs-triage` issue.
+- **Siblings.** When you know the cause, search the codebase for the same pattern (`rg`, similar call sites, copies of the helper). Fix siblings that share the same root cause in the same change. Handle anything else as `working-on-tickets.md` step 5 says: a real breakage is a new `bug` issue labelled `needs-triage`, the rest is one checklist line on the parking issue #268.
 
 ## Go deeper than the defect
 
@@ -35,7 +35,7 @@ Answer three questions in the RCA. Each one needs evidence (a file and line, a c
 
 1. **What broke?** The defect: the exact line or contract that's wrong, and the input that triggers it.
 2. **Why did the code allow it?** The design reason: a missing type, a shallow seam, duplicated logic, an unstated contract, a misleading name. If the fix belongs in the design, make the smallest change that removes the class of bug.
-3. **Why didn't a gate catch it?** Which test, check or review should have failed, and why it didn't. If a machine could have caught it, file a `needs-triage` issue titled `CI: <rule>` that proposes the check. This is the ratchet in `working-on-tickets.md` step 7.
+3. **Why didn't a gate catch it?** Which test, check or review should have failed, and why it didn't. If a machine could have caught it, name the check in the RCA and add it as one checklist line on the parking issue #268: `gh issue comment 268 --body "- [ ] CI: <rule> (from the RCA of #<n>)"`. Never open a new issue for it (ADR 0031).
 
 ## Finish
 
@@ -51,11 +51,11 @@ Answer three questions in the RCA. Each one needs evidence (a file and line, a c
 **Symptom:** what the report saw, and the red command that reproduces it.
 **Root cause:** the defect, with file:line and the triggering input.
 **Why the code allowed it:** the design reason.
-**Why no gate caught it:** the missing or blind check, and the `CI:` issue filed for it (or why none is possible).
+**Why no gate caught it:** the missing or blind check, and the line added for it to #268 (or why none is possible).
 **Hypotheses ruled out:** each one, and the evidence that ruled it out.
 **Fix:** what changed and why it removes the cause.
 **Regression test:** the test, its seam, and proof that it went red before the fix.
-**Siblings:** other places with the same pattern: fixed here, or filed as #n.
+**Siblings:** other places with the same pattern: fixed here, filed as a `bug` #n, or parked on #268.
 ```
 
 ## When there's nothing to fix
@@ -69,7 +69,7 @@ Don't invent a change. Make no commits, and explain why. The autopilot tells you
 
 ## Rules
 
-- Stay inside the bug. Anything else becomes a new `needs-triage` issue.
+- Stay inside the bug. Anything else goes where `working-on-tickets.md` step 5 says: a `bug` issue only for a real breakage, otherwise a line on #268.
 - Redact every secret in what you show, write or commit. The repo is public.
 - Never edit `CHANGELOG.md` or anything under `reference/`.
 - In a person's session, follow `docs/agents/working-on-tickets.md` to claim, open the PR and close. In an autopilot run, follow the run's brief: it claims, pushes and closes for you.

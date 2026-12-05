@@ -203,7 +203,7 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: read
-      # Claude files out-of-scope discoveries as needs-triage issues (working-on-tickets.md step 5).
+      # Claude files out-of-scope breakages as bug issues and parks other findings on #268 (working-on-tickets.md step 5).
       issues: write
       # A retry reads its PR and downloads the failed CI run's failure bundles.
       actions: read
@@ -309,7 +309,7 @@ jobs:
             1. Read AGENTS.md.
             2. Read the Ticket in ${{ runner.temp }}/ticket/ticket.md: its body plus the comments of trusted authors.
                Don't read the Ticket's comments any other way.
-            3. ${{ needs.prepare.outputs.kind == 'bug' && format('#{0} is a bug. Fix it as your bug-fixer instructions say: reproduce it with a red loop, find the root cause, fix it behind a regression test, and file out-of-scope discoveries as new `needs-triage` issues. If there is nothing to fix, write the one-line verdict to {1}/bug-verdict.md and make no commits.', inputs.issue, runner.temp) || format('Follow docs/agents/working-on-tickets.md steps 4 and 5 for Ticket #{0}: build it with the `tdd` skill at the named seam, touch only what the Ticket lists, and file out-of-scope discoveries as new `needs-triage` issues.', inputs.issue) }}
+            3. ${{ needs.prepare.outputs.kind == 'bug' && format('#{0} is a bug. Fix it as your bug-fixer instructions say: reproduce it with a red loop, find the root cause, fix it behind a regression test, and handle out-of-scope discoveries as working-on-tickets.md step 5 says. If there is nothing to fix, write the one-line verdict to {1}/bug-verdict.md and make no commits.', inputs.issue, runner.temp) || format('Follow docs/agents/working-on-tickets.md steps 4 and 5 for Ticket #{0}: build it with the `tdd` skill at the named seam, touch only what the Ticket lists, and handle out-of-scope discoveries as step 5 says.', inputs.issue) }}
             4. Run the gate commands from docs/agents/verification.md and CODING_STANDARDS.md until they pass.
             5. Run `/code-review` against ${{ needs.prepare.outputs.integration }} and fix its findings.
             6. Commit your work on this branch.

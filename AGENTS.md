@@ -1,6 +1,6 @@
 # Working on chub
 
-Workflow: grill-with-docs → to-spec + to-tickets → implement (`tdd`) → code-review → **retro**, which loops back so the next run goes better. One Spec per milestone, Tickets as sub-issues. Stay inside your Ticket; anything else becomes a new issue. See `docs/agents/working-on-tickets.md`.
+Workflow: grill-with-docs → to-spec + to-tickets → implement (`tdd`) → code-review → **retro**, which loops back so the next run goes better. One Spec per milestone, Tickets as sub-issues. Stay inside your Ticket; anything else is a line on the parking issue #268, or a `bug` issue if it's a real breakage (ADR 0031). See `docs/agents/working-on-tickets.md`.
 
 Where things are:
 - **Your work:** `scripts/next-ticket.sh`, then `scripts/claim-ticket.sh <n>`. Finish with `/retro`, then `scripts/close-ticket.sh`.
