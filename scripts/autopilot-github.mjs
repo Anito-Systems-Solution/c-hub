@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createLog } from "./log.mjs";
 
 export const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const GITHUB_TIMEOUT_MS = 30_000;
@@ -14,21 +15,7 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
 
 const correlationId = process.env.CHUB_CORRELATION_ID ?? process.env.GITHUB_RUN_ID ?? randomUUID();
-const write =
-  (level) =>
-  (event, fields = {}) =>
-    console.error(
-      JSON.stringify({
-        time: new Date().toISOString(),
-        level,
-        module: "scripts",
-        feature: "autopilot",
-        event,
-        correlation_id: correlationId,
-        ...fields,
-      }),
-    );
-export const log = { info: write("info"), warn: write("warn"), error: write("error") };
+export const log = createLog({ write: console.error, feature: "autopilot", correlation_id: correlationId });
 
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 

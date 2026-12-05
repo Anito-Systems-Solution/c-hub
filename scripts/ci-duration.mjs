@@ -6,11 +6,9 @@
 // Exit 0 always, unless the arguments are wrong or the API call fails.
 import { appendFileSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { log } from "./log.mjs";
 
 const BUDGET_MINUTES = 15;
-
-const log = (level, event, fields) =>
-  console.log(JSON.stringify({ time: new Date().toISOString(), level, module: "scripts", event, ...fields }));
 
 async function fetchJobs(runId) {
   const { GITHUB_API_URL = "https://api.github.com", GITHUB_REPOSITORY, GITHUB_TOKEN } = process.env;
@@ -64,7 +62,7 @@ function writeSummary({ minutes, slowest }) {
 async function main() {
   const { values } = parseArgs({ options: { run: { type: "string" }, "jobs-file": { type: "string" } } });
   if (!values.run && !values["jobs-file"]) {
-    log("error", "ci.usage", { message: "Usage: node scripts/ci-duration.mjs --run <id> | --jobs-file <path>" });
+    log.error("ci.usage", { message: "Usage: node scripts/ci-duration.mjs --run <id> | --jobs-file <path>" });
     return 1;
   }
   const jobs = values["jobs-file"]
@@ -72,7 +70,7 @@ async function main() {
     : await fetchJobs(values.run);
   const result = measure(jobs);
   writeSummary(result);
-  log("info", "ci.duration", { minutes: result.minutes, budget_minutes: BUDGET_MINUTES, slowest: result.slowest });
+  log.info("ci.duration", { minutes: result.minutes, budget_minutes: BUDGET_MINUTES, slowest: result.slowest });
   if (result.minutes > BUDGET_MINUTES) {
     console.log(
       `::warning title=ci.over_budget::PR checks took ${result.minutes} minutes, over the ${BUDGET_MINUTES}-minute budget.`,
@@ -82,6 +80,6 @@ async function main() {
 }
 
 process.exitCode = await main().catch((error) => {
-  log("error", "ci.duration_failed", { error: { message: error.message, stack: error.stack } });
+  log.error("ci.duration_failed", { error: { message: error.message, stack: error.stack } });
   return 1;
 });

@@ -53,12 +53,16 @@ Re-recording is a script (`scripts/record-fixtures.sh <suite>`). Recordings are 
 
 ## 4. Logging and errors
 
-**Structured logs everywhere.** JSON lines: pino in TypeScript, the standard `logging` module with a JSON formatter in Python. Every line carries:
+This section is for the product modules (`apps/`, `packages/`, `workers/`). Project Scripts in `scripts/` follow their own, lighter rule in `CODING_STANDARDS.md` §3.
+
+**Structured logs in every product module.** JSON lines: pino in TypeScript, the standard `logging` module with a JSON formatter in Python. Every line carries:
 - `time`, `level`, `module`, `feature`, `event` (dotted name such as `claim.granted`)
 - `correlation_id`
 - `workspace_id`, `project_id` and `session_id` when known
 - `duration_ms` for finished operations
 - for errors, `error.code`, `error.message`, `error.stack` and the `cause` chain
+
+**Project Scripts** (`scripts/*.mjs`) write their JSON lines through `scripts/log.mjs`. A script that runs once per CI step leaves out `feature` and `duration_ms`: the CI step names the feature and the run times it.
 
 **One correlation id per action, end to end.** The CLI creates it and sends it as a header. The server, jobs, the Python worker and GitHub write-queue entries all log it. Every error a person sees shows it:
 

@@ -141,7 +141,7 @@ function checks(options, read) {
   const sha = required(options, "sha");
   const path = `commits/${sha}/check-runs?per_page=100`;
   const result = checksVerdict(ok(read(path), path), required(options, "self"));
-  (result.verdict === "failure" ? log.error : log.info)("autopilot.checks.verdict", { sha, ...result });
+  log[result.verdict === "failure" ? "error" : "info"]("autopilot.checks.verdict", { sha, ...result });
   const failed = result.verdict === "failure";
   console.log(failed ? `failure: ${result.failed.map((run) => run.name).join(", ")}` : result.verdict);
   return failed ? 1 : 0;

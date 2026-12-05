@@ -66,6 +66,34 @@ test("scan-bundle redacts text and zip entries", () => {
   expect(second.lines.find((line) => line.event === "bundle.redacted")).toMatchObject({ total: 0 });
 });
 
+test("M0-23/AC1 A token right after an escaped newline is redacted (sad path)", () => {
+  const tokens = [`ghp_${"B8".repeat(18)}`, `github_pat_${"C7".repeat(18)}`, `sk-ant-${"D6".repeat(18)}`];
+  // Raw JSON text: each token follows the two characters `\` and `n`, so a leading \b finds no word boundary.
+  const json = `[${tokens.map((token) => `"line\\n${token}"`).join(",")}]\n`;
+  const dir = bundle({ "execution.json": json });
+
+  const result = scan(dir);
+  expect(result.status).toBe(0);
+  expect(result.lines.filter((line) => line.level === "error")).toEqual([]);
+  expect(result.lines.find((line) => line.event === "bundle.redacted")).toMatchObject({
+    files: { "execution.json": 3 },
+    total: 3,
+  });
+  const redacted = readFileSync(join(dir, "execution.json"), "utf8");
+  for (const token of tokens) expect(redacted).not.toContain(token);
+  expect(JSON.parse(redacted)).toEqual(["line\nREDACTED", "line\nREDACTED", "line\nREDACTED"]);
+});
+
+test("M0-23/AC2 Existing redaction is unchanged: a token shape inside a word is left alone", () => {
+  const embedded = `xghp_${"E5".repeat(18)} mask-${"F4".repeat(12)}`;
+  const dir = bundle({ "notes.txt": `${embedded}\n` });
+
+  const result = scan(dir);
+  expect(result.status).toBe(0);
+  expect(result.lines.find((line) => line.event === "bundle.redacted")).toMatchObject({ total: 0 });
+  expect(readFileSync(join(dir, "notes.txt"), "utf8")).toBe(`${embedded}\n`);
+});
+
 test("scan-bundle refuses an unredactable binary", () => {
   const dir = bundle({ "server.log": `token ${GITHUB_TOKEN}\n`, "screenshot.png": png(`typed ${GITHUB_TOKEN}`) });
 
