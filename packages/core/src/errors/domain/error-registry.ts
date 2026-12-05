@@ -14,7 +14,7 @@ export const errorRegistry = {
   CHUB_E_VALIDATION: {
     httpStatus: 400,
     message: "The request isn't valid.",
-    hint: "Check the fields named in the details, then send it again.",
+    hint: "Fix the request as the message says, then send it again.",
   },
 } as const satisfies Record<string, ErrorEntry>;
 

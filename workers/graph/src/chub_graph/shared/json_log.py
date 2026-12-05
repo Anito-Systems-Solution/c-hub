@@ -50,17 +50,16 @@ def error_fields(exc: BaseException) -> dict[str, Any]:
 class JsonFormatter(logging.Formatter):
     """Formats each record as one JSON line; the record's message is the dotted event name."""
 
-    def __init__(self, module: str = MODULE, feature: str | None = None, correlation_id: str | None = None) -> None:
+    def __init__(self, feature: str | None = None) -> None:
         super().__init__()
-        self.module = module
         self.feature = feature
-        self.correlation_id = correlation_id or os.environ.get(CORRELATION_ENV) or new_correlation_id()
+        self.correlation_id = os.environ.get(CORRELATION_ENV) or new_correlation_id()
 
     def format(self, record: logging.LogRecord) -> str:
         line: dict[str, Any] = {
             "time": _iso_time(record.created),
             "level": _LEVELS.get(record.levelname, record.levelname.lower()),
-            "module": self.module,
+            "module": MODULE,
         }
         if self.feature is not None:
             line["feature"] = self.feature

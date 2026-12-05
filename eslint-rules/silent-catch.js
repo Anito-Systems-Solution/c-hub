@@ -1,26 +1,35 @@
 // A catch must log, rethrow, or throw a new error with `cause` set to what it caught (verification.md §4, "Never swallowed").
-const logMethods = new Set(["trace", "debug", "info", "warn", "error", "fatal"]);
+const logMethods = new Set(["debug", "info", "warn", "error"]);
 
-/** Yields every AST node below `node`, using ESLint's visitor keys so TypeScript nodes are walked too. */
+const functionTypes = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
+
+/**
+ * Yields every AST node below `node`, using ESLint's visitor keys so TypeScript nodes are walked too.
+ * Nested functions are skipped: a throw or log inside a callback doesn't run when the catch does.
+ */
 function* descendants(node, visitorKeys) {
   for (const key of visitorKeys[node.type] ?? []) {
     const children = [node[key]].flat();
     for (const child of children) {
-      if (!child || typeof child.type !== "string") continue;
+      if (!child || typeof child.type !== "string" || functionTypes.has(child.type)) continue;
       yield child;
       yield* descendants(child, visitorKeys);
     }
   }
 }
 
-const isIdentifier = (node, name) => node?.type === "Identifier" && name !== undefined && node.name === name;
+// `e as Error` and `e!` still pass the caught value on.
+const unwrap = (node) =>
+  node?.type === "TSAsExpression" || node?.type === "TSNonNullExpression" ? unwrap(node.expression) : node;
+const isIdentifier = (node, name) =>
+  unwrap(node)?.type === "Identifier" && name !== undefined && unwrap(node).name === name;
 
-// `logger.error(...)`, `this.log.warn(...)`: a log-level method on something named log or logger.
+// `logger.error(...)`, `this.log.warn(...)`, `requestLogger.info(...)`: a log-level method on a logger.
 function isLoggerCall(node) {
   if (node.type !== "CallExpression" || node.callee.type !== "MemberExpression") return false;
   const { object, property } = node.callee;
   const objectName = object.type === "MemberExpression" ? object.property.name : object.name;
-  return logMethods.has(property.name) && /(^|[a-z])(log|logger|Log|Logger)$/.test(objectName ?? "");
+  return logMethods.has(property.name) && /^(log|logger)$|[a-z0-9](Log|Logger)$/.test(objectName ?? "");
 }
 
 function hasCause(argument, caught) {

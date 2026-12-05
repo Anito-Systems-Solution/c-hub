@@ -10,7 +10,7 @@ export interface LogFields {
 
 export const REDACTED = "[redacted]";
 
-// Fields whose values are Secrets wherever they appear.
+// Fields whose values are Secrets wherever they appear, matched case-insensitively (`Authorization`, `privateKey`).
 const secretFields = new Set([
   "authorization",
   "cookie",
@@ -19,7 +19,7 @@ const secretFields = new Set([
   "password",
   "secret",
   "private_key",
-  "privateKey",
+  "privatekey",
   "client_secret",
 ]);
 // `code` is an OAuth authorization code only inside a request's query or body; `error.code` must stay readable.
@@ -31,28 +31,28 @@ const secretFieldsUnder: Readonly<Record<string, ReadonlySet<string>>> = {
 const maxDepth = 4;
 
 function isSecret(field: string, parentField: string | undefined): boolean {
-  return secretFields.has(field) || (parentField !== undefined && secretFieldsUnder[parentField]?.has(field) === true);
+  const name = field.toLowerCase();
+  const parent = parentField?.toLowerCase();
+  return secretFields.has(name) || (parent !== undefined && secretFieldsUnder[parent]?.has(name) === true);
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function redactObject(
-  fields: Record<string, unknown>,
-  parentField: string | undefined,
-  depth: number,
-): Record<string, unknown> {
+// An array's items sit one level down and keep the array's field name as their parent (`body.items[0].password`).
+function redactValue(value: unknown, parentField: string | undefined, depth: number): unknown {
+  if (depth > maxDepth) return value;
+  if (Array.isArray(value)) return value.map((item: unknown) => redactValue(item, parentField, depth + 1));
+  if (!isPlainObject(value)) return value;
   const result: Record<string, unknown> = {};
-  for (const [field, value] of Object.entries(fields)) {
-    if (isSecret(field, parentField)) result[field] = REDACTED;
-    else if (isPlainObject(value) && depth < maxDepth) result[field] = redactObject(value, field, depth + 1);
-    else result[field] = value;
+  for (const [field, child] of Object.entries(value)) {
+    result[field] = isSecret(field, parentField) ? REDACTED : redactValue(child, field, depth + 1);
   }
   return result;
 }
 
 /** A copy of `fields` with every Secret-bearing key path replaced by "[redacted]", before anything is written. */
 export function redactFields(fields: Record<string, unknown>): Record<string, unknown> {
-  return redactObject(fields, undefined, 1);
+  return redactValue(fields, undefined, 0) as Record<string, unknown>;
 }

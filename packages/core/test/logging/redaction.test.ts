@@ -16,3 +16,15 @@ test("redaction reaches three levels down but leaves error.code readable", () =>
     body: { code: "[redacted]" },
   });
 });
+
+test("redaction ignores case and walks into arrays", () => {
+  const redacted = redactFields({
+    headers: { Authorization: "Bearer x", "Set-Cookie": "s=1" },
+    body: { items: [{ privateKey: "k" }, "plain"] },
+  });
+
+  expect(redacted).toEqual({
+    headers: { Authorization: "[redacted]", "Set-Cookie": "[redacted]" },
+    body: { items: [{ privateKey: "[redacted]" }, "plain"] },
+  });
+});
