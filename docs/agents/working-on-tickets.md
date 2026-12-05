@@ -126,7 +126,7 @@ People can still claim and build any Ticket by hand with the same scripts. The a
 - A claim with no live `autopilot-ticket` run is released, and the ended run is marked `infra` or `failed`.
 - A green autopilot PR that has been behind or conflicting for over an hour gets its branch updated. If that conflicts, the PR is closed and the Ticket rebuilt (`conflict` marker).
 - A red integration branch gets one `bug` + `ready-for-agent` issue, `Integration branch <branch> is red`. While it's red, that bug is the only item picked for the milestone.
-- When `main` has commits the integration branch lacks, it opens one sync PR, `chore(sync): main into <branch>` (head `main`), with auto-merge. A conflicting sync PR gets `ready-for-human` and a comment to the owner.
+- When `main` has commits the integration branch lacks, it opens one sync PR, `chore(sync): main into <branch>`, with auto-merge. Its head is a `sync/main-<sha>` branch on a new commit with main's tree, never `main` itself: `autopilot-ticket` runs dispatch at main, and their check runs would land on the sync PR. A conflicting sync PR gets `ready-for-human` and a comment to the owner.
 - While a milestone is open, only the machinery (the Autopilot, CI, Project Scripts, agent docs and retro fixes) goes straight to `main`. Product code always goes through the integration branch, so sync PRs stay small (ADR 0030).
 - **Deferral.** A Ticket that has had `ready-for-human` for more than `AUTOPILOT_DEFER_AFTER_HOURS` with no owner action moves to the next milestone: off its Spec's sub-issues, first in the next Spec's, together with the open Tickets it blocks. The owner gets a comment. So a hand-off never stops the line or the release.
 

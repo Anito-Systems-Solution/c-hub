@@ -78,7 +78,7 @@ function syncActions(sync, owner) {
   return [
     {
       type: "sync-pr",
-      head: "main",
+      from: "main",
       base: sync.base,
       title: syncTitle(sync.base),
       ahead_by: sync.aheadBy,

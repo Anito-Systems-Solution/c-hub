@@ -89,12 +89,29 @@
     "status": 200,
     "body": []
   },
-  "pulls?state=closed&base=milestone/M0-foundations&head=Anito-Systems-Solution:main&per_page=100": {
+  "pulls?state=closed&base=milestone/M0-foundations&per_page=100": {
     "status": 200,
     "body": [
       {
+        "number": 222,
+        "title": "feat: something",
+        "state": "closed",
+        "merged_at": "2026-12-05T16:00:00Z",
+        "user": {
+          "login": "c-hub-autopilot[bot]",
+          "type": "Bot"
+        },
+        "head": {
+          "ref": "ticket/20-something",
+          "sha": "1111111111111111111111111111111111111111"
+        },
+        "base": {
+          "ref": "milestone/M0-foundations"
+        }
+      },
+      {
         "number": 221,
-        "title": "Sync main into milestone/M0-foundations",
+        "title": "chore(sync): main into milestone/M0-foundations",
         "state": "closed",
         "merged_at": "2026-12-05T15:45:00Z",
         "user": {
@@ -102,7 +119,7 @@
           "type": "Bot"
         },
         "head": {
-          "ref": "main",
+          "ref": "sync/main-5a65862",
           "sha": "5a65862d1f0e3c6b9a7a4f2c8e1b0d9f7c6a5b43"
         },
         "base": {

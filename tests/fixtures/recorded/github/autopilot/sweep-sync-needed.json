@@ -89,7 +89,7 @@
     "status": 200,
     "body": []
   },
-  "pulls?state=closed&base=milestone/M0-foundations&head=Anito-Systems-Solution:main&per_page=100": {
+  "pulls?state=closed&base=milestone/M0-foundations&per_page=100": {
     "status": 200,
     "body": []
   }
