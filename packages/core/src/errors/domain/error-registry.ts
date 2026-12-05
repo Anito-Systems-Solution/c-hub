@@ -31,6 +31,11 @@ export const errorRegistry = {
     message: "chub can't reach its database.",
     hint: "Check that Postgres is running and that DATABASE_URL points at it, then try again.",
   },
+  CHUB_E_GRAPH_REPO_NOT_FOUND: {
+    httpStatus: 422,
+    message: "The path given to the graph worker isn't a git repository with a commit.",
+    hint: "Pass the root of a git working tree that has at least one commit.",
+  },
 } as const satisfies Record<string, ErrorEntry>;
 
 export type ChubErrorCode = keyof typeof errorRegistry;
