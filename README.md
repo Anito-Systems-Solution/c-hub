@@ -12,6 +12,8 @@ It lifts specific implementation code from open-source projects instead of forki
 | Code knowledge graph | [Graphify](https://github.com/Graphify-Labs/graphify) (Python, Apache-2.0 + MIT) |
 | Blueprint and Health | [Floorplan](https://github.com/haydenschmitty/floorplan) (Node, MIT) |
 
+The repo also includes engineering Skills by Matt Pocock (MIT), from [mattpocock/skills](https://github.com/mattpocock/skills), vendored unedited in `.agents/skills/`.
+
 ## Status
 
 **In development.** Progress, what's next and what's in progress: the repo's Milestones and Issues, or `scripts/dev-status.sh`.

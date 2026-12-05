@@ -1,0 +1,14 @@
+{
+  "name": "c-hub",
+  "version": "0.0.0",
+  "type": "module",
+  "bin": {
+    "chub": "./dist/main.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}
