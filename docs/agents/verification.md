@@ -41,7 +41,20 @@ Only two things can't run for real on every PR, and they are handled without han
 | **GitHub** | **replay** of HTTP exchanges *recorded from the real sandbox*; a recording that no longer matches fails, it isn't silently patched | **live**, against two sandbox repos (one org-owned, one on a personal account, ADR 0023) and the test GitHub App |
 | **AI Agents and LLMs** | **replay** of hook payloads, transcripts and model responses *recorded from real runs* | **live** headless Claude Code, Codex and OpenCode runs, on the Workspace's API key with a cost cap |
 
-Re-recording is a script (`scripts/record-fixtures.sh <suite>`). Recordings are redacted and committed, so anyone can see exactly what the tests replay.
+Re-recording is a script (`scripts/record-fixtures.sh <suite> [scenario-id]`). Recordings are redacted and committed, so anyone can see exactly what the tests replay.
+
+**The GitHub replay layer** (`tests/acceptance/harness/github/`, M0-14). The harness runs a proxy, and the chub server reaches GitHub only through it (`CHUB_GITHUB_API_URL`, `CHUB_GITHUB_WEB_URL`). `CHUB_GITHUB_MODE` picks one of three modes:
+
+| Mode | Where | What the proxy does |
+|---|---|---|
+| `replay` (default) | PR CI | serves the scenario's cassette; any request it can't match answers `599`, logs `replay.mismatch` and fails the scenario |
+| `record` | `scripts/record-fixtures.sh`, `record-fixtures.yml` | forwards to GitHub, then redacts and writes the cassette |
+| `live` | `nightly-live.yml` (03:00 UTC), `pnpm test:acceptance:live` | forwards, without recording or matching |
+
+- **Cassettes:** `tests/fixtures/recorded/github/<suite>/<org|personal>/<scenario-id>.json`. The real owner and repo appear as `sandbox-owner/sandbox-repo`, and the reader as `sandbox-reader`.
+- **Both sandboxes:** write GitHub scenarios with `describeEachSandbox(suite, …)` so they run on the org sandbox and on the personal one (ADR 0023). `onlySandbox(kind, reason)` limits a scenario to one kind. `CHUB_SANDBOX=org|personal` narrows a local run.
+- **Re-recording:** dispatch `record-fixtures.yml` with the `suite` input (and `--ref <branch>` to record a branch's scenarios). It opens a PR with the new cassettes into that branch. Secrets can't be read back from GitHub, so recording runs in Actions.
+- **Drift:** when `nightly-live` fails, it files or updates one `bug` + `ready-for-agent` issue, `Nightly live GitHub run failed`.
 
 **Banned in tests** [CI]: `vi.mock`, module mocking, monkey-patching, and hand-written stand-ins for chub's own code or Postgres. The only allowed substitutes are the replay layer, an injected clock and an injected id generator.
 
