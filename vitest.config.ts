@@ -22,8 +22,8 @@ export default defineConfig({
         test: {
           name: "acceptance",
           include: ["tests/acceptance/**/*.test.ts"],
-          // The harness (tests/acceptance/harness/): the image, network and Postgres once per run, and the
-          // failure-bundle and leak-check hooks around every file.
+          // The harness (tests/acceptance/harness/): the image, network and Postgres once per run, started by the
+          // first useChub() (so a run of repo gates starts nothing), and the failure-bundle and leak-check hooks.
           globalSetup: ["tests/acceptance/harness/global-setup.ts"],
           setupFiles: ["tests/acceptance/harness/failure-bundle.ts"],
           testTimeout: 120_000,
