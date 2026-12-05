@@ -3,9 +3,15 @@ import { type DestinationStream, pino } from "pino";
 import { errorFields } from "../../errors/index.js";
 import { type LogFields, redactFields } from "../domain/log-fields.js";
 
+/** The levels a logger writes, lowest first; the server's CHUB_LOG_LEVEL accepts exactly these. */
+export const LOG_LEVELS = ["debug", "info", "warn", "error"] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
+
 export interface LoggerOptions {
   module: string;
   feature?: string;
+  /** The lowest level written; lines below it are dropped. `info` when absent. */
+  level?: LogLevel;
   /** Where JSON lines go; stdout when absent. */
   destination?: DestinationStream;
 }
@@ -20,7 +26,7 @@ export interface Logger {
 }
 
 function boundLogger(base: pino.Logger, bound: LogFields): Logger {
-  const write = (level: "debug" | "info" | "warn" | "error", event: string, fields: LogFields = {}): void => {
+  const write = (level: LogLevel, event: string, fields: LogFields = {}): void => {
     base[level](redactFields({ ...bound, ...fields, event }));
   };
   return {
@@ -44,7 +50,7 @@ export function createLogger(options: LoggerOptions): Logger {
   const base = pino(
     {
       base: null,
-      level: "debug",
+      level: options.level ?? "info",
       timestamp: () => `,"time":"${new Date().toISOString()}"`,
       formatters: { level: (label) => ({ level: label }) },
     },

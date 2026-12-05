@@ -57,6 +57,8 @@ function dumpTables(db: ChubDatabase, dir: string): void {
 export interface ChubOptions {
   /** Give this file its own Postgres container, so a scenario can stop it (`stopDatabase`). */
   ownPostgres?: boolean;
+  /** Server environment variables that replace the harness defaults, such as `CHUB_LOG_LEVEL`. */
+  env?: Readonly<Record<string, string>>;
 }
 
 /** The running system for one test file. */
@@ -98,21 +100,31 @@ function jsonLines(text: string): Record<string, unknown>[] {
     .map((line) => JSON.parse(line) as Record<string, unknown>);
 }
 
+/** The Postgres container a file's database lives in, and whether the file owns it. */
+interface PostgresHandle {
+  container: string;
+  isOwn: boolean;
+}
+
 class ChubSystem implements Chub {
   baseUrl = "";
   image: string;
   readonly db: ChubDatabase;
   private readonly retiredLogs: LogText[] = [];
   private readonly container: string;
+  private readonly postgres: PostgresHandle;
+  private readonly envOverrides: Readonly<Record<string, string>>;
 
   constructor(
     private readonly run: ChubRun,
-    private readonly postgres: { container: string; isOwn: boolean },
     slug: string,
+    options: { postgres: PostgresHandle; env: Readonly<Record<string, string>> },
   ) {
+    this.postgres = options.postgres;
+    this.envOverrides = options.env;
     this.image = run.image;
     this.container = `chub-acc-${run.id}-${slug.replaceAll("_", "-")}`;
-    this.db = databaseOf(postgres.container, `acc_${slug}`);
+    this.db = databaseOf(this.postgres.container, `acc_${slug}`);
   }
 
   createDatabase(): void {
@@ -128,6 +140,7 @@ class ChubSystem implements Chub {
       CHUB_PORT: "8080",
       CHUB_LOG_LEVEL: "info",
       ...secretEnvironment(),
+      ...this.envOverrides,
     };
     const envArgs = Object.entries(env).flatMap(([key, value]) => ["-e", `${key}=${value}`]);
     docker(
@@ -208,7 +221,7 @@ async function startChub(options: ChubOptions): Promise<Chub> {
     postgres.container = `chub-acc-${run.id}-${slug.replaceAll("_", "-")}-pg`;
     await startPostgres(postgres.container, run.network);
   }
-  const chub = new ChubSystem(run, postgres, slug);
+  const chub = new ChubSystem(run, slug, { postgres, env: options.env ?? {} });
   onFileEnd(() => {
     chub.stop();
   });

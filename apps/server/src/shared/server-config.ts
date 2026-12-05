@@ -1,4 +1,4 @@
-import { ChubError } from "@chub/core";
+import { ChubError, LOG_LEVELS, type LogLevel } from "@chub/core";
 import { z } from "zod";
 
 const masterKeyBytes = 32;
@@ -8,7 +8,7 @@ const schema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   CHUB_PUBLIC_URL: z.url(),
   CHUB_PORT: z.coerce.number().int().min(1).max(65_535).default(8080),
-  CHUB_LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+  CHUB_LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
   CHUB_MASTER_KEY: z.base64().refine((key) => Buffer.from(key, "base64").length === masterKeyBytes),
 });
 
@@ -16,7 +16,7 @@ export interface ServerConfig {
   databaseUrl: string;
   publicUrl: string;
   port: number;
-  logLevel: "debug" | "info" | "warn" | "error";
+  logLevel: LogLevel;
   masterKey: Buffer;
 }
 

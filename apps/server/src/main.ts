@@ -55,12 +55,13 @@ async function serve(config: ServerConfig, db: Database, logger: Logger): Promis
 }
 
 async function main(): Promise<void> {
-  const logger = createLogger({ module: "server" });
-  const config = readConfig(logger);
+  // CHUB_LOG_LEVEL is only known once the config is read, so a config error goes through a default-level logger.
+  const config = readConfig(createLogger({ module: "server" }));
   if (config === undefined) {
     process.exitCode = 1;
     return;
   }
+  const logger = createLogger({ module: "server", level: config.logLevel });
   const db = createDatabase(config.databaseUrl, logger);
   try {
     await serve(config, db, logger);
