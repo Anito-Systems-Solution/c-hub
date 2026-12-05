@@ -9,9 +9,11 @@ from pathlib import Path
 
 from chub_graph.extract import empty_graph, head_commit, to_json
 from chub_graph.shared import json_log
-from chub_graph.shared.error_codes import GraphError
+from chub_graph.shared.error_codes import REPO_NOT_FOUND, GraphError
 
 EXIT_INTERNAL = 1
+# Exit codes per CHUB_E_GRAPH_* code; any code not listed exits EXIT_INTERNAL.
+_EXIT_CODES = {REPO_NOT_FOUND: 2}
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -45,7 +47,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _extract(logger, args.repo, args.out)
     except GraphError as exc:
         json_log.log_error(logger, "graph.extract.failed", exc)
-        return exc.exit_code
+        return _EXIT_CODES.get(exc.code, EXIT_INTERNAL)
     except Exception as exc:
         json_log.log_error(logger, "graph.extract.failed", exc)
         return EXIT_INTERNAL

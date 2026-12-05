@@ -6,9 +6,8 @@ ALL_CODES = (REPO_NOT_FOUND,)
 
 
 class GraphError(Exception):
-    """An expected worker failure with a stable code; the CLI exits with `exit_code`."""
+    """An expected worker failure with a stable code; the CLI picks the exit code from it."""
 
-    def __init__(self, code: str, message: str, exit_code: int = 1) -> None:
+    def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code = code
-        self.exit_code = exit_code

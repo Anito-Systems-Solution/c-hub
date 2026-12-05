@@ -30,7 +30,7 @@ def test_ac1_extracting_a_real_repo_writes_valid_empty_graph_json(
     assert completed["module"] == "graph-worker"
     assert isinstance(completed["duration_ms"], int)
     assert (completed["node_count"], completed["edge_count"]) == (0, 0)
-    assert '"level": "error"' not in result.stderr and '"level":"error"' not in result.stderr
+    assert [line for line in lines if line["level"] == "error"] == []
 
 
 def test_ac2_output_is_deterministic(fixed_repo: tuple[Path, str], tmp_path: Path) -> None:

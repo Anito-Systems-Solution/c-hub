@@ -31,4 +31,4 @@ def head_commit(repo: Path) -> str:
 
 
 def _not_found(repo: Path) -> GraphError:
-    return GraphError(REPO_NOT_FOUND, f"Not a git repository with a commit: {repo}", exit_code=2)
+    return GraphError(REPO_NOT_FOUND, f"Not a git repository with a commit: {repo}")
