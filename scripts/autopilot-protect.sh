@@ -18,7 +18,8 @@ log() {
 
 # GitHub names a check run after the job, so job `all-checks` in workflow `required` reports the context `all-checks`
 # (the UI shows it as `required / all-checks`). integration_id 15368 is GitHub Actions: only Actions can satisfy it.
-# A new milestone branch starts at a main commit whose `all-checks` already passed, so creating it isn't blocked.
+# do_not_enforce_on_create: GitHub otherwise refuses to create milestone/** (422), even from a green main commit.
+# Merges into the branch still need all-checks.
 ruleset() {
   local name=$1 include=$2
   jq -n --arg name "$name" --arg include "$include" '{
@@ -39,6 +40,7 @@ ruleset() {
           allowed_merge_methods: ["squash"] } },
       { type: "required_status_checks", parameters: {
           strict_required_status_checks_policy: false,
+          do_not_enforce_on_create: true,
           required_status_checks: [{ context: "all-checks", integration_id: 15368 }] } }
     ]
   }'
