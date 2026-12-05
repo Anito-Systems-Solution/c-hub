@@ -3,7 +3,7 @@
 // thing never stops the line.
 import { spawnSync } from "node:child_process";
 import { log, repoName } from "./autopilot-github.mjs";
-import { DEFERRED_MARKER } from "./autopilot-sweep-read.mjs";
+import { DEFERRED_MARKER, SYNC_BRANCH } from "./autopilot-sweep-read.mjs";
 
 const GITHUB_TIMEOUT_MS = 30_000;
 const RESET = "To hand it back: remove `ready-for-human` and delete the `autopilot:attempt` comments.";
@@ -20,8 +20,9 @@ function writers(repo) {
     gh(["api", "-X", method, `repos/${repo}/${path}`, "--input", "-"], JSON.stringify(body));
   const comment = (issue, body) => gh(["issue", "comment", String(issue), "--repo", repo, "--body", body]);
   const edit = (issue, flags) => gh(["issue", "edit", String(issue), "--repo", repo, ...flags]);
+  const get = (path) => JSON.parse(gh(["api", `repos/${repo}/${path}`]));
   const pr = (verb, number, flags = []) => gh(["pr", verb, String(number), "--repo", repo, ...flags]);
-  return { api, comment, edit, pr, repo };
+  return { api, get, comment, edit, pr, repo };
 }
 
 function releaseClaim(action, w) {
@@ -68,8 +69,19 @@ function fileRedBug(action, w) {
   w.api("POST", "issues", { title: action.title, body, labels: action.labels, ...milestone });
 }
 
+/**
+ * Opens the sync PR from `sync/main-<sha>`, a branch on a new commit with main's tree whose only parent is main's
+ * head. autopilot-ticket runs dispatch at main, so their check runs attach to main's head commit; a PR whose head is
+ * that commit would pick them up, and `required / all-checks` would wait for and fail with them.
+ */
 function syncPr(action, w) {
-  const body = `\`main\` has ${action.ahead_by} commit(s) that \`${action.base}\` lacks. Opened by the autopilot sweep.`;
+  const main = w.get(`commits/${action.from}`);
+  const commit = JSON.parse(
+    w.api("POST", "git/commits", { message: action.title, tree: main.commit.tree.sha, parents: [main.sha] }),
+  );
+  const head = `${SYNC_BRANCH}${main.sha.slice(0, 7)}`;
+  w.api("POST", "git/refs", { ref: `refs/heads/${head}`, sha: commit.sha });
+  const body = `\`main\` has ${action.ahead_by} commit(s) that \`${action.base}\` lacks, up to ${main.sha}. Opened by the autopilot sweep.`;
   const url = gh([
     "pr",
     "create",
@@ -78,7 +90,7 @@ function syncPr(action, w) {
     "--base",
     action.base,
     "--head",
-    action.head,
+    head,
     "--title",
     action.title,
     "--body",

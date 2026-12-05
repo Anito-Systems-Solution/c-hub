@@ -158,12 +158,14 @@ test("M0-15b/AC9 the sweep frees stuck work and never stops the line (sad path)"
 });
 
 test("M0-15b/AC11 main is merged back into the integration branch", () => {
+  // The sync PR's head is a `sync/main-<sha>` branch on its own commit, never `main` itself: autopilot-ticket runs
+  // dispatch at main, so their check runs would land on a PR whose head is main's commit and fail its checks.
   const needed = sweep("sweep-sync-needed.json");
   expect(stdoutOf(needed)).toEqual({
     actions: [
       {
         type: "sync-pr",
-        head: "main",
+        from: "main",
         base: "milestone/M0-foundations",
         title: "chore(sync): main into milestone/M0-foundations",
         ahead_by: 3,
@@ -188,7 +190,8 @@ test("M0-15b/AC9 the sweep leaves work alone that is already in hand", () => {
 });
 
 test("M0-15b/AC11 a merged sync PR isn't reopened while main has nothing new", () => {
-  // The base still lags main after a squash merge; only commits after the last merged sync's head count.
+  // The base still lags main after a squash merge; only commits after the last merged sync's head count. #222 merged
+  // later but isn't a sync PR; #210 is an early sync PR opened from main itself.
   const merged = sweep("sweep-sync-merged.json");
   expect(stdoutOf(merged)).toEqual({ actions: [], paused: false });
   expect(event(merged.logs, "autopilot.sync_opened")).toBeUndefined();

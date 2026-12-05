@@ -11,8 +11,11 @@ const SPECS = "issues?state=open&labels=spec&per_page=100";
 const TICKET_RUNS = "actions/workflows/autopilot-ticket.yml/runs";
 // Every status a run has before it ends.
 const LIVE = ["queued", "in_progress", "pending", "waiting", "requested"];
-/** A Conventional Commit title, so the sync PR passes the PR-title gate. Found by head `main`, never by title. */
+/** A Conventional Commit title, so the sync PR passes the PR-title gate. Found by its head, never by title. */
 export const syncTitle = (base) => `chore(sync): main into ${base}`;
+/** The branch prefix of a sync PR's head; `main` itself was the head before sync branches. */
+export const SYNC_BRANCH = "sync/main-";
+const isSyncHead = (pull) => pull.head.ref === "main" || pull.head.ref.startsWith(SYNC_BRANCH);
 export const DEFERRED_MARKER = "<!-- autopilot:deferred -->";
 const CLAIM = /^Claimed by @([\w-]+) \(autopilot\)/;
 const AUTOPILOT_BRANCH = /^(?:ticket|bug)\/(\d+)-/;
@@ -158,10 +161,13 @@ function redBranches(read) {
   });
 }
 
-/** The `main` commit the last merged sync PR into `base` carried, or null when none has merged. */
-function lastSyncedSha(read, { base, owner }) {
-  const path = `pulls?state=closed&base=${base}&head=${owner}:main&per_page=100`;
-  const merged = ok(read(path), path).filter((pull) => pull.merged_at);
+/**
+ * The head of the last merged sync PR into `base`, or null when none has merged. A sync branch's head is a commit
+ * whose only parent is the `main` commit it carried, so comparing from it counts the same commits.
+ */
+function lastSyncedSha(read, { base }) {
+  const path = `pulls?state=closed&base=${base}&per_page=100`;
+  const merged = ok(read(path), path).filter((pull) => pull.merged_at && isSyncHead(pull));
   return merged.sort((a, b) => b.merged_at.localeCompare(a.merged_at))[0]?.head.sha ?? null;
 }
 
@@ -173,7 +179,7 @@ function lastSyncedSha(read, { base, owner }) {
 function syncState(read, { specs, pulls }) {
   const base = integrationBranch(specs[0]?.milestone.title);
   if (!base) return null;
-  const open = pulls.find((pull) => pull.head.ref === "main" && pull.base.ref === base);
+  const open = pulls.find((pull) => isSyncHead(pull) && pull.base.ref === base);
   if (open) {
     const detail = ok(read(`pulls/${open.number}`), `pulls/${open.number}`);
     const pr = {
@@ -183,8 +189,7 @@ function syncState(read, { specs, pulls }) {
     };
     return { base, aheadBy: null, pr };
   }
-  const owner = specs[0].repository_url.split("/").at(-2);
-  const path = `compare/${lastSyncedSha(read, { base, owner }) ?? base}...main`;
+  const path = `compare/${lastSyncedSha(read, { base }) ?? base}...main`;
   const compare = read(path);
   if (compare.status === 404) return null;
   return { base, aheadBy: ok(compare, path).ahead_by, pr: null };
