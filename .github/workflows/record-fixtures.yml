@@ -1,0 +1,94 @@
+name: record-fixtures
+
+# Re-records one suite's GitHub cassettes from the real sandboxes, on both sandbox kinds (M0-14, verification.md §2),
+# and opens a PR with them into the branch it ran from. The autopilot dispatches it to re-record without a person.
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Acceptance suite to re-record, e.g. harness"
+        required: true
+        type: string
+      scenario:
+        description: "Optional single scenario, e.g. M0-14-AC1"
+        required: false
+        type: string
+        default: ""
+
+# The PR is opened as the autopilot App, not GITHUB_TOKEN: the repo forbids Actions from opening PRs (M0-00 step 9).
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite }}
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AUTOPILOT_APP_ID }}
+          private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Record
+        env:
+          SUITE: ${{ inputs.suite }}
+          SCENARIO: ${{ inputs.scenario }}
+          TEST_APP_ID: ${{ secrets.TEST_APP_ID }}
+          TEST_APP_PRIVATE_KEY: ${{ secrets.TEST_APP_PRIVATE_KEY }}
+          BOT_GITHUB_LOGIN: ${{ secrets.BOT_GITHUB_LOGIN }}
+          BOT_GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          READER_GITHUB_LOGIN: ${{ secrets.READER_GITHUB_LOGIN }}
+          READER_GITHUB_TOKEN: ${{ secrets.READER_GITHUB_TOKEN }}
+          SANDBOX_REPO: ${{ secrets.SANDBOX_REPO }}
+          SANDBOX_PERSONAL_REPO: ${{ secrets.SANDBOX_PERSONAL_REPO }}
+        run: scripts/record-fixtures.sh "$SUITE" "$SCENARIO"
+      # A second net over the redactor: any known Secret or token-shaped string left in a cassette stops the PR.
+      - name: Scan cassettes
+        env:
+          SUITE: ${{ inputs.suite }}
+          TEST_APP_PRIVATE_KEY: ${{ secrets.TEST_APP_PRIVATE_KEY }}
+          BOT_GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          READER_GITHUB_TOKEN: ${{ secrets.READER_GITHUB_TOKEN }}
+        run: |
+          node scripts/scan-bundle.mjs "tests/fixtures/recorded/github/${SUITE}" | tee "$RUNNER_TEMP/scan.log"
+          if grep -q '"bundle.redacted"' "$RUNNER_TEMP/scan.log"; then
+            echo "::error::a cassette still held a Secret; the redactor needs fixing before re-recording" >&2
+            exit 1
+          fi
+      - name: Open the PR
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SUITE: ${{ inputs.suite }}
+          SCENARIO: ${{ inputs.scenario }}
+          BASE: ${{ github.ref_name }}
+        run: |
+          git add "tests/fixtures/recorded/github/${SUITE}"
+          if git diff --cached --quiet; then
+            echo "The ${SUITE} cassettes are unchanged; no PR."
+            exit 0
+          fi
+          branch="fixtures/record-${SUITE}-${GITHUB_RUN_ID}"
+          git config user.name "c-hub-autopilot[bot]"
+          git config user.email "c-hub-autopilot[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -qm "test(fixtures): re-record the ${SUITE} GitHub cassettes"
+          git push -u origin "$branch"
+          gh pr create --base "$BASE" --head "$branch" \
+            --title "test(fixtures): re-record the ${SUITE} GitHub cassettes" \
+            --label two-way-door \
+            --body "Re-recorded by record-fixtures (suite \`${SUITE}\`${SCENARIO:+, scenario \`${SCENARIO}\`}) from the real sandboxes on both kinds, in ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
