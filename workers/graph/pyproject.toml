@@ -1,6 +1,6 @@
 [project]
 name = "chub-graph"
-version = "0.0.1"
+version = "0.0.2"
 description = "chub's graph extraction worker"
 requires-python = ">=3.12,<3.13"
 dependencies = []
