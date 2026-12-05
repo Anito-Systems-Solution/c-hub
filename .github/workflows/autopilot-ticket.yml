@@ -288,7 +288,8 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: node scripts/scan-bundle.mjs "$RUNNER_TEMP/patch"
+        # Check only: rewriting a token-shaped test string would stop the patch applying (first live run, #214).
+        run: node scripts/scan-bundle.mjs --refuse-secrets "$RUNNER_TEMP/patch"
       - if: steps.scan-patch.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
