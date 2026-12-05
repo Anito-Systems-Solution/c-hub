@@ -5,7 +5,7 @@ import { type LogFields, redactFields } from "../domain/log-fields.js";
 
 export interface LoggerOptions {
   module: string;
-  /** Every line carries one (verification.md §4); the server's own infra and lifecycle lines use `"server"`. */
+  /** Required: every line carries one (verification.md §4). */
   feature: string;
   /** Where JSON lines go; stdout when absent. */
   destination?: DestinationStream;

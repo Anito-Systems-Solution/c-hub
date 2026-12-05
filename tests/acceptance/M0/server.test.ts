@@ -28,7 +28,7 @@ test("M0-05/AC1 Compose brings up a healthy server", async () => {
   expect(id).toMatch(/^acc-/);
 
   const lines = await linesOf(chub, "the request's log line", (log) => withId(log, id).length > 0);
-  // Process-lifecycle lines belong to no feature and no request: `feature: "server"`, no correlation id (§4).
+  // Lifecycle lines come from the server's own infra, not a feature or a request (verification.md §4).
   expect(lines).toContainEqual(expect.objectContaining({ event: "server.started", feature: "server" }));
   expect(lines).toContainEqual(
     expect.objectContaining({ event: "db.migrated", feature: "server", migrations: ["0001_enable_extensions"] }),
