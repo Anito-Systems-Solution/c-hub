@@ -1,0 +1,9 @@
+{
+  "actions/variables/CHUB_AUTOPILOT_ENABLED": {
+    "status": 500,
+    "body": {
+      "message": "Server Error",
+      "status": "500"
+    }
+  }
+}

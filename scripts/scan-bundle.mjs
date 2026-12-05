@@ -20,6 +20,9 @@ const SECRET_ENV = [
   "GH_TOKEN",
   "ACTIONS_RUNTIME_TOKEN",
   "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
+  "BOT_GITHUB_TOKEN",
+  "BOT_GITHUB_PASSWORD",
+  "AUTOPILOT_APP_PRIVATE_KEY",
   "CHUB_BOT_PASSWORD",
   "CHUB_BOT_TOTP_SECRET",
   "CHUB_MASTER_KEY",
@@ -37,6 +40,9 @@ const TOKEN_PATTERNS = [
   /\bgithub_pat_\w{20,}/g,
   /\bsk-ant-[\w-]{10,}/g,
   /\bsk-[\w-]{20,}/g,
+  // A Cookie or Set-Cookie header's value, up to the end of the line or of the JSON string holding it. No \b: in
+  // JSON the header often follows an escaped newline (`\nCookie:`). An already redacted value is skipped.
+  /(?<=Cookie:[ \t]*)(?!REDACTED(?:[\s"\\]|$))[^\s"\\][^\r\n"\\]*/gi,
 ];
 const BINARY_EXTENSIONS = /\.(png|jpe?g|gif|webp|webm|mp4|ico|woff2?|ttf|pdf|gz|tgz|wasm)$/i;
 

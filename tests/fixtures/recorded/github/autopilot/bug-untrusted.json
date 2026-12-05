@@ -1,0 +1,23 @@
+{
+  "issues/57": {
+    "status": 200,
+    "body": {
+      "author_association": "NONE",
+      "labels": [
+        {
+          "name": "bug"
+        }
+      ],
+      "milestone": {
+        "number": 1,
+        "title": "M0 Foundations"
+      },
+      "number": 57,
+      "state": "closed",
+      "title": "Claim button does nothing",
+      "user": {
+        "login": "someone-outside"
+      }
+    }
+  }
+}

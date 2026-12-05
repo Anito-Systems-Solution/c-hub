@@ -1,0 +1,59 @@
+{
+  "commits/b4975bed836ff7a47618a9744f0fe7cfa5357630/check-runs?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 7,
+      "check_runs": [
+        {
+          "id": 9000000001,
+          "name": "all-checks",
+          "status": "in_progress",
+          "conclusion": null,
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/1/job/9000000001"
+        },
+        {
+          "conclusion": "success",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47528695369/job/145700992293",
+          "id": 145700992293,
+          "name": "acceptance (1)",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47528717153/job/145700936902",
+          "id": 145700936902,
+          "name": "pr-title",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47528695356/job/145700858227",
+          "id": 145700858227,
+          "name": "lint",
+          "status": "completed"
+        },
+        {
+          "conclusion": "cancelled",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47528695286/job/145700857768",
+          "id": 145700857768,
+          "name": "pr-title",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47528695294/job/145700857714",
+          "id": 145700857714,
+          "name": "layout",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47528695269/job/145700857706",
+          "id": 145700857706,
+          "name": "test",
+          "status": "completed"
+        }
+      ]
+    }
+  }
+}

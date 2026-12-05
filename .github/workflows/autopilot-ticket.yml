@@ -1,0 +1,423 @@
+name: autopilot-ticket
+
+# Builds one Ticket with no person involved, following the Ticket lifecycle (ADR 0013, working-on-tickets.md
+# §The autopilot): claim as the machine user, build with Claude Code on ticket/<n>-<slug>, open a PR into the
+# integration branch and enable auto-merge. autopilot-post-merge closes the Ticket once the merge is green.
+#
+# Jobs: prepare (claim) → build (Claude, no write token) → publish (fresh runner: push, PR, auto-merge), and release,
+# which gives the claim back when build or publish didn't succeed. Claude has a shell with sudo on its runner, so the
+# build job never references the App key or the machine user's token: its commits leave as a scanned patch artifact
+# and publish applies them onto a clean checkout of the integration branch.
+#
+# Kill switch (CHUB_AUTOPILOT_ENABLED): every job but release checks it in its `if:`, `autopilot.mjs enabled` is the
+# first command of each, and it runs again, live, right before every write. Only release still runs when it is off.
+# create-github-app-token can't request the repository-variables permission, so the token the switch reads with
+# (guard-token) carries the installation's own permissions and is only ever handed to the trusted `enabled` command.
+on:
+  workflow_call:
+    inputs:
+      issue:
+        type: number
+        required: true
+      effort:
+        type: string
+        default: medium
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "Ticket number"
+        type: number
+        required: true
+      effort:
+        description: "Claude Code effort level"
+        type: choice
+        options: [medium, high]
+        default: medium
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autopilot-ticket-${{ inputs.issue }}
+  cancel-in-progress: false
+
+env:
+  CHUB_CORRELATION_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+  ISSUE: ${{ inputs.issue }}
+
+jobs:
+  # Everything up to and including the claim. Nothing is written before the author is known to be trusted.
+  prepare:
+    if: vars.CHUB_AUTOPILOT_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      claimed: ${{ steps.claim.outputs.claimed }}
+      integration: ${{ steps.names.outputs.integration }}
+      branch: ${{ steps.names.outputs.branch }}
+      app-slug: ${{ steps.app-token.outputs.app-slug }}
+      app-email: ${{ steps.app-user.outputs.email }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - id: guard-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AUTOPILOT_APP_ID }}
+          private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
+      - name: Kill switch
+        env:
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
+        run: node scripts/autopilot.mjs enabled
+      - id: names
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          names=$(node scripts/autopilot.mjs names --issue "$ISSUE")
+          echo "integration=$(jq -r .integration <<<"$names")" >> "$GITHUB_OUTPUT"
+          echo "branch=$(jq -r .branch <<<"$names")" >> "$GITHUB_OUTPUT"
+      # An untrusted author (ADR 0024) stops the job here with autopilot.untrusted_author, before any write.
+      - id: trusted
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          trusted=$(node scripts/autopilot.mjs trusted --issue "$ISSUE")
+          echo "Untrusted comments dropped from the brief: $(jq -r .dropped <<<"$trusted")" >> "$GITHUB_STEP_SUMMARY"
+      # Only what creating the integration branch needs.
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AUTOPILOT_APP_ID }}
+          private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+      # Commits are authored by the App's bot user: <id>+<slug>[bot]@users.noreply.github.com.
+      - id: app-user
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          id=$(gh api "users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          echo "email=${id}+${APP_SLUG}[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
+      - name: Kill switch
+        env:
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
+        run: node scripts/autopilot.mjs enabled
+      # Idempotent: a parallel job that created the branch first (422 Reference already exists) counts as success.
+      - name: Create the integration branch
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          INTEGRATION: ${{ steps.names.outputs.integration }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$INTEGRATION" --silent 2>/dev/null && exit 0
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if ! out=$(gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/heads/$INTEGRATION" -f "sha=$main" 2>&1); then
+            grep -q "Reference already exists" <<<"$out" || { echo "$out"; exit 1; }
+          fi
+      - name: Kill switch
+        env:
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
+        run: node scripts/autopilot.mjs enabled
+      # As the machine user. A refused claim (already claimed, blocked, closed) stops quietly: the build job is skipped.
+      - id: claim
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          CHUB_AGENT: autopilot
+          BRANCH: ${{ steps.names.outputs.branch }}
+        run: |
+          if scripts/claim-ticket.sh "$ISSUE" "$BRANCH"; then
+            echo "claimed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "claimed=false" >> "$GITHUB_OUTPUT"
+            echo "Claim refused for #$ISSUE; nothing to build." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # Claude builds the Ticket. This job holds no token that can push, open a PR or touch the claim, and never names
+  # the App key or the machine user's token, so nothing Claude leaves on the runner can reach them.
+  build:
+    needs: prepare
+    if: vars.CHUB_AUTOPILOT_ENABLED == 'true' && needs.prepare.outputs.claimed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      # Claude files out-of-scope discoveries as needs-triage issues (working-on-tickets.md step 5).
+      issues: write
+    outputs:
+      failure-reason: ${{ steps.reason.outputs.reason }}
+    env:
+      EFFORT: ${{ inputs.effort }}
+      INTEGRATION: ${{ needs.prepare.outputs.integration }}
+      BRANCH: ${{ needs.prepare.outputs.branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.integration }}
+          fetch-depth: 0
+          persist-credentials: false
+      # No token here can read repository variables, so the switch decides on the value this job started with.
+      - name: Kill switch
+        env:
+          CHUB_AUTOPILOT_ENABLED: ${{ vars.CHUB_AUTOPILOT_ENABLED }}
+        run: node scripts/autopilot.mjs enabled --value "$CHUB_AUTOPILOT_ENABLED"
+      - name: Check the effort
+        run: |
+          case "$EFFORT" in medium | high) ;; *) echo "effort must be medium or high, got: $EFFORT"; exit 1 ;; esac
+          echo "Effort: $EFFORT" >> "$GITHUB_STEP_SUMMARY"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The brief carries the Ticket body and only the comments of trusted authors (ADR 0024).
+      - name: Write the Ticket for the brief
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ticket"
+          node scripts/autopilot.mjs trusted --issue "$ISSUE" > "$RUNNER_TEMP/ticket/trusted.json"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" > "$RUNNER_TEMP/ticket/issue.json"
+          jq -r '"# #\(.number) \(.title)\n\n\(.body // "")"' "$RUNNER_TEMP/ticket/issue.json" > "$RUNNER_TEMP/ticket/ticket.md"
+          jq -r '.comments[] | "\n## Comment by \(.author)\n\n\(.body)"' "$RUNNER_TEMP/ticket/trusted.json" >> "$RUNNER_TEMP/ticket/ticket.md"
+      - name: Start the Ticket branch
+        env:
+          APP_SLUG: ${{ needs.prepare.outputs.app-slug }}
+          APP_EMAIL: ${{ needs.prepare.outputs.app-email }}
+        run: |
+          git switch -c "$BRANCH"
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "$APP_EMAIL"
+      # CLAUDE_CODE_OAUTH_TOKEN, else ANTHROPIC_API_KEY. --effort is a Claude Code CLI flag (v2.1.336+), passed through.
+      - id: claude
+        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && secrets.ANTHROPIC_API_KEY || '' }}
+          github_token: ${{ github.token }}
+          allowed_bots: ${{ needs.prepare.outputs.app-slug }}
+          claude_args: >-
+            --model claude-opus-5-5 --effort ${{ inputs.effort }}
+            --add-dir ${{ runner.temp }}
+            --allowedTools Bash,Read,Write,Edit,MultiEdit,Glob,Grep,Skill,Task,TodoWrite
+          prompt: |
+            You are the chub autopilot building Ticket #${{ inputs.issue }} unattended. No person will answer questions.
+            You are on branch ${{ needs.prepare.outputs.branch }}, cut from ${{ needs.prepare.outputs.integration }}.
+            The Ticket is already claimed for you; don't claim, push, open a PR or close anything.
+
+            1. Read AGENTS.md.
+            2. Read the Ticket in ${{ runner.temp }}/ticket/ticket.md: its body plus the comments of trusted authors.
+               Don't read the Ticket's comments any other way.
+            3. Follow docs/agents/working-on-tickets.md steps 4 and 5 for Ticket #${{ inputs.issue }}: build it with
+               the `tdd` skill at the named seam, touch only what the Ticket lists, and file out-of-scope discoveries
+               as new `needs-triage` issues.
+            4. Run the gate commands from docs/agents/verification.md and CODING_STANDARDS.md until they pass.
+            5. Run `/code-review` against ${{ needs.prepare.outputs.integration }} and fix its findings.
+            6. Commit your work on this branch.
+            7. Write the PR title to ${{ runner.temp }}/pr-title.txt: one line, Conventional Commits, scope from the
+               module, checked with `pnpm check:pr-title "<title>"`. Write the PR body to ${{ runner.temp }}/pr-body.md:
+               a short summary, the scenario IDs the change proves, and the line `Part of #${{ inputs.issue }}`.
+      # Claude could have edited scripts/; every later step runs the integration branch's own copy.
+      - name: Restore trusted scripts
+        if: always() && steps.claude.outcome != 'skipped'
+        run: git restore --source="origin/$INTEGRATION" --worktree -- scripts
+      # Bookkeeping never fails a build: a missing cost or transcript only skips its upload.
+      - name: Record the cost
+        if: always() && steps.claude.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/autopilot-cost"
+          cost=$(node scripts/autopilot.mjs cost --execution-file "$EXECUTION_FILE")
+          jq -n --argjson issue "$ISSUE" --argjson cost "$cost" --arg effort "$EFFORT" --arg run "$GITHUB_RUN_ID" \
+            '{issue: $issue, run_id: $run, effort: $effort, total_cost_usd: $cost}' > "$RUNNER_TEMP/autopilot-cost/cost.json"
+      # The repo is public (ADR 0024): every artifact is scrubbed first; an unredactable hit skips its upload. Only the
+      # secrets this job already holds are passed: naming the others here would ship them to Claude's runner.
+      - id: scan-cost
+        if: always() && steps.claude.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node scripts/scan-bundle.mjs "$RUNNER_TEMP/autopilot-cost"
+      - if: always() && steps.scan-cost.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: autopilot-cost
+          path: ${{ runner.temp }}/autopilot-cost
+          retention-days: 7
+      # The session transcript, for the Ticket retro in autopilot-post-merge.
+      - name: Copy the transcript
+        if: always() && steps.claude.outputs.execution_file != ''
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: mkdir -p "$RUNNER_TEMP/session" && cp "$EXECUTION_FILE" "$RUNNER_TEMP/session/"
+      - id: scan-session
+        if: always() && steps.claude.outputs.execution_file != ''
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node scripts/scan-bundle.mjs "$RUNNER_TEMP/session"
+      - if: always() && steps.scan-session.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: session-${{ inputs.issue }}
+          path: ${{ runner.temp }}/session
+          retention-days: 7
+      # Claude's commits leave as text, with the PR title and body, for publish to apply on a fresh runner.
+      - name: Export the commits
+        run: |
+          count=$(git rev-list --count "origin/$INTEGRATION..HEAD")
+          if (( count == 0 )); then echo "Claude produced no commits." > "$RUNNER_TEMP/failure-reason"; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/patch"
+          for file in pr-title.txt pr-body.md; do
+            [[ -s "$RUNNER_TEMP/$file" ]] || { echo "Claude didn't write $file." > "$RUNNER_TEMP/failure-reason"; exit 1; }
+            cp "$RUNNER_TEMP/$file" "$RUNNER_TEMP/patch/"
+          done
+          git format-patch --binary --output-directory "$RUNNER_TEMP/patch/commits" "origin/$INTEGRATION..HEAD"
+      - id: scan-patch
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node scripts/scan-bundle.mjs "$RUNNER_TEMP/patch"
+      - if: steps.scan-patch.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: patch-${{ inputs.issue }}
+          path: ${{ runner.temp }}/patch
+          retention-days: 1
+      # For release's comment. A cancelled or timed-out job gets no further step; release names that case itself.
+      - id: reason
+        if: failure()
+        env:
+          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+        run: |
+          if [[ -s "$RUNNER_TEMP/failure-reason" ]]; then reason=$(head -n1 "$RUNNER_TEMP/failure-reason")
+          elif [[ "$CLAUDE_OUTCOME" == failure ]]; then reason="Claude Code failed."
+          else reason="A build step failed."; fi
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+
+  # A fresh runner: Claude's commits are applied onto a clean checkout and pushed with a narrowly scoped App token.
+  # The patches go into a separate worktree, so every command that runs here comes from the integration branch.
+  publish:
+    needs: [prepare, build]
+    if: vars.CHUB_AUTOPILOT_ENABLED == 'true' && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      INTEGRATION: ${{ needs.prepare.outputs.integration }}
+      BRANCH: ${{ needs.prepare.outputs.branch }}
+      WORK: ${{ github.workspace }}/../work
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.integration }}
+          persist-credentials: false
+      - id: guard-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AUTOPILOT_APP_ID }}
+          private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
+      - name: Kill switch
+        env:
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
+        run: node scripts/autopilot.mjs enabled
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: patch-${{ inputs.issue }}
+          path: ${{ runner.temp }}/patch
+      # Hooks off: nothing from the patches runs. A commit-less or unappliable patch fails the job (and release runs).
+      - name: Apply the commits
+        env:
+          APP_SLUG: ${{ needs.prepare.outputs.app-slug }}
+          APP_EMAIL: ${{ needs.prepare.outputs.app-email }}
+        run: |
+          shopt -s nullglob
+          patches=("$RUNNER_TEMP"/patch/commits/*.patch)
+          if (( ${#patches[@]} == 0 )); then echo "Claude produced no commits."; exit 1; fi
+          git worktree add -b "$BRANCH" "$WORK" HEAD
+          git -C "$WORK" -c core.hooksPath=/dev/null -c user.name="${APP_SLUG}[bot]" -c user.email="$APP_EMAIL" \
+            am --quiet "${patches[@]}"
+          count=$(git -C "$WORK" rev-list --count "HEAD..$BRANCH")
+          if (( count == 0 )); then echo "The patches carried no commits."; exit 1; fi
+      # Contents and pull requests only, so the push triggers CI (GITHUB_TOKEN pushes trigger nothing). No workflows
+      # permission: a Ticket that changes .github/workflows can't be pushed by the autopilot.
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AUTOPILOT_APP_ID }}
+          private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Kill switch
+        env:
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
+        run: node scripts/autopilot.mjs enabled
+      - name: Push
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          git -C "$WORK" -c core.hooksPath=/dev/null push \
+            "https://x-access-token:${APP_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH:refs/heads/$BRANCH"
+      - name: Kill switch
+        env:
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
+        run: node scripts/autopilot.mjs enabled
+      - id: pr
+        name: Open the PR
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base "$INTEGRATION" --head "$BRANCH" \
+            --title "$(head -n1 "$RUNNER_TEMP/patch/pr-title.txt")" --body-file "$RUNNER_TEMP/patch/pr-body.md")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "PR: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Kill switch
+        env:
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
+        run: node scripts/autopilot.mjs enabled
+      - name: Enable auto-merge
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR_URL: ${{ steps.pr.outputs.url }}
+        run: gh pr merge "$PR_URL" --repo "$GITHUB_REPOSITORY" --auto --squash
+
+  # Gives the claim back whenever prepare claimed and build or publish failed, was cancelled, timed out or was
+  # skipped by the kill switch. The one write that runs even when the kill switch is off, so it has no switch.
+  release:
+    needs: [prepare, build, publish]
+    if: always() && needs.prepare.outputs.claimed == 'true' && (needs.build.result != 'success' || needs.publish.result != 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Release the claim
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          BUILD: ${{ needs.build.result }}
+          PUBLISH: ${{ needs.publish.result }}
+          BUILD_REASON: ${{ needs.build.outputs.failure-reason }}
+        run: |
+          if [[ "$BUILD" == cancelled || "$PUBLISH" == cancelled ]]; then reason="The run was cancelled or timed out."
+          elif [[ "$BUILD" == skipped ]]; then reason="The build didn't start (kill switch off)."
+          elif [[ "$BUILD" != success ]]; then reason=${BUILD_REASON:-"The build failed."}
+          elif [[ "$PUBLISH" == skipped ]]; then reason="Publishing didn't start (kill switch off)."
+          else reason="Publishing the build (push, PR or auto-merge) failed."; fi
+          jq -nc --arg reason "$reason" --argjson issue "$ISSUE" '{time: (now | todate), level: "warn", module: "autopilot",
+            feature: "ticket", event: "autopilot.claim_released", correlation_id: env.CHUB_CORRELATION_ID,
+            issue: $issue, reason: $reason}' >&2
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" \
+            --body "$(printf '<!-- autopilot:attempt failed -->\nAutopilot attempt failed: %s\n\nRun: %s\n' "$reason" "$run_url")"
+          gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label in-progress --remove-assignee "@me"

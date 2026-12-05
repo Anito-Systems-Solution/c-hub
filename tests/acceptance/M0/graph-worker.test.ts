@@ -115,7 +115,7 @@ test("M0-06/AC6 Python tests run in CI on every PR and push", () => {
   const workflow = parse(readFileSync(join(repoRoot, file), "utf8")) as Workflow;
   expect(Object.keys(workflow.on).sort()).toEqual(["pull_request", "push"]);
   expect(workflow.on.pull_request).toBeNull();
-  expect(workflow.on.push).toEqual({ branches: ["main"] });
+  expect(workflow.on.push).toEqual({ branches: ["main", "milestone/**"] });
   const [job] = Object.values(workflow.jobs);
   expect(job?.defaults?.run?.["working-directory"]).toBe("workers/graph");
   expect(job?.steps.map((step) => step.run).filter(Boolean)).toEqual(["uv sync --frozen", "uv run pytest"]);

@@ -3,7 +3,7 @@ name: test-python
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "milestone/**"]
 
 permissions:
   contents: read

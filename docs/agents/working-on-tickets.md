@@ -104,6 +104,13 @@ Development runs unattended (ADR 0013). The **autopilot** is a set of GitHub Act
 
 11. **Trusted input only.** Agents read only issues and comments whose `author_association` is OWNER, MEMBER or COLLABORATOR (ADR 0024).
 
+**Where it lives (M0-15a).** All of it runs from `main`:
+
+- `autopilot-ticket.yml` builds one Ticket: it checks the author is trusted, claims the Ticket as the machine user (`BOT_GITHUB_TOKEN`, `CHUB_AGENT=autopilot`), builds on `ticket/<n>-<slug>`, opens a PR into the integration branch and turns on auto-merge. A failed attempt leaves a `<!-- autopilot:attempt failed -->` comment and releases the claim. Run it by hand with `gh workflow run autopilot-ticket.yml -f issue=<n>` (add `-f effort=high` for a hard Ticket; the default is `medium`).
+- `required.yml` is the one check the rulesets require, `required / all-checks`: it waits for every other check on the commit and fails if any failed.
+- `autopilot-post-merge.yml` runs when `required` passes on an integration branch: it posts the Ticket retro on the build's session and closes the Ticket with `close-ticket.sh`.
+- `autopilot-setup.yml` runs `scripts/autopilot-protect.sh`, which keeps the `main` and `milestone/**` rulesets (PR only, squash only, no force-push or deletion, `required / all-checks`).
+
 People can still claim and build any Ticket by hand with the same scripts. The autopilot skips claimed Tickets.
 
 ## For people

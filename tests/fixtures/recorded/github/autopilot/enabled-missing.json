@@ -1,0 +1,10 @@
+{
+  "actions/variables/CHUB_AUTOPILOT_ENABLED": {
+    "status": 404,
+    "body": {
+      "message": "Not Found",
+      "documentation_url": "https://docs.github.com/rest/actions/variables#get-a-repository-variable",
+      "status": "404"
+    }
+  }
+}

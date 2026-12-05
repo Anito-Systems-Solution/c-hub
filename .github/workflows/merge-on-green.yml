@@ -5,7 +5,7 @@ name: merge-on-green
 # person with `ready-for-human` and a comment. It runs from main and never checks out PR code.
 on:
   workflow_run:
-    workflows: [acceptance, layout, lifted, pr-title, quality, test, test-python]
+    workflows: [acceptance, layout, lifted, pr-title, quality, required, test, test-python]
     types: [completed]
   schedule:
     - cron: "*/15 * * * *"
