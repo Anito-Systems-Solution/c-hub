@@ -47,7 +47,7 @@ These are the high seams. Tests go at these seams, not inside modules.
 
 1. **Event protocol** (`packages/core`): `POST /v1/events`, a batch of versioned, idempotent events (event id = ULID made on the machine). This is the only way activity reaches the server.
 2. **Agent hook input → `chub hook <agent> <event>`**: the agent's hook JSON goes in on stdin, and events come out to the spool. Tested with recorded payload fixtures for each agent.
-3. **Graph JSON v1** (`workers/graph` → server): nodes, edges (`relation`, `confidence` EXTRACTED|INFERRED|AMBIGUOUS, `confidence_score`, `source_file`, `source_location`, `context`), and communities. A JSON Schema checks it on both sides.
+3. **Graph JSON v1** (`workers/graph` → server): nodes, edges (`relation`, `confidence` EXTRACTED|INFERRED|AMBIGUOUS, `confidence_score`, `source_file`, `source_location`, `context`), and communities. One JSON Schema, `packages/core/schemas/graph-json-v1.schema.json`, checks it on both sides. Run it with `chub-graph extract <repo> --out <file>`.
 4. **graph@1 / Blueprint JSON** (`packages/analysis` → `apps/web`): Floorplan's viewer format, keyed by parts from `docs/agents/blueprint.json`.
 5. **MCP tools** (`apps/server`): `briefing`, `next_ticket`, `claim`, `create_work_item`, `provenance`, `trace`, `health`, `doc_check`, `secrets`. Each one is tested through a real MCP client.
 6. **GitHub boundary**: every GitHub write goes through one queue, so it is throttled and retried; every GitHub read state comes from webhooks plus reconciliation. Tests replay exchanges recorded from a real sandbox repo, and run live against it at milestone gates (`verification.md`).

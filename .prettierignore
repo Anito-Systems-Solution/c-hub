@@ -4,6 +4,8 @@ reference/
 .agents/
 .claude/
 pnpm-lock.yaml
+# release-please writes its manifest in its own shape on every Release PR.
+.release-please-manifest.json
 layout.config.json
 **/dist/
 # Lifted code keeps its upstream shape (ADR 0001).

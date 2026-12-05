@@ -70,7 +70,7 @@ Re-recording is a script (`scripts/record-fixtures.sh <suite>`). Recordings are 
 - **Not inside domain rules:** they return results or typed errors, and the boundary logs them.
 
 **Errors:**
-- **Typed, with a stable code** (`CHUB_E_*`, listed in `@chub/core`), a plain message, and what to do next.
+- **Typed, with a stable code** (`CHUB_E_*`, listed in `@chub/core`'s registry, `packages/core/src/errors/domain/error-registry.ts`), a plain message, and what to do next.
 - **Never swallowed.** No empty `catch`, and no catch that neither logs nor rethrows with `cause` [CI].
 - **The server never answers a bare 500.** Every error response carries its code and correlation id.
 

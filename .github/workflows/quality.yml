@@ -41,6 +41,8 @@ jobs:
       - *pnpm
       - *node
       - *install
+      # Workspace packages resolve through their dist/ exports, so build them before type-aware linting.
+      - run: pnpm build
       - run: pnpm lint
 
   typecheck:
@@ -105,3 +107,19 @@ jobs:
       - *node
       - *uv
       - run: pnpm py:type
+
+  migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Full history, so the base branch and the release tags are there to compare against.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - *pnpm
+      - *node
+      - *install
+      - run: pnpm check:migrations --base "$BASE" --format=json
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}

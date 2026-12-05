@@ -1,0 +1,36 @@
+# Local chub: `docker compose up -d --wait`, then http://localhost:8080/healthz (README.md §Commands).
+name: chub
+
+services:
+  server:
+    build: .
+    image: chub-server:local
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://chub:chub@postgres:5432/chub
+      CHUB_PUBLIC_URL: http://localhost:8080
+      CHUB_PORT: "8080"
+      CHUB_LOG_LEVEL: info
+      # A dev-only default so `docker compose up` works on a clean machine. Never use it outside your laptop.
+      CHUB_MASTER_KEY: ${CHUB_MASTER_KEY:-ZGV2LW9ubHktY2h1Yi1tYXN0ZXIta2V5LTMyLWJ5dGU=}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    environment:
+      POSTGRES_USER: chub
+      POSTGRES_PASSWORD: chub
+      POSTGRES_DB: chub
+    volumes:
+      - chub-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chub -d chub"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  chub-pg:
