@@ -4,7 +4,8 @@
   "workspaces": {
     ".": {
       "entry": ["scripts/*.mjs", "tests/acceptance/**/*.test.ts"],
-      "project": ["scripts/**", "tests/**/*.ts", "eslint-rules/**", "*.{js,ts,cjs}"]
+      "project": ["scripts/**", "tests/**/*.ts", "eslint-rules/**", "*.{js,ts,cjs}"],
+      "commitlint": true
     },
     "{apps,packages}/*": {}
   },
