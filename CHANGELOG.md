@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.3](https://github.com/Anito-Systems-Solution/c-hub/compare/v0.0.2...v0.0.3) (2026-12-05)
+
+
+### Documentation
+
+* list uv and actionlint as local prerequisites ([#182](https://github.com/Anito-Systems-Solution/c-hub/issues/182)) ([43ceae1](https://github.com/Anito-Systems-Solution/c-hub/commit/43ceae15912b2658681e3dc48f453e2e3413614d))
+
 ## [0.0.2](https://github.com/Anito-Systems-Solution/c-hub/compare/v0.0.1...v0.0.2) (2026-12-05)
 
 
