@@ -24,7 +24,7 @@ export interface DeliveryOptions {
 }
 
 interface DeliverySummary {
-  id: number;
+  id: number | string;
   event: string;
   action: string | null;
   delivered_at: string;
@@ -44,7 +44,8 @@ async function githubGet<T>(path: string, jwt: string): Promise<T> {
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`GET ${path} answered ${String(response.status)}`);
-  return (await response.json()) as T;
+  // Delivery ids pass Number.MAX_SAFE_INTEGER, so a top-level `"id"` is kept as its digits.
+  return JSON.parse((await response.text()).replaceAll(/"id":\s*(\d{16,})/g, '"id":"$1"')) as T;
 }
 
 async function installationIdOf(session: ProxySession, jwt: string): Promise<number> {

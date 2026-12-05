@@ -105,7 +105,8 @@ github.describeEachSandbox("harness", (sandbox) => {
         }),
       ),
     );
-    expect(write.status).toBe(sandbox.kind === "org" ? 403 : 404);
+    // GitHub may answer 404 instead of 403 on a private repo.
+    expect(sandbox.kind === "org" ? [403, 404] : [404]).toContain(write.status);
     const text = cassetteText(sandbox.kind, "M0-14-AC9");
     expect(text).not.toMatch(/gh[pousr]_[A-Za-z0-9]{16,}|github_pat_/);
     if (process.env.READER_GITHUB_TOKEN) expect(text).not.toContain(process.env.READER_GITHUB_TOKEN);

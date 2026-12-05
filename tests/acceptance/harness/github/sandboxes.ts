@@ -50,12 +50,9 @@ function sessionJwt(): string {
   return appJwt(appCredentials(startedProxy().current.mode));
 }
 
-/**
- * `GET /orgs/{owner}` and `GET /orgs/{owner}/issue-types`, in that order, with the reader's token: an org member can
- * read the org's issue types, while the test App has no "Issue types" org permission.
- */
+/** `GET /orgs/{owner}` and `GET /orgs/{owner}/issue-types`, in that order, with the installation token. */
 async function capabilitiesOf(apiUrl: string): Promise<Capabilities> {
-  const headers = githubHeaders(reader.token);
+  const headers = githubHeaders(await installationToken(apiUrl, sessionJwt()));
   const answers = (path: string) => fetch(`${apiUrl}${path}`, { headers, signal: AbortSignal.timeout(30_000) });
   const org = await answers(`/orgs/${placeholder.owner}`);
   const issueTypes = await answers(`/orgs/${placeholder.owner}/issue-types`);
