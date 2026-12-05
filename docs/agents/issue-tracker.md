@@ -3,7 +3,7 @@
 Issues and specs for this repo live as GitHub issues in `anthonykewl20/c-hub`. Use the `gh` CLI for all operations.
 
 **chub's own conventions (on top of the generic ones below):**
-- Each milestone is a GitHub Milestone (`M0 Foundations` … `M8 Learning loop`) plus one **Spec** issue (label `spec`). Its Tickets are sub-issues (label `ticket`) joined by native blocked-by links.
+- Each milestone is a GitHub Milestone (`M0 Foundations` … `M10 Playbook and Autopilot`) plus one **Spec** issue (label `spec`). Its Tickets are sub-issues (label `ticket`) joined by native blocked-by links.
 - **Picking, claiming and closing work always go through the Project Scripts** in `docs/agents/working-on-tickets.md`: `next-ticket.sh`, `claim-ticket.sh`, `close-ticket.sh` and `dev-status.sh`. Don't hand-roll those operations with `gh`.
 - When `/to-tickets` publishes, each Ticket gets the Spec's milestone and the labels `ticket` and `ready-for-agent`.
 - Bugs get the label `bug`, and `ready-for-agent` once they have a reproduction.

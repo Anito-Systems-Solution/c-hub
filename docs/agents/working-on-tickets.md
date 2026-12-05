@@ -10,7 +10,7 @@ GitHub is the only record. Nothing about status lives in files, chat or memory.
 
 | Thing | On GitHub | Done means |
 |---|---|---|
-| Milestone | a GitHub **Milestone** (`M0 Foundations` … `M8 Learning loop`) plus one **Spec** issue (label `spec`) | the milestone PR is merged to `main`, the release is cut, and the Spec is closed |
+| Milestone | a GitHub **Milestone** (`M0 Foundations` … `M10 Playbook and Autopilot`) plus one **Spec** issue (label `spec`) | the milestone PR is merged to `main`, the release is cut, and the Spec is closed |
 | Ticket | an issue (label `ticket`), a sub-issue of its Spec, with native **blocked-by** links | its work is merged into the milestone's integration branch with CI green, and the issue is closed with a completion comment |
 | Overall | each Milestone's progress bar, and the `in-progress` label for what's happening now | — |
 

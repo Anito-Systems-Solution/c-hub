@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Closes a finished Ticket with its completion comment (see docs/agents/working-on-tickets.md, step 7).
+# Closes a finished Ticket with its completion comment (see docs/agents/working-on-tickets.md, step 8).
 # Usage: scripts/close-ticket.sh <issue-number> <commit-sha> <summary-file>
 set -euo pipefail
 
@@ -11,16 +11,19 @@ repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 [[ -s "$summary" ]] || { echo "Refused: summary file is empty or missing."; exit 1; }
 
 # Evidence, not claims: every CI run on this commit must have finished green.
-runs=$(gh run list --repo "$repo" --commit "$commit" --json conclusion,status,url)
-total=$(jq 'length' <<<"$runs")
-green=$(jq '[.[] | select(.status == "completed" and .conclusion == "success")] | length' <<<"$runs")
+# Per workflow, judge only its latest run: success, skipped and neutral pass; a cancelled run
+# superseded by a later green run of the same workflow passes; anything else (or still running) refuses.
+runs=$(gh run list --repo "$repo" --commit "$commit" --json workflowName,conclusion,status,url,createdAt)
+latest=$(jq '[group_by(.workflowName)[] | max_by(.createdAt)]' <<<"$runs")
+total=$(jq 'length' <<<"$latest")
+bad=$(jq '[.[] | select(.status != "completed" or (.conclusion | IN("success","skipped","neutral") | not))]' <<<"$latest")
 if (( total == 0 )); then echo "Refused: no CI run found for $commit."; exit 1; fi
-if (( green != total )); then
-  echo "Refused: $((total - green)) of $total CI run(s) on $commit are not green:"
-  jq -r '.[] | select(.conclusion != "success") | "  \(.status)/\(.conclusion // "-")  \(.url)"' <<<"$runs"
+if (( $(jq 'length' <<<"$bad") > 0 )); then
+  echo "Refused: CI on $commit is not green:"
+  jq -r '.[] | "  \(.workflowName): \(.status)/\(.conclusion // "-")  \(.url)"' <<<"$bad"
   exit 1
 fi
-links=$(jq -r '.[] | "- \(.url)"' <<<"$runs")
+links=$(jq -r '.[] | "- \(.workflowName): \(.url)"' <<<"$latest")
 
 body=$(printf '## Done\n\n%s\n\nMerged into the integration branch as %s.\n\nGreen CI:\n%s\n' "$(cat "$summary")" "$commit" "$links")
 gh issue comment "$number" --repo "$repo" --body "$body" >/dev/null

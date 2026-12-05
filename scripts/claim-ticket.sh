@@ -8,11 +8,11 @@ branch=${2:-"ticket/$number"}
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 me=$(gh api user --jq .login)
 
-read -r assignees blockers state < <(gh api "repos/$repo/issues/$number" \
-  --jq '"\(.assignees | length) \(.issue_dependencies_summary.blocked_by) \(.state)"')
+read -r assignees blockers state labelled < <(gh api "repos/$repo/issues/$number" \
+  --jq '"\(.assignees | length) \(.issue_dependencies_summary.blocked_by) \(.state) \([.labels[].name] | index("in-progress") != null)"')
 
 if [[ "$state" != "open" ]]; then echo "Refused: #$number is $state."; exit 1; fi
-if (( assignees > 0 )); then echo "Refused: #$number is already claimed."; exit 1; fi
+if (( assignees > 0 )) || [[ "$labelled" == "true" ]]; then echo "Refused: #$number is already claimed."; exit 1; fi
 if (( blockers > 0 )); then echo "Refused: #$number has $blockers open blocker(s)."; exit 1; fi
 
 gh issue edit "$number" --repo "$repo" --add-assignee "$me" --add-label in-progress >/dev/null
@@ -21,6 +21,9 @@ gh issue edit "$number" --repo "$repo" --add-assignee "$me" --add-label in-progr
 claimants=$(gh api "repos/$repo/issues/$number" --jq '[.assignees[].login] | join(",")')
 if [[ "$claimants" != "$me" ]]; then
   gh issue edit "$number" --repo "$repo" --remove-assignee "$me" >/dev/null
+  # Leave the label only if someone else still holds the Ticket.
+  [[ -z "$(gh api "repos/$repo/issues/$number" --jq '.assignees[].login')" ]] && \
+    gh issue edit "$number" --repo "$repo" --remove-label in-progress >/dev/null
   echo "Refused: #$number was claimed at the same time by $claimants."
   exit 1
 fi
