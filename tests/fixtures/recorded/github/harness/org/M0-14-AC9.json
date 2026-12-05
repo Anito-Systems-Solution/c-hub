@@ -1,0 +1,195 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body_hash": null,
+        "method": "GET",
+        "path": "/repos/sandbox-owner/sandbox-repo/installation",
+        "query": ""
+      },
+      "response": {
+        "body": {
+          "access_tokens_url": "https://api.github.com/app/installations/189323763/access_tokens",
+          "account": {
+            "avatar_url": "https://avatars.githubusercontent.com/u/169960195?v=4",
+            "events_url": "https://api.github.com/users/sandbox-owner/events{/privacy}",
+            "followers_url": "https://api.github.com/users/sandbox-owner/followers",
+            "following_url": "https://api.github.com/users/sandbox-owner/following{/other_user}",
+            "gists_url": "https://api.github.com/users/sandbox-owner/gists{/gist_id}",
+            "gravatar_id": "",
+            "html_url": "https://github.com/sandbox-owner",
+            "id": 169960195,
+            "login": "sandbox-owner",
+            "node_id": "O_kgDOCiFjAw",
+            "organizations_url": "https://api.github.com/users/sandbox-owner/orgs",
+            "received_events_url": "https://api.github.com/users/sandbox-owner/received_events",
+            "repos_url": "https://api.github.com/users/sandbox-owner/repos",
+            "site_admin": false,
+            "starred_url": "https://api.github.com/users/sandbox-owner/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/sandbox-owner/subscriptions",
+            "type": "Organization",
+            "url": "https://api.github.com/users/sandbox-owner",
+            "user_view_type": "public"
+          },
+          "app_id": 6071319,
+          "app_slug": "c-hub-test",
+          "client_id": "Iv23liMLAAp1Khxuxx05",
+          "created_at": "2026-12-05T10:44:46.000Z",
+          "events": [
+            "check_run",
+            "check_suite",
+            "issues",
+            "issue_comment",
+            "issue_dependencies",
+            "label",
+            "member",
+            "organization",
+            "pull_request",
+            "push",
+            "release",
+            "sub_issues"
+          ],
+          "has_multiple_single_files": false,
+          "html_url": "https://github.com/organizations/sandbox-owner/settings/installations/189323763",
+          "id": 189323763,
+          "permissions": {
+            "actions": "write",
+            "actions_variables": "read",
+            "checks": "write",
+            "contents": "write",
+            "issue_fields": "write",
+            "issue_types": "write",
+            "issues": "write",
+            "members": "read",
+            "metadata": "read",
+            "organization_projects": "write",
+            "pull_requests": "write"
+          },
+          "repositories_url": "https://api.github.com/installation/repositories",
+          "repository_selection": "selected",
+          "single_file_name": null,
+          "single_file_paths": [],
+          "suspended_at": null,
+          "suspended_by": null,
+          "target_id": 169960195,
+          "target_type": "Organization",
+          "updated_at": "2026-12-05T16:35:41.000Z"
+        },
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-github-media-type": "github.v3; format=json"
+        },
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body_hash": null,
+        "method": "POST",
+        "path": "/app/installations/189323763/access_tokens",
+        "query": ""
+      },
+      "response": {
+        "body": {
+          "expires_at": "2026-12-05T19:33:08Z",
+          "permissions": {
+            "actions": "write",
+            "actions_variables": "read",
+            "checks": "write",
+            "contents": "write",
+            "issue_fields": "write",
+            "issue_types": "write",
+            "issues": "write",
+            "members": "read",
+            "metadata": "read",
+            "organization_projects": "write",
+            "pull_requests": "write"
+          },
+          "repository_selection": "selected",
+          "token": "REDACTED-8"
+        },
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-github-media-type": "github.v3; format=json"
+        },
+        "status": 201
+      }
+    },
+    {
+      "request": {
+        "body_hash": null,
+        "method": "GET",
+        "path": "/repos/sandbox-owner/sandbox-repo/collaborators/sandbox-reader/permission",
+        "query": ""
+      },
+      "response": {
+        "body": {
+          "permission": "read",
+          "role_name": "read",
+          "user": {
+            "avatar_url": "https://avatars.githubusercontent.com/u/365211310?v=4",
+            "events_url": "https://api.github.com/users/sandbox-reader/events{/privacy}",
+            "followers_url": "https://api.github.com/users/sandbox-reader/followers",
+            "following_url": "https://api.github.com/users/sandbox-reader/following{/other_user}",
+            "gists_url": "https://api.github.com/users/sandbox-reader/gists{/gist_id}",
+            "gravatar_id": "",
+            "html_url": "https://github.com/sandbox-reader",
+            "id": 365211310,
+            "login": "sandbox-reader",
+            "node_id": "U_kgDOFcSurg",
+            "organizations_url": "https://api.github.com/users/sandbox-reader/orgs",
+            "permissions": {
+              "admin": false,
+              "maintain": false,
+              "pull": true,
+              "push": false,
+              "triage": false
+            },
+            "received_events_url": "https://api.github.com/users/sandbox-reader/received_events",
+            "repos_url": "https://api.github.com/users/sandbox-reader/repos",
+            "role_name": "read",
+            "site_admin": false,
+            "starred_url": "https://api.github.com/users/sandbox-reader/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/sandbox-reader/subscriptions",
+            "type": "User",
+            "url": "https://api.github.com/users/sandbox-reader",
+            "user_view_type": "public"
+          }
+        },
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-github-media-type": "github.v3; format=json"
+        },
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": {
+          "color": "ededed",
+          "name": "m0-14-reader-probe"
+        },
+        "body_hash": "916675c841071ea2a04e81ffe549c3231723d73eb9d5d03fc249b7a3809b565c",
+        "method": "POST",
+        "path": "/repos/sandbox-owner/sandbox-repo/labels",
+        "query": ""
+      },
+      "response": {
+        "body": {
+          "documentation_url": "https://docs.github.com/rest/issues/labels#create-a-label",
+          "message": "Not Found",
+          "status": "404"
+        },
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-github-media-type": "github.v3; format=json"
+        },
+        "status": 404
+      }
+    }
+  ],
+  "recorded_at": "2026-12-05T18:33:08.218Z",
+  "sandbox_kind": "org",
+  "sandbox_repo": "sandbox-owner/sandbox-repo",
+  "webhooks": []
+}
