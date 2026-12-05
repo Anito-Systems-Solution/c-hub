@@ -65,7 +65,7 @@ One numbered stage of a **Project**'s plan (chub's own run M0 … M11), shown as
 _Avoid_: phase, sprint
 
 **Integration branch**:
-The branch `milestone/<Mx>-<slug>` that a **Milestone**'s **Tickets** merge into. It merges to `main` as one milestone PR. M0's attended Tickets skip it and merge straight to `main` (ADR 0013).
+The branch `milestone/<Mx>-<slug>` that a **Milestone**'s **Tickets** merge into. It merges to `main` as one milestone PR, and takes in fixes from `main` through an automatic sync PR (ADR 0030). M0's attended Tickets skip it and merge straight to `main` (ADR 0013).
 _Avoid_: feature branch, develop
 
 **One-way door**:
