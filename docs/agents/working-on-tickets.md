@@ -48,7 +48,12 @@ Run these instead of hand-written `gh` queries, so every Agent reads status the 
    - the acceptance scenario IDs that now pass, and the link to the green CI run (added by the script)
    - docs updated (GLOSSARY, ADR, LIFTED.md)
    - follow-up issues created
-9. **Abandoned claims:** a claimed Ticket with no commits or comments for 24 hours may be reclaimed by a person. They comment, unassign, and it goes back to the frontier. The autopilot's dispatcher sweep does the same for its own stale claims. (After the M11 cut-over, chub's lease replaces this.)
+9. **Chain to the next Ticket.** Attended sessions never wait for the owner between Tickets. Every decision is already in the Spec, the Tickets, `GLOSSARY.md` and `docs/adr/`, so a session never asks the owner in chat.
+   - After `close-ticket.sh` (or after handing a stuck Ticket to `ready-for-human`, step 6), run `scripts/next-ticket.sh`.
+   - If it returns a Ticket, call `t3_thread_launch` with this project and the prompt: "Work on the next chub Ticket in Anito-Systems-Solution/c-hub. Read AGENTS.md, docs/agents/sessions.md and docs/agents/working-on-tickets.md, then run `scripts/next-ticket.sh` and follow the Ticket lifecycle, including this chain step. Stay under 150k tokens." Then stop.
+   - Something only the owner can do (a secret, an outside account, an approval) is a stuck Ticket (step 6): label it `ready-for-human`, comment exactly what is needed, and chain on. That label is the only way to reach the owner.
+   - The chain ends when `next-ticket.sh` returns nothing, or when M0-15b is closed and the autopilot is live: from then on the autopilot picks every Ticket.
+10. **Abandoned claims:** a claimed Ticket with no commits or comments for 24 hours may be reclaimed by a person. They comment, unassign, and it goes back to the frontier. The autopilot's dispatcher sweep does the same for its own stale claims. (After the M11 cut-over, chub's lease replaces this.)
 
 A closed Ticket means "merged into the integration branch", not "on `main`". This is on purpose, so progress shows while a milestone is being built. Its Spec staying open says the milestone isn't released yet.
 
