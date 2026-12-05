@@ -5,6 +5,7 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readlinkSync,
   symlinkSync,
   writeFileSync,
@@ -13,6 +14,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 export const repoRoot = resolve(import.meta.dirname, "../../..");
+
+/** A file of this repo, read as UTF-8, by its path from the repo root. */
+export function readRepoFile(path: string): string {
+  return readFileSync(join(repoRoot, path), "utf8");
+}
 
 export interface CommandResult {
   status: number | null;
