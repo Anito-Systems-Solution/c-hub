@@ -20,7 +20,8 @@ It lifts specific implementation code from open-source projects instead of forki
 
 - `AGENTS.md`: the rules for every Agent and person working on chub
 - `GLOSSARY.md`: domain language
-- `docs/agents/`: the architecture map, engineering rules, folder structure, verification and work-list rules
+- `CODING_STANDARDS.md`: the coding standards every change follows (enforced by CI and `/code-review`)
+- `docs/agents/`: the architecture map, folder structure, verification and work-list rules
 - `docs/adr/`: decisions
 - `docs/research/`: facts about the upstream code
 

@@ -1,4 +1,6 @@
-# Engineering rules
+# Coding standards
+
+The one place that defines how code is written in this repo. Matt Pocock's `/code-review` skill reads this file on its Standards axis, alongside its built-in code-smell baseline, and CI enforces every rule a machine can check (ADR 0009). Don't add coding rules anywhere else. Propose a change to this file instead.
 
 Every Ticket, written by a person or an Agent, follows these rules. Maintainable code is clean, readable and easy to change or scale without breaking what already works.
 

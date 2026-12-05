@@ -4,7 +4,7 @@ Read before starting any Ticket:
 
 1. `GLOSSARY.md`: the domain language. Use these words in code, issues and PRs.
 2. `docs/agents/architecture.md`: modules, contracts (test seams) and tech choices.
-3. `docs/agents/engineering-rules.md`: the rules every change follows, and the definition of done.
+3. `CODING_STANDARDS.md`: the rules every change follows, and the definition of done.
 4. `docs/agents/folder-structure.md`: where every file goes. Run `pnpm layout` to see the allowed tree, and `pnpm new <kind>` to create files in the right place. CI rejects files anywhere else.
 5. `docs/agents/working-on-tickets.md`: how to pick, claim, finish and close a Ticket. Always start with `scripts/next-ticket.sh` and `scripts/claim-ticket.sh`.
 6. `docs/agents/verification.md`: how "done" is proven (scenarios on the real system, no mocks) and how to log and handle errors. Never report work as working without a green CI run.

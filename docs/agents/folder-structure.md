@@ -13,7 +13,7 @@ This document explains the reasoning. When it and `layout.config.json` disagree,
 ```
 c-hub/
 ├── AGENTS.md · CLAUDE.md          rules for every Agent (CLAUDE.md only imports AGENTS.md)
-├── README.md · GLOSSARY.md · LIFTED.md · LICENSE
+├── README.md · GLOSSARY.md · CODING_STANDARDS.md · LIFTED.md · LICENSE
 ├── CHANGELOG.md                   written by release-please only
 ├── layout.config.json             this gate
 ├── package.json · pnpm-workspace.yaml · tsconfig.base.json · eslint.config.js

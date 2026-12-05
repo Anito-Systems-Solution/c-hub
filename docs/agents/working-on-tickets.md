@@ -32,10 +32,10 @@ Run these instead of hand-written `gh` queries, so every Agent reads status the 
 1. **Pick:** `scripts/next-ticket.sh`. Never start a Ticket the script didn't return, unless a person names it.
 2. **Claim:** `scripts/claim-ticket.sh <n>` is your first write. If it refuses, pick again.
 3. **Branch:** `ticket/<n>-<slug>` from the milestone's integration branch `milestone/<Mx>-<slug>`.
-4. **Build:** follow the Ticket body and `engineering-rules.md`, with `tdd` at the named seam. Touch only what the Ticket lists.
+4. **Build:** follow the Ticket body and `CODING_STANDARDS.md`, with `tdd` at the named seam. Touch only what the Ticket lists.
 5. **Out-of-scope discovery:** create a new issue labelled `needs-triage` that says `Found while working on #<n>`, then carry on with your Ticket. Never widen it.
 6. **Stuck:** comment what blocks you, swap `in-progress` for `ready-for-human`, and unassign yourself. Never leave a Ticket silently claimed.
-7. **Finish:** the definition of done (`engineering-rules.md` §6) is met. Merge into the integration branch, then run `scripts/close-ticket.sh`. The completion comment says:
+7. **Finish:** the definition of done (`CODING_STANDARDS.md` §6) is met. Merge into the integration branch, then run `scripts/close-ticket.sh`. The completion comment says:
    - what was built, in one paragraph
    - the commit SHA on the integration branch
    - the acceptance scenario IDs that now pass, and the link to the green CI run (added by the script)

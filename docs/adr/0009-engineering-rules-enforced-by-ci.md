@@ -1,6 +1,6 @@
 # Engineering rules are enforced by CI wherever possible
 
-Many Agents and people will write chub's code in parallel, each starting from a fresh context, so code quality can't depend on anyone remembering the rules. `docs/agents/engineering-rules.md` defines them. Every rule a machine can check is checked in CI:
+Many Agents and people will write chub's code in parallel, each starting from a fresh context, so code quality can't depend on anyone remembering the rules. `CODING_STANDARDS.md` defines them. Every rule a machine can check is checked in CI:
 - ESLint/Ruff limits on function size, nesting, complexity and parameters
 - jscpd for duplication
 - knip for unused code (YAGNI)
