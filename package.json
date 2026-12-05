@@ -11,11 +11,26 @@
     "check:layout": "node scripts/layout.mjs check",
     "new": "node scripts/new.mjs",
     "test": "vitest run --project unit --passWithNoTests",
-    "test:acceptance": "vitest run --project acceptance"
+    "test:acceptance": "vitest run --project acceptance",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "tsc -b",
+    "dup": "jscpd .",
+    "knip": "knip",
+    "deps": "depcruise apps packages scripts tests eslint-rules",
+    "py:lint": "uv run --locked --project workers/graph ruff format --check . && uv run --locked --project workers/graph ruff check .",
+    "py:type": "uv run --locked --directory workers/graph mypy"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/node": "22.20.7",
-    "typescript": "7.0.2",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "jscpd": "5.4.3",
+    "knip": "6.51.1",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
     "vitest": "5.1.1",
     "yaml": "2.9.1"
   }

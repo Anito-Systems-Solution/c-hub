@@ -25,8 +25,12 @@ function check() {
       console.log(`  nearest allowed: ${nearestPatterns(compiled, path).join(" · ")}`);
     }
   }
-  if (isJson) log(violations.length ? "error" : "info", "layout.checked", { files: files.length, violations: violations.length });
-  else if (violations.length) console.log(`\n${violations.length} of ${files.length} files break the layout. Run \`pnpm layout\` to see where files go.`);
+  if (isJson)
+    log(violations.length ? "error" : "info", "layout.checked", { files: files.length, violations: violations.length });
+  else if (violations.length)
+    console.log(
+      `\n${violations.length} of ${files.length} files break the layout. Run \`pnpm layout\` to see where files go.`,
+    );
   else console.log(`✔ ${files.length} files match the layout.`);
   return violations.length ? 1 : 0;
 }
