@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { parse } from "yaml";
-import { gateOnlyRepo, jsonLines, pnpm, repoCopy, repoRoot } from "./repo-fixture.js";
+import { gateOnlyRepo, jsonLines, outputTail, pnpm, repoCopy, repoRoot } from "./repo-fixture.js";
 
 interface LayoutConfig {
   patterns: { pattern: string; purpose: string }[];
@@ -13,7 +13,7 @@ test("M0-01/AC1 the real repo passes the layout gate", () => {
   const result = pnpm(repoRoot, ["check:layout", "--format=json"]);
   const lines = jsonLines(result.stdout);
 
-  expect(result.status, result.stdout + result.stderr).toBe(0);
+  expect(result.status, outputTail(result)).toBe(0);
   expect(lines).toHaveLength(1);
   expect(lines[0]).toMatchObject({ event: "layout.checked", violations: 0 });
   expect(lines[0]?.files).toBeGreaterThan(100);
@@ -24,8 +24,8 @@ test("M0-01/AC2 a misplaced file fails the gate", () => {
   const repo = gateOnlyRepo(["apps/server/src/utils/helpers.ts"]);
 
   const json = pnpm(repo, ["check:layout", "--format=json"]);
-  expect(json.status).toBe(1);
-  expect(jsonLines(json.stdout)).toContainEqual(
+  expect(json.status, outputTail(json)).toBe(1);
+  expect(jsonLines(json.stdout), outputTail(json)).toContainEqual(
     expect.objectContaining({
       event: "layout.violation",
       level: "error",
@@ -35,7 +35,7 @@ test("M0-01/AC2 a misplaced file fails the gate", () => {
   );
 
   const human = pnpm(repo, ["check:layout"]);
-  expect(human.status).toBe(1);
+  expect(human.status, outputTail(human)).toBe(1);
   expect(human.stdout).toContain("apps/server/src/utils/helpers.ts");
   expect(human.stdout).toMatch(/nearest allowed:.*<module>\/src\/<feature>\/index\.ts/s);
 });
@@ -49,8 +49,8 @@ test("M0-01/AC3 a badly named file fails the gate", () => {
   const result = pnpm(repo, ["check:layout", "--format=json"]);
   const violations = jsonLines(result.stdout).filter((line) => line.event === "layout.violation");
 
-  expect(result.status).toBe(1);
-  expect(violations).toEqual([
+  expect(result.status, outputTail(result)).toBe(1);
+  expect(violations, outputTail(result)).toEqual([
     expect.objectContaining({ path: "apps/server/src/claims/transport/ClaimRoute.ts", reason: "not-kebab-case" }),
     expect.objectContaining({ path: "packages/cli/src/sessions/infra/spool.ts", reason: "missing-role-suffix" }),
   ]);
@@ -78,7 +78,44 @@ test("M0-01/AC-L1 chub's own Project config files are allowed from the start", (
   );
 
   const repo = gateOnlyRepo(["chub.secrets.json", "chub.skills.lock.json", "chub.evolution.json"]);
-  expect(pnpm(repo, ["check:layout"]).status).toBe(0);
+  const check = pnpm(repo, ["check:layout"]);
+  expect(check.status, outputTail(check)).toBe(0);
+});
+
+test("M0-01/AC-L2 pnpm never installs into a fixture repo, even when vitest wasn't launched by pnpm (#198)", () => {
+  // `pnpm test:acceptance` tells child pnpm runs not to install; vitest launched any other way (an IDE, an Agent,
+  // node_modules/.bin/vitest) doesn't, and pnpm then installs the copied package.json's devDependencies. This is that
+  // launcher's environment: the fixture's pnpm() must pin the setting itself.
+  const launcherEnv = { ...process.env };
+  delete launcherEnv.pnpm_config_verify_deps_before_run;
+  const repo = gateOnlyRepo(["apps/server/src/utils/helpers.ts"]);
+
+  const result = pnpm(repo, ["check:layout", "--format=json"], launcherEnv);
+
+  expect(existsSync(join(repo, "node_modules")), "pnpm installed into the fixture repo").toBe(false);
+  expect(jsonLines(result.stdout), outputTail(result)).toContainEqual(
+    expect.objectContaining({ event: "layout.violation", path: "apps/server/src/utils/helpers.ts" }),
+  );
+  expect(result.status, outputTail(result)).toBe(1);
+});
+
+test("M0-01/AC-L3 the gate fails in one line when git lists too many files (sad path, #198)", () => {
+  const repo = gateOnlyRepo([]);
+  // Over git's 1 MiB of output from Node: what an unignored node_modules looks like to `git ls-files`.
+  mkdirSync(join(repo, "build"));
+  for (let index = 0; index < 12_000; index++)
+    writeFileSync(join(repo, "build", `${"x".repeat(100)}-${String(index)}`), "");
+
+  const human = pnpm(repo, ["check:layout"]);
+  const json = pnpm(repo, ["check:layout", "--format=json"]);
+
+  expect(human.status, outputTail(human)).toBe(1);
+  expect(human.stdout + human.stderr, outputTail(human)).toMatch(/^✖ .*git ls-files.*\.gitignore.*\n$/);
+  expect(json.status, outputTail(json)).toBe(1);
+  const lines = jsonLines(json.stdout);
+  expect(lines, outputTail(json)).toEqual([expect.objectContaining({ level: "error", event: "layout.failed" })]);
+  expect(lines[0]?.error).toMatch(/git ls-files.*\.gitignore/);
+  expect(json.stderr, outputTail(json)).toBe("");
 });
 
 test("M0-01/AC5 pnpm new creates files that pass the gate", () => {
@@ -96,13 +133,13 @@ test("M0-01/AC5 pnpm new creates files that pass the gate", () => {
 
   for (const [args, created] of runs) {
     const result = pnpm(repo, ["new", ...args]);
-    expect(result.status, result.stderr).toBe(0);
+    expect(result.status, outputTail(result)).toBe(0);
     expect(result.stdout.split("\n")).toContain(created);
     expect(existsSync(join(repo, created)), created).toBe(true);
   }
 
   const check = pnpm(repo, ["check:layout"]);
-  expect(check.status, check.stdout).toBe(0);
+  expect(check.status, outputTail(check)).toBe(0);
   expect(readFileSync(join(repo, "tsconfig.json"), "utf8")).toContain('{ "path": "packages/example" }');
 });
 
