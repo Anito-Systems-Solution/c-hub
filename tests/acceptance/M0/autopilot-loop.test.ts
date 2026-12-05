@@ -239,3 +239,27 @@ test("M0-15b bugs without a milestone are built on bug/ branches in the current 
     branch: "bug/188-share-the-json-log-helper-across-project-scripts",
   });
 });
+
+test("M0-15b bugs that touch only machinery are built on main; mixed bugs stay on the integration branch (ADR 0030)", () => {
+  const machinery = autopilot(["names", "--issue", "188", "--from", recording("names-bug-machinery.json")]);
+  expect(stdoutOf(machinery)).toEqual({
+    integration: "main",
+    branch: "bug/188-share-the-json-log-helper-across-project-scripts",
+  });
+  expect(event(machinery.logs, "autopilot.names.resolved")).toMatchObject({ issue: 188, machinery: true });
+  const mixed = autopilot(["names", "--issue", "189", "--from", recording("names-bug-machinery.json")]);
+  expect(stdoutOf(mixed)).toEqual({
+    integration: "milestone/M0-foundations",
+    branch: "bug/189-startup-lines-name-the-wrong-port",
+  });
+});
+
+test("M0-15b on main only the App's bug PRs close their bug; attended and Ticket merges are left alone", () => {
+  const prFor = (sha: string) =>
+    stdoutOf(
+      autopilot(["pr-for-commit", "--sha", sha.repeat(40), "--branch", "main", "--from", recording("pulls-main.json")]),
+    );
+  expect(prFor("1")).toEqual({ issue: 188, pr: 301 });
+  expect(prFor("2")).toEqual({ skip: "not-the-autopilot" });
+  expect(prFor("3")).toEqual({ skip: "not-a-bug-branch" });
+});

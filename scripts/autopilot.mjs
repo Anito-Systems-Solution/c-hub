@@ -2,9 +2,11 @@
 // The autopilot's decisions (ADR 0013, docs/agents/working-on-tickets.md §The autopilot). The workflows only call
 // this CLI; every rule lives here as a pure function so it can be tested on recorded real `gh api` responses.
 //
-//   names          --issue <n>                  stdout {"integration":"milestone/<Mx>-<slug>","branch":"ticket/<n>-<slug>"}
+//   names          --issue <n>                  stdout {"integration":"milestone/<Mx>-<slug>","branch":"ticket/<n>-<slug>"};
+//                                               "integration" is `main` for a bug that touches only machinery
 //   checks-verdict --sha <sha> --self <name>    stdout `pending` | `success` (exit 0) | `failure: <names>` (exit 1)
-//   pr-for-commit  --sha <sha>                  stdout {"issue":<n>,"pr":<n>} | {"skip":"<reason>"}
+//   pr-for-commit  --sha <sha> [--branch <b>]   stdout {"issue":<n>,"pr":<n>} | {"skip":"<reason>"}; --branch: the
+//                                               branch merged into (on `main` only the App's bug PRs count)
 //   cost           --execution-file <file>      stdout the run's total_cost_usd, or 0 when it can't be read (exit 0)
 //   enabled        [--value <v>]                exit 0 only when CHUB_AUTOPILOT_ENABLED is `true`; fails closed.
 //                                               --value: decide on the `vars` value, for a job with no token for it
@@ -31,6 +33,7 @@ import {
   allComments,
   githubReader,
   integrationBranch,
+  isMachineryBug,
   issueNumber,
   log,
   ok,
@@ -82,13 +85,18 @@ function checksVerdict(listing, self) {
   return { verdict: "success" };
 }
 
-/** The Ticket a merge closes: only a merged PR from `ticket/<n>-*` or `bug/<n>-*` maps to one. */
-function prForCommit(pulls, sha) {
+/**
+ * The Ticket a merge closes: only a merged PR from `ticket/<n>-*` or `bug/<n>-*` maps to one. On `main` only the App's
+ * machinery bugs do (ADR 0030); a person's merge there is attended work that closes itself.
+ */
+function prForCommit(pulls, sha, branch) {
   const pr = pulls.find((pull) => pull.merged_at && pull.merge_commit_sha === sha);
   if (!pr) return { skip: "no-merged-pr" };
-  const match = /^(?:ticket|bug)\/(\d+)(?:-|$)/.exec(pr.head.ref);
+  const match = /^(ticket|bug)\/(\d+)(?:-|$)/.exec(pr.head.ref);
   if (!match) return { skip: "not-a-ticket-branch" };
-  return { issue: Number(match[1]), pr: pr.number };
+  if (branch === "main" && match[1] !== "bug") return { skip: "not-a-bug-branch" };
+  if (branch === "main" && pr.user?.type !== "Bot") return { skip: "not-the-autopilot" };
+  return { issue: Number(match[2]), pr: pr.number };
 }
 
 /** total_cost_usd from the last `result` message of a claude-code-action execution file (a JSON array). */
@@ -125,14 +133,21 @@ function trustedInput(issue, comments) {
 /** A bug with no milestone and no Spec is built in the current milestone (the earliest open Spec with open work). */
 const homeless = (ticket, read) => (ticket.milestone ? null : frontier(read).spec);
 
+/** The Spec a Ticket or bug belongs to: its parent, else (a bug with no milestone) the current milestone's. */
+function specOf(ticket, read) {
+  const parent = read(`issues/${ticket.number}/parent`);
+  return parent.status === 404 ? homeless(ticket, read) : ok(parent, `issues/${ticket.number}/parent`);
+}
+
 function names(options, read) {
   const number = issueNumber(options);
   const ticket = ok(read(`issues/${number}`), `issues/${number}`);
-  const parent = read(`issues/${number}/parent`);
-  const spec = parent.status === 404 ? homeless(ticket, read) : ok(parent, `issues/${number}/parent`);
-  const result = branchNames(ticket, spec);
+  // A bug that touches only machinery goes to main, which the autopilot runs from; the sync PR carries it on (ADR 0030).
+  const machinery = isMachineryBug(ticket);
+  const spec = machinery ? null : specOf(ticket, read);
+  const result = machinery ? { integration: "main", branch: ticketBranch(ticket) } : branchNames(ticket, spec);
   if (result.error) throw new Error(result.error);
-  log.info("autopilot.names.resolved", { issue: number, spec: spec?.number ?? null, ...result });
+  log.info("autopilot.names.resolved", { issue: number, spec: spec?.number ?? null, machinery, ...result });
   console.log(JSON.stringify(result));
   return 0;
 }
@@ -150,7 +165,7 @@ function checks(options, read) {
 function pullRequest(options, read) {
   const sha = required(options, "sha");
   const path = `commits/${sha}/pulls`;
-  const result = prForCommit(ok(read(path), path), sha);
+  const result = prForCommit(ok(read(path), path), sha, options.branch);
   log.info("autopilot.pr_for_commit", { sha, ...result });
   console.log(JSON.stringify(result));
   return 0;
@@ -215,7 +230,7 @@ const COMMANDS = {
   "classify-failure": classifyFailure,
   sweep,
 };
-const OPTIONS = ["issue", "sha", "self", "from", "execution-file", "value", "max", "now", "run"];
+const OPTIONS = ["issue", "sha", "self", "from", "execution-file", "value", "max", "now", "run", "branch"];
 const FLAGS = ["dry-run"];
 
 function main(argv) {
