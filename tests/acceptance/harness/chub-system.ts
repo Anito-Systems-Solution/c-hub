@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, inject } from "vitest";
 import { linesFor, onFileEnd, onScenarioFailure, recordCorrelationId, repoRoot } from "./failure-bundle.js";
-import { docker, ensureRunStarted, startPostgres, type ChubRun } from "./run.js";
+import { docker, ensureRunStarted, startPostgres, type StartedRun } from "./run.js";
 import { collectLogs, type LogText } from "./secret-leak-check.js";
 import { secretEnvironment } from "./test-secrets.js";
 import { waitFor } from "./wait-for.js";
@@ -116,13 +116,13 @@ class ChubSystem implements Chub {
   private readonly envOverrides: Readonly<Record<string, string>>;
 
   constructor(
-    private readonly run: ChubRun,
+    private readonly run: StartedRun,
     slug: string,
-    options: { image: string; postgres: PostgresHandle; env: Readonly<Record<string, string>> },
+    options: { postgres: PostgresHandle; env: Readonly<Record<string, string>> },
   ) {
     this.postgres = options.postgres;
     this.envOverrides = options.env;
-    this.image = options.image;
+    this.image = run.image;
     this.container = `chub-acc-${run.id}-${slug.replaceAll("_", "-")}`;
     this.db = databaseOf(this.postgres.container, `acc_${slug}`);
   }
@@ -214,15 +214,14 @@ class ChubSystem implements Chub {
 }
 
 async function startChub(options: ChubOptions): Promise<Chub> {
-  const run = inject("chubRun");
-  const { image } = await ensureRunStarted(run);
+  const run = await ensureRunStarted(inject("chubRun"));
   const slug = slugOfFile();
   const postgres = { container: run.postgres, isOwn: options.ownPostgres === true };
   if (postgres.isOwn) {
     postgres.container = `chub-acc-${run.id}-${slug.replaceAll("_", "-")}-pg`;
     await startPostgres(postgres.container, run.network);
   }
-  const chub = new ChubSystem(run, slug, { image, postgres, env: options.env ?? {} });
+  const chub = new ChubSystem(run, slug, { postgres, env: options.env ?? {} });
   onFileEnd(() => {
     chub.stop();
   });

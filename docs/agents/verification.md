@@ -4,6 +4,8 @@
 
 **Local prerequisites.** Besides Node (`.nvmrc`) and pnpm, the gates and acceptance tests need `uv` (it runs Ruff and mypy in `workers/graph`, and fetches Python 3.12 itself) and `actionlint`. Neither comes with `pnpm install`. On macOS, run `brew install uv actionlint`.
 
+**The acceptance run starts Docker only when it needs it.** The first `useChub()` of a run builds `chub:acceptance` from the working tree (unless `CHUB_IMAGE` names an image) and starts the run's network and Postgres. A run of scenarios that never call it, such as the repo gates, starts nothing. That first build counts against the 120-second test timeout. If a cold build takes longer, build the image first with `docker build -t chub:acceptance .` and set `CHUB_IMAGE=chub:acceptance`.
+
 ## 1. Acceptance criteria are runnable scenarios
 
 Every acceptance criterion in a Ticket is a **scenario** a person would recognise, with an ID:

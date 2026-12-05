@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { expect, inject, test } from "vitest";
 import { inheritedRunVariable } from "../harness/global-setup.js";
+import { ensureRunStarted } from "../harness/run.js";
 import { repoRoot } from "./repo-fixture.js";
 
 interface DockerEvent {
@@ -9,16 +10,21 @@ interface DockerEvent {
   Actor: { Attributes: Record<string, string> };
 }
 
-/** Every container and network created while `run` runs, read from `docker events` afterwards. */
-async function dockerCreatesDuring(run: () => Promise<void>): Promise<DockerEvent[]> {
+/** The containers and networks created, and the images tagged, while `run` runs, read from `docker events`. */
+async function dockerEventsDuring(run: () => Promise<void>): Promise<DockerEvent[]> {
   const since = Math.floor(Date.now() / 1000).toString();
   await run();
   const until = (Math.floor(Date.now() / 1000) + 1).toString();
-  const filters = ["--filter", "event=create", "--filter", "type=container", "--filter", "type=network"];
+  const filters = ["type=container", "type=network", "type=image", "event=create", "event=tag"].flatMap((filter) => [
+    "--filter",
+    filter,
+  ]);
   const result = spawnSync(
     "docker",
     ["events", "--since", since, "--until", until, ...filters, "--format", "{{json .}}"],
-    { encoding: "utf8" },
+    {
+      encoding: "utf8",
+    },
   );
   expect(result.status, result.stderr).toBe(0);
   return result.stdout
@@ -27,33 +33,37 @@ async function dockerCreatesDuring(run: () => Promise<void>): Promise<DockerEven
     .map((line) => JSON.parse(line) as DockerEvent);
 }
 
-test("#211 an acceptance run of the layout scenario starts no container", async () => {
-  // This run's own containers are chub-acc-<id>-…; anything else named chub-acc- comes from the child run.
-  const ownPrefix = `chub-acc-${inject("chubRun").id}`;
-  // A run of its own, not this run's inherited one (which failure-bundle.test.ts hands its child runs).
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== inheritedRunVariable));
+function runAcceptance(file: string, env: NodeJS.ProcessEnv): Promise<{ status: number | null; output: string }> {
+  const child = spawn("pnpm", ["test:acceptance", file], { cwd: repoRoot, env });
   let output = "";
-  let status: number | null = null;
+  const append = (chunk: Buffer) => {
+    output += chunk.toString();
+  };
+  child.stdout.on("data", append);
+  child.stderr.on("data", append);
+  return new Promise((resolve) => {
+    child.on("close", (status) => {
+      resolve({ status, output });
+    });
+  });
+}
 
-  const created = await dockerCreatesDuring(
-    () =>
-      new Promise((resolve) => {
-        const child = spawn("pnpm", ["test:acceptance", "tests/acceptance/M0/layout.test.ts"], { cwd: repoRoot, env });
-        const append = (chunk: Buffer) => {
-          output += chunk.toString();
-        };
-        child.stdout.on("data", append);
-        child.stderr.on("data", append);
-        child.on("close", (code) => {
-          status = code;
-          resolve();
-        });
-      }),
+test("#211 an acceptance run of the layout scenario starts no container", async () => {
+  // This run finishes its own start first, so a chub:acceptance tag seen below can only come from the child run.
+  const ownPrefix = `chub-acc-${(await ensureRunStarted(inject("chubRun"))).id}`;
+  // A run of its own (not this one, inherited), with no CHUB_IMAGE, so an eager start would build the image too.
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key !== inheritedRunVariable && key !== "CHUB_IMAGE"),
   );
+  let child = { status: null as number | null, output: "" };
 
-  const fromChild = created
-    .map((event) => `${event.Type} ${event.Actor.Attributes.name ?? ""}`)
-    .filter((name) => name.includes("chub-acc-") && !name.includes(ownPrefix));
+  const events = await dockerEventsDuring(async () => {
+    child = await runAcceptance("tests/acceptance/M0/layout.test.ts", env);
+  });
+
+  const fromChild = events
+    .map((event) => `${event.Type} ${event.Action} ${event.Actor.Attributes.name ?? ""}`)
+    .filter((line) => (line.includes("chub-acc-") && !line.includes(ownPrefix)) || line.endsWith("chub:acceptance"));
   expect(fromChild).toEqual([]);
-  expect(status, output).toBe(0);
+  expect(child.status, child.output).toBe(0);
 });
