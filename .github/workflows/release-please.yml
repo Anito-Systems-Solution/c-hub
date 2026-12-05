@@ -1,0 +1,27 @@
+name: release-please
+
+# release-please owns CHANGELOG.md and the version (ADRs 0005, 0027). Each push to main opens or updates the
+# Release PR; merging it cuts the release and tag. An App token so the Release PR's checks run comes in M0-16a.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # v5.0.0 bundles release-please 17.6.0, the version pinned in package.json for the release tests.
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

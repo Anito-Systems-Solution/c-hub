@@ -1,6 +1,7 @@
 {
   "name": "chub",
   "private": true,
+  "version": "0.0.0",
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "engines": {
@@ -19,9 +20,13 @@
     "knip": "knip",
     "deps": "depcruise apps packages scripts tests eslint-rules",
     "py:lint": "uv run --locked --project workers/graph ruff format --check . && uv run --locked --project workers/graph ruff check .",
-    "py:type": "uv run --locked --directory workers/graph mypy"
+    "py:type": "uv run --locked --directory workers/graph mypy",
+    "check:pr-title": "node scripts/check-pr-title.mjs"
   },
   "devDependencies": {
+    "@commitlint/config-conventional": "21.3.0",
+    "@commitlint/lint": "21.3.0",
+    "@commitlint/load": "21.3.0",
     "@eslint/js": "10.0.1",
     "@types/node": "22.20.7",
     "dependency-cruiser": "18.9.0",
@@ -29,6 +34,7 @@
     "jscpd": "5.4.3",
     "knip": "6.51.1",
     "prettier": "3.10.2",
+    "release-please": "17.6.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vitest": "5.1.1",
