@@ -53,7 +53,7 @@ A **Work Item** that is one thin end-to-end slice of a **Spec**. It fits in one 
 _Avoid_: subtask, story
 
 **Claim**:
-The lock that says one **Session** is working on a **Work Item**. chub holds it; GitHub only displays it. It is released when the Session ends or goes quiet.
+The lock that says one **Session** is working on a **Work Item**. chub holds it; GitHub only displays it. It is released when the Session ends. A quiet Claim lapses after 30 minutes, so another Session can take it over, and it is released after 2.5 hours. An open tool call keeps it alive for up to 4 hours, and `/clear` hands it to the next Session on the same machine (M2-03).
 _Avoid_: assignment, lock, reservation
 
 **Provenance**:
