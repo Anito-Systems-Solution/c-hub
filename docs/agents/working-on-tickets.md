@@ -42,7 +42,7 @@ Run these instead of hand-written `gh` queries, so every Agent reads status the 
    - **a missing term or decision** → GLOSSARY or an ADR, through grill-with-docs. This is the loop back to the start.
 
    Never fold retro changes into the Ticket's own PR.
-8. **Finish:** the definition of done (`CODING_STANDARDS.md` §6) is met. Merge into the integration branch (or `main`, for M0's attended Tickets), then run `scripts/close-ticket.sh`. The completion comment says:
+8. **Finish:** the definition of done (`CODING_STANDARDS.md` §6) is met. Run `pnpm check:pr-title "<title>"` before opening the PR, and wait for every PR check to pass before merging: until M0-15a adds required checks, `main` is unprotected and auto-merge merges at once. Merge into the integration branch (or `main`, for M0's attended Tickets), then run `scripts/close-ticket.sh`. The completion comment says:
    - what was built, in one paragraph
    - the commit SHA on the integration branch (or `main`)
    - the acceptance scenario IDs that now pass, and the link to the green CI run (added by the script)
