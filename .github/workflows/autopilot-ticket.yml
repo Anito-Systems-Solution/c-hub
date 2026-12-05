@@ -223,10 +223,11 @@ jobs:
             7. Write the PR title to ${{ runner.temp }}/pr-title.txt: one line, Conventional Commits, scope from the
                module, checked with `pnpm check:pr-title "<title>"`. Write the PR body to ${{ runner.temp }}/pr-body.md:
                a short summary, the scenario IDs the change proves, and the line `Part of #${{ inputs.issue }}`.
-      # Claude could have edited scripts/; every later step runs the integration branch's own copy.
+      # Claude could have edited scripts/; every later step runs this workflow's own commit's copy, since an
+      # integration branch can lag main's fixes (an old scan-bundle.mjs skips --refuse-secrets: run 47535712817).
       - name: Restore trusted scripts
         if: always() && steps.claude.outcome != 'skipped'
-        run: git restore --source="origin/$INTEGRATION" --worktree -- scripts
+        run: git restore --source="$GITHUB_SHA" --worktree -- scripts
       # Bookkeeping never fails a build: a missing cost or transcript only skips its upload.
       - name: Record the cost
         if: always() && steps.claude.outcome != 'skipped'
@@ -350,7 +351,7 @@ jobs:
           git worktree add -b "$BRANCH" "$WORK" HEAD
           git -C "$WORK" -c core.hooksPath=/dev/null -c user.name="${APP_SLUG}[bot]" -c user.email="$APP_EMAIL" \
             am --quiet "${patches[@]}"
-          count=$(git -C "$WORK" rev-list --count "HEAD..$BRANCH")
+          count=$(git rev-list --count "HEAD..$BRANCH") # HEAD here is the integration branch, not the worktree's
           if (( count == 0 )); then echo "The patches carried no commits."; exit 1; fi
       # Contents and pull requests only, so the push triggers CI (GITHUB_TOKEN pushes trigger nothing). No workflows
       # permission: a Ticket that changes .github/workflows can't be pushed by the autopilot.
