@@ -1,0 +1,547 @@
+{
+  "actions/runs/47540000001": {
+    "status": 200,
+    "body": {
+      "id": 47540000001,
+      "name": "autopilot-ticket",
+      "display_title": "autopilot-ticket",
+      "path": ".github/workflows/autopilot-ticket.yml",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "head_branch": "main",
+      "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47540000001",
+      "conclusion": "failure",
+      "created_at": "2026-12-05T16:00:00Z",
+      "updated_at": "2026-12-05T16:00:00Z"
+    }
+  },
+  "actions/runs/47540000001/jobs?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 3,
+      "jobs": [
+        {
+          "id": 145730000011,
+          "name": "prepare",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-05T15:21:19Z",
+          "completed_at": "2026-12-05T15:21:37Z"
+        },
+        {
+          "id": 145730000012,
+          "name": "build",
+          "status": "completed",
+          "conclusion": "failure",
+          "started_at": "2026-12-05T16:00:20Z",
+          "completed_at": "2026-12-05T16:20:00Z"
+        },
+        {
+          "id": 145730000013,
+          "name": "release",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-05T15:25:05Z",
+          "completed_at": "2026-12-05T15:25:15Z"
+        }
+      ]
+    }
+  },
+  "actions/runs/47540000001/artifacts?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 1,
+      "artifacts": [
+        {
+          "id": 15940000001,
+          "name": "session-20",
+          "size_in_bytes": 51475,
+          "expired": false
+        }
+      ]
+    }
+  },
+  "check-runs/145730000012/annotations": {
+    "status": 200,
+    "body": [
+      {
+        "path": ".github",
+        "start_line": 1,
+        "end_line": 1,
+        "annotation_level": "warning",
+        "title": "",
+        "message": "Input 'app-id' has been deprecated with message: Use 'client-id' instead."
+      },
+      {
+        "path": ".github",
+        "start_line": 1,
+        "end_line": 1,
+        "annotation_level": "failure",
+        "title": "",
+        "message": "Process completed with exit code 1."
+      }
+    ]
+  },
+  "actions/jobs/145730000012/logs": {
+    "status": 200,
+    "body": "2026-12-05T15:24:10.2486623Z Error: Claude Code exited with code 1\n2026-12-05T15:24:11.2486623Z Post job cleanup.\n2026-12-05T15:24:12.2486623Z [command]/usr/bin/git config --local --name-only --get-regexp http\\.https\\:\\/\\/github\\.com\\/\\.extraheader\n2026-12-05T15:24:13.2486623Z Cleaning up orphan processes\n"
+  },
+  "actions/artifacts/15940000001/zip": {
+    "status": 200,
+    "body": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "session_id": "0468e9ef-5e09-4273-9f94-727a0f128670",
+        "model": "claude-opus-5-5"
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Reading the Ticket and the docs it points to."
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "session_id": "0468e9ef-5e09-4273-9f94-727a0f128670",
+        "duration_ms": 214000,
+        "num_turns": 41,
+        "subtype": "success",
+        "is_error": true,
+        "result": "Claude AI usage limit reached|1764954000",
+        "total_cost_usd": 1.94
+      }
+    ]
+  },
+  "actions/runs/47540000002": {
+    "status": 200,
+    "body": {
+      "id": 47540000002,
+      "name": "autopilot-ticket",
+      "display_title": "autopilot-ticket",
+      "path": ".github/workflows/autopilot-ticket.yml",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "head_branch": "main",
+      "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47540000002",
+      "conclusion": "failure",
+      "created_at": "2026-12-05T16:01:00Z",
+      "updated_at": "2026-12-05T16:01:00Z"
+    }
+  },
+  "actions/runs/47540000002/jobs?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 3,
+      "jobs": [
+        {
+          "id": 145730000021,
+          "name": "prepare",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-05T15:21:19Z",
+          "completed_at": "2026-12-05T15:21:37Z"
+        },
+        {
+          "id": 145730000022,
+          "name": "build",
+          "status": "completed",
+          "conclusion": "failure",
+          "started_at": "2026-12-05T16:01:20Z",
+          "completed_at": "2026-12-05T16:09:00Z"
+        },
+        {
+          "id": 145730000023,
+          "name": "release",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-05T15:25:05Z",
+          "completed_at": "2026-12-05T15:25:15Z"
+        }
+      ]
+    }
+  },
+  "actions/runs/47540000002/artifacts?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 1,
+      "artifacts": [
+        {
+          "id": 15940000002,
+          "name": "session-21",
+          "size_in_bytes": 51475,
+          "expired": false
+        }
+      ]
+    }
+  },
+  "check-runs/145730000022/annotations": {
+    "status": 200,
+    "body": [
+      {
+        "path": ".github",
+        "start_line": 1,
+        "end_line": 1,
+        "annotation_level": "warning",
+        "title": "",
+        "message": "Input 'app-id' has been deprecated with message: Use 'client-id' instead."
+      },
+      {
+        "path": ".github",
+        "start_line": 1,
+        "end_line": 1,
+        "annotation_level": "failure",
+        "title": "",
+        "message": "Process completed with exit code 1."
+      }
+    ]
+  },
+  "actions/jobs/145730000022/logs": {
+    "status": 200,
+    "body": "2026-12-05T15:24:10.2486623Z Error: Claude Code exited with code 1\n2026-12-05T15:24:11.2486623Z Post job cleanup.\n2026-12-05T15:24:12.2486623Z [command]/usr/bin/git config --local --name-only --get-regexp http\\.https\\:\\/\\/github\\.com\\/\\.extraheader\n2026-12-05T15:24:13.2486623Z Cleaning up orphan processes\n"
+  },
+  "actions/artifacts/15940000002/zip": {
+    "status": 200,
+    "body": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "session_id": "0468e9ef-5e09-4273-9f94-727a0f128670",
+        "model": "claude-opus-5-5"
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Writing the first acceptance test."
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "session_id": "0468e9ef-5e09-4273-9f94-727a0f128670",
+        "duration_ms": 214000,
+        "num_turns": 41,
+        "subtype": "success",
+        "is_error": true,
+        "result": "API Error: 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}",
+        "total_cost_usd": 0.42
+      }
+    ]
+  },
+  "actions/runs/47540000003": {
+    "status": 200,
+    "body": {
+      "id": 47540000003,
+      "name": "autopilot-ticket",
+      "display_title": "autopilot-ticket",
+      "path": ".github/workflows/autopilot-ticket.yml",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "head_branch": "main",
+      "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47540000003",
+      "conclusion": "cancelled",
+      "created_at": "2026-12-05T16:02:00Z",
+      "updated_at": "2026-12-05T16:02:00Z"
+    }
+  },
+  "actions/runs/47540000003/jobs?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 3,
+      "jobs": [
+        {
+          "id": 145730000031,
+          "name": "prepare",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-05T15:21:19Z",
+          "completed_at": "2026-12-05T15:21:37Z"
+        },
+        {
+          "id": 145730000032,
+          "name": "build",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "started_at": "2026-12-05T16:02:20Z",
+          "completed_at": "2026-12-05T16:15:00Z"
+        },
+        {
+          "id": 145730000033,
+          "name": "release",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    }
+  },
+  "actions/runs/47540000003/artifacts?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 0,
+      "artifacts": []
+    }
+  },
+  "check-runs/145730000032/annotations": {
+    "status": 200,
+    "body": [
+      {
+        "path": ".github",
+        "start_line": 1,
+        "end_line": 1,
+        "annotation_level": "failure",
+        "title": "",
+        "message": "The self-hosted runner: GitHub Actions 1000123456 lost communication with the server. Verify the machine is running and has a healthy network connection. Anything in your workflow that terminates the runner process, starves it for CPU/Memory, or blocks its network access can cause this error."
+      }
+    ]
+  },
+  "actions/runs/47535712817": {
+    "status": 200,
+    "body": {
+      "id": 47535712817,
+      "name": "autopilot-ticket",
+      "display_title": "autopilot-ticket",
+      "path": ".github/workflows/autopilot-ticket.yml",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "head_branch": "main",
+      "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47535712817",
+      "conclusion": "failure",
+      "created_at": "2026-12-05T15:21:16Z",
+      "updated_at": "2026-12-05T15:21:16Z"
+    }
+  },
+  "actions/runs/47535712817/jobs?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 3,
+      "jobs": [
+        {
+          "id": 145722522338,
+          "name": "prepare",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-05T15:21:19Z",
+          "completed_at": "2026-12-05T15:21:37Z"
+        },
+        {
+          "id": 145722625136,
+          "name": "build",
+          "status": "completed",
+          "conclusion": "failure",
+          "started_at": "2026-12-05T15:21:39Z",
+          "completed_at": "2026-12-05T15:24:53Z"
+        },
+        {
+          "id": 145723694388,
+          "name": "release",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-05T15:25:05Z",
+          "completed_at": "2026-12-05T15:25:15Z"
+        }
+      ]
+    }
+  },
+  "actions/runs/47535712817/artifacts?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 1,
+      "artifacts": [
+        {
+          "id": 15939412597,
+          "name": "session-214",
+          "size_in_bytes": 51475,
+          "expired": false
+        }
+      ]
+    }
+  },
+  "check-runs/145722625136/annotations": {
+    "status": 200,
+    "body": [
+      {
+        "path": ".github",
+        "start_line": 1,
+        "end_line": 1,
+        "annotation_level": "warning",
+        "title": "",
+        "message": "Input 'app-id' has been deprecated with message: Use 'client-id' instead."
+      },
+      {
+        "path": ".github",
+        "start_line": 1,
+        "end_line": 1,
+        "annotation_level": "failure",
+        "title": "",
+        "message": "Process completed with exit code 1."
+      }
+    ]
+  },
+  "actions/jobs/145722625136/logs": {
+    "status": 200,
+    "body": "2026-12-05T15:24:10.2486623Z  FAIL  tests/acceptance/M0/scan-bundle.test.ts > M0-13/AC4 redacts a token right after an escaped newline\n2026-12-05T15:24:11.2486623Z AssertionError: expected 'ghp_\\n[REDACTED]' to be 'ghp_\\n[REDACTED]\\n'\n2026-12-05T15:24:12.2486623Z  Test Files  1 failed | 41 passed (42)\n2026-12-05T15:24:13.2486623Z Error: Process completed with exit code 1.\n2026-12-05T15:24:14.2486623Z Post job cleanup.\n2026-12-05T15:24:15.2486623Z [command]/usr/bin/git config --local --name-only --get-regexp http\\.https\\:\\/\\/github\\.com\\/\\.extraheader\n2026-12-05T15:24:16.2486623Z Cleaning up orphan processes\n"
+  },
+  "actions/artifacts/15939412597/zip": {
+    "status": 200,
+    "body": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "session_id": "0468e9ef-5e09-4273-9f94-727a0f128670",
+        "model": "claude-opus-5-5"
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The scan-bundle test still fails; stopping here."
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "session_id": "0468e9ef-5e09-4273-9f94-727a0f128670",
+        "duration_ms": 214000,
+        "num_turns": 41,
+        "subtype": "success",
+        "is_error": false,
+        "result": "The tests fail.",
+        "total_cost_usd": 0.71
+      }
+    ]
+  },
+  "actions/runs/47540000005": {
+    "status": 200,
+    "body": {
+      "id": 47540000005,
+      "name": "autopilot-ticket",
+      "display_title": "autopilot-ticket",
+      "path": ".github/workflows/autopilot-ticket.yml",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "head_branch": "main",
+      "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47540000005",
+      "conclusion": "cancelled",
+      "created_at": "2026-12-05T14:30:00Z",
+      "updated_at": "2026-12-05T14:30:00Z"
+    }
+  },
+  "actions/runs/47540000005/jobs?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 3,
+      "jobs": [
+        {
+          "id": 145730000051,
+          "name": "prepare",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-05T15:21:19Z",
+          "completed_at": "2026-12-05T15:21:37Z"
+        },
+        {
+          "id": 145730000052,
+          "name": "build",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "started_at": "2026-12-05T14:30:20Z",
+          "completed_at": "2026-12-05T15:30:20Z"
+        },
+        {
+          "id": 145730000053,
+          "name": "release",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-05T15:25:05Z",
+          "completed_at": "2026-12-05T15:25:15Z"
+        }
+      ]
+    }
+  },
+  "actions/runs/47540000005/artifacts?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 0,
+      "artifacts": []
+    }
+  },
+  "check-runs/145730000052/annotations": {
+    "status": 200,
+    "body": [
+      {
+        "path": ".github",
+        "start_line": 1,
+        "end_line": 1,
+        "annotation_level": "failure",
+        "title": "",
+        "message": "The job running on runner GitHub Actions 1000123457 has exceeded the maximum execution time of 60 minutes."
+      },
+      {
+        "path": ".github",
+        "start_line": 1,
+        "end_line": 1,
+        "annotation_level": "failure",
+        "title": "",
+        "message": "The operation was canceled."
+      }
+    ]
+  },
+  "issues/20/comments?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "id": 7440173220,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:59:50Z",
+        "body": "Claimed by @oryznai-ai (autopilot) on branch `ticket/20-sign-in-with-github` at 2026-12-05T15:59:50Z."
+      }
+    ]
+  },
+  "issues/21/comments?per_page=100": {
+    "status": 200,
+    "body": []
+  },
+  "issues/19/comments?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "id": 7440300011,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T13:00:00Z",
+        "body": "<!-- autopilot:attempt infra next=2026-12-05T14:00:00Z -->\nAutopilot hit an infrastructure failure (HTTP 429); no attempt used.\n\nRun: https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47535000001"
+      },
+      {
+        "id": 7440300012,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T14:05:00Z",
+        "body": "<!-- autopilot:attempt infra next=2026-12-05T16:05:00Z -->\nAutopilot hit an infrastructure failure (529 overloaded_error); no attempt used.\n\nRun: https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47535000001"
+      }
+    ]
+  }
+}

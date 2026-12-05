@@ -4,6 +4,8 @@
 
 **Local prerequisites.** Besides Node (`.nvmrc`) and pnpm, the gates and acceptance tests need `uv` (it runs Ruff and mypy in `workers/graph`, and fetches Python 3.12 itself) and `actionlint`. Neither comes with `pnpm install`. On macOS, run `brew install uv actionlint`.
 
+**The acceptance run starts Docker only when it needs it.** The first `useChub()` of a run builds `chub:acceptance` from the working tree (unless `CHUB_IMAGE` names an image) and starts the run's network and Postgres. A run of scenarios that never call it, such as the repo gates, starts nothing. That first build counts against the 120-second test timeout. If a cold build takes longer, build the image first with `docker build -t chub:acceptance .` and set `CHUB_IMAGE=chub:acceptance`.
+
 ## 1. Acceptance criteria are runnable scenarios
 
 Every acceptance criterion in a Ticket is a **scenario** a person would recognise, with an ID:
@@ -53,12 +55,16 @@ Re-recording is a script (`scripts/record-fixtures.sh <suite>`). Recordings are 
 
 ## 4. Logging and errors
 
-**Structured logs everywhere.** JSON lines: pino in TypeScript, the standard `logging` module with a JSON formatter in Python. Every line carries:
+This section is for the product modules (`apps/`, `packages/`, `workers/`). Project Scripts in `scripts/` follow their own, lighter rule in `CODING_STANDARDS.md` §3.
+
+**Structured logs in every product module.** JSON lines: pino in TypeScript, the standard `logging` module with a JSON formatter in Python. Every line carries:
 - `time`, `level`, `module`, `feature`, `event` (dotted name such as `claim.granted`)
 - `correlation_id`
 - `workspace_id`, `project_id` and `session_id` when known
 - `duration_ms` for finished operations
 - for errors, `error.code`, `error.message`, `error.stack` and the `cause` chain
+
+**Project Scripts** (`scripts/*.mjs`) write their JSON lines through `scripts/log.mjs`. A script that runs once per CI step leaves out `feature` and `duration_ms`: the CI step names the feature and the run times it.
 
 **One correlation id per action, end to end.** The CLI creates it and sends it as a header. The server, jobs, the Python worker and GitHub write-queue entries all log it. Every error a person sees shows it:
 
@@ -91,7 +97,7 @@ Every failing acceptance or integration test leaves a **failure bundle** as a CI
 
 Bundles and Playwright traces are scanned for secrets, or redacted, before upload, and kept only briefly, because the repo is public (ADR 0024). An Agent fixing it starts from that bundle, not from guessing.
 
-**Where it is.** The harness (`tests/acceptance/harness/`) writes each bundle to `test-results/failure-bundles/<scenario id>/`, with `/` in the ID written as `__` (for example `M0-13__AC2/`): `summary.md` (scenario ID, failing step, error), `server.log.jsonl` and `cli.log.jsonl` (the lines carrying the scenario's correlation ids), `db/<table>.json` for every non-empty table of the file's database, and `trace.zip` plus `screenshot.png` when the scenario used `browser()`. Locally, open the folder. In CI, each acceptance shard uploads its bundles as the artifact `failure-bundles-<shard>`; download one with `gh run download <run-id> -n failure-bundles-<shard>`, and open a trace with `pnpm exec playwright show-trace trace.zip`.
+**Where it is.** The harness (`tests/acceptance/harness/`) writes each bundle to `test-results/failure-bundles/<scenario id>/`, with `/` in the ID written as `__` (for example `M0-13__AC2/`). A scenario run once per sandbox kind under `describeEachSandbox` (M0-14) gets the kind added, one bundle per run (`M0-14__AC1__org/`, `M0-14__AC1__personal/`): the harness adds the name of every `[variant]` describe around the test. Each bundle holds `summary.md` (scenario ID, failing step, error), `server.log.jsonl` and `cli.log.jsonl` (the lines carrying the scenario's correlation ids), `db/<table>.json` for every non-empty table of the file's database, and `trace.zip` plus `screenshot.png` when the scenario used `browser()`. Locally, open the folder. In CI, each acceptance shard uploads its bundles as the artifact `failure-bundles-<shard>`; download one with `gh run download <run-id> -n failure-bundles-<shard>`, and open a trace with `pnpm exec playwright show-trace trace.zip`.
 
 ## 6. Bugs
 

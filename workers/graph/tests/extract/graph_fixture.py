@@ -15,9 +15,19 @@ FIXED_SHA = "9701b0d38fe99b23cd8c7b3aba1732f3a5327038"
 
 def run_extract(repo: Path, out: Path) -> subprocess.CompletedProcess[str]:
     """Runs `uv run chub-graph extract` as a child process, the way the server will."""
-    env = {**os.environ, "CHUB_CORRELATION_ID": CORRELATION_ID}
+    return run_cli("extract", str(repo), "--out", str(out))
+
+
+def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
+    """Runs `uv run chub-graph <args>` as a child process, with git's default config (no host config)."""
+    env = {
+        **os.environ,
+        "CHUB_CORRELATION_ID": CORRELATION_ID,
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_SYSTEM": os.devnull,
+    }
     return subprocess.run(
-        ["uv", "run", "--locked", "chub-graph", "extract", str(repo), "--out", str(out)],
+        ["uv", "run", "--locked", "chub-graph", *args],
         cwd=WORKER,
         env=env,
         capture_output=True,
@@ -29,3 +39,13 @@ def run_extract(repo: Path, out: Path) -> subprocess.CompletedProcess[str]:
 
 def json_lines(text: str) -> list[dict[str, object]]:
     return [json.loads(line) for line in text.splitlines() if line.startswith("{")]
+
+
+def only_error(stderr: str) -> tuple[dict[str, object], dict[str, object]]:
+    """The one `error` line in the worker's stderr and its `error` object; fails unless there is exactly one."""
+    errors = [line for line in json_lines(stderr) if line["level"] == "error"]
+    assert len(errors) == 1, stderr
+    [failed] = errors
+    error = failed["error"]
+    assert isinstance(error, dict)
+    return failed, error

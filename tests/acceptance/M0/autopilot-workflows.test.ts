@@ -62,7 +62,7 @@ function expectSafeJob(file: string, name: string, job: Job): void {
     if (step.uses?.startsWith("actions/upload-artifact@") !== true) return;
     expect(step.with?.["retention-days"], `${file} upload retention`).toBeLessThanOrEqual(7);
     expect(job.steps[index - 1]?.run, `${file}: scan-bundle right before the upload`).toMatch(
-      /^node scripts\/scan-bundle\.mjs "\$RUNNER_TEMP\/[\w-]+"$/,
+      /^node scripts\/scan-bundle\.mjs (--refuse-secrets )?"\$RUNNER_TEMP\/[\w-]+"$/,
     );
   });
 }
@@ -121,7 +121,18 @@ test("M0-15a/AC6 The claim comes back whenever build or publish didn't succeed (
   const release = releaseJob?.steps.find((step) => step.name === "Release the claim");
   expect(release?.run).toContain("<!-- autopilot:attempt failed -->");
   expect(release?.run).toContain("--remove-label in-progress --remove-assignee");
+  expectOnlyRealFailuresMarked(releaseJob?.steps ?? []);
 });
+
+/** Only a real failure uses an attempt: infra gets its own marker; the kill switch and a cancellation none. */
+function expectOnlyRealFailuresMarked(releaseSteps: Step[]): void {
+  const release = releaseSteps.find((step) => step.name === "Release the claim");
+  const verdict = releaseSteps.find((step) => step.id === "verdict");
+  expect(release?.run).toContain("<!-- autopilot:attempt %s -->");
+  expect(release?.env?.["VERDICT"]).toBe("${{ steps.verdict.outputs.verdict }}");
+  expect(verdict?.run).toContain('node scripts/autopilot.mjs classify-failure --run "$GITHUB_RUN_ID" --issue "$ISSUE"');
+  expect(verdict?.run).toContain("verdict=none");
+}
 
 test("M0-15a/AC6 Claude's runner holds no write token; publish applies its patches with no hooks", () => {
   const build = JSON.stringify(ticket().jobs["build"]);
@@ -145,6 +156,14 @@ test("M0-15a/AC6 Claude's runner holds no write token; publish applies its patch
       Object.keys(step.with ?? {}).some((key) => key.startsWith("permission-")),
       String(step.id),
     ).toBe(true);
+});
+
+test("M0-15b/AC6 builds the dispatcher starts reach Claude; no other bot does", () => {
+  // The dispatcher starts autopilot-ticket with `gh workflow run` on github.token, so the run's actor is
+  // github-actions[bot]; claude-code-action refuses bots that aren't listed. Never '*'.
+  const claude = ticket().jobs["build"]?.steps.find((step) => step.uses?.startsWith("anthropics/claude-code-action@"));
+  const bots = String(claude?.with?.["allowed_bots"]).split(",");
+  expect(bots).toEqual(["${{ needs.prepare.outputs.app-slug }}", "github-actions"]);
 });
 
 test("M0-15a/AC6 The aggregate check runs trusted code and never cancels a merge's run", () => {
@@ -215,4 +234,44 @@ test("M0-15a/AC-R1 The retro runs read-only at medium effort before the close", 
   const close = post.findIndex((step) => step.run?.includes("scripts/close-ticket.sh") === true);
   expect(close).toBeGreaterThan(retro);
   expect(post[close]?.env).toMatchObject({ CLOSE_TICKET_IGNORE_RUN_ID: "${{ github.run_id }}" });
+});
+
+test("BUG-233/AC1 A bug is built by the bug-fixer agent, which comes from main and asks for a root cause", () => {
+  const prepare = ticket().jobs["prepare"] as Job;
+  expect(prepare.outputs).toMatchObject({ kind: "${{ steps.kind.outputs.kind }}" });
+  expect(String(prepare.steps.find((step) => step.id === "kind")?.run)).toContain('"bug"');
+
+  const build = (ticket().jobs["build"] as Job).steps;
+  const bring = build.findIndex((step) => step.name === "Bring the bug-fixer agent");
+  const claude = build.findIndex((step) => step.id === "claude");
+  expect(bring).toBeGreaterThan(-1);
+  expect(bring, "the agent is in place before Claude starts").toBeLessThan(claude);
+  const agentStep = build[bring] as Step;
+  expect(agentStep.if).toBe("needs.prepare.outputs.kind == 'bug'");
+  expect(String(agentStep.run)).toContain('git show "$GITHUB_SHA:$agent"');
+  const { claude_args: args, prompt } = (build[claude] as Step).with ?? {};
+  expect(String(args)).toContain("${{ needs.prepare.outputs.kind == 'bug' && '--agent bug-fixer' || '' }}");
+  expect(String(prompt)).toContain("bug-verdict.md");
+  expect(String(build.find((step) => step.name === "Export the commits")?.run)).toContain("Bug verdict:");
+});
+
+/** The bug-fixer's frontmatter and prompt body. */
+function bugFixer(): { meta: { name: string; description: string; skills: string[] }; body: string } {
+  const file = readFileSync(join(repoRoot, ".claude/agents/bug-fixer.md"), "utf8");
+  const [, frontmatter = "", body = ""] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(file) ?? [];
+  return { meta: parse(frontmatter) as { name: string; description: string; skills: string[] }, body };
+}
+
+test("BUG-233/AC2 The bug-fixer agent preloads only skills it can load and demands an RCA", () => {
+  const { meta, body } = bugFixer();
+  expect(meta.name).toBe("bug-fixer");
+  expect(meta.description).not.toBe("");
+  expect(meta.skills).toEqual(expect.arrayContaining(["diagnosing-bugs", "tdd"]));
+  for (const skill of meta.skills) {
+    // A skill with disable-model-invocation can't be preloaded; it would be skipped silently.
+    const skillFile = readFileSync(join(repoRoot, ".agents/skills", skill, "SKILL.md"), "utf8");
+    expect(skillFile, skill).not.toMatch(/^disable-model-invocation:\s*true/m);
+  }
+  for (const section of ["## Root cause analysis", "Why no gate caught it", "Regression test", "already-fixed:"])
+    expect(body, section).toContain(section);
 });

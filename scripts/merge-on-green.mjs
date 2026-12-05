@@ -17,21 +17,25 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse } from "yaml";
+import { log } from "./log.mjs";
 
 const HUMAN_LABEL = "ready-for-human";
 const RELEASE_LABEL = "autorelease: pending";
 const GREEN = new Set(["SUCCESS", "SKIPPED", "NEUTRAL"]);
 
-const write = (level) => (event, fields) =>
-  console.log(JSON.stringify({ time: new Date().toISOString(), level, module: "scripts", event, ...fields }));
-const logger = { info: write("info"), error: write("error") };
+/** Whether a workflow checks open PRs: one that only wakes on `pull_request: closed` (the dispatcher) never does. */
+function checksPullRequests(on) {
+  if (!("pull_request" in Object(on))) return false;
+  const types = on.pull_request?.types;
+  return !Array.isArray(types) || types.some((type) => type !== "closed");
+}
 
-/** Names of the workflows that run on pull_request, read from the workflow files on main. */
+/** Names of the workflows that check pull requests, read from the workflow files on main. */
 function prWorkflows(dir, self = "merge-on-green") {
   return readdirSync(dir)
     .filter((file) => /\.ya?ml$/.test(file))
     .map((file) => parse(readFileSync(join(dir, file), "utf8")))
-    .filter((workflow) => workflow?.name !== self && "pull_request" in Object(workflow?.on))
+    .filter((workflow) => workflow?.name !== self && checksPullRequests(workflow?.on))
     .map((workflow) => workflow.name)
     .sort();
 }
@@ -89,7 +93,7 @@ function gh(args, { token = process.env.GH_TOKEN, input } = {}) {
 const ghJson = (args, options) => JSON.parse(gh(args, options));
 
 function act(args, options) {
-  if (dryRun) return logger.info("merge_on_green.dry_run", { args });
+  if (dryRun) return log.info("merge_on_green.dry_run", { args });
   gh(args, options);
 }
 
@@ -100,12 +104,36 @@ function runOf(check) {
   return { runId, attempt: ghJson(["api", `repos/${repo}/actions/runs/${runId}`, "--jq", "{a:.run_attempt}"]).a };
 }
 
-function escalate(pr, reason) {
+function escalate(pr, reason, nextStep = "Fix it and push") {
   if (pr.labels.includes(HUMAN_LABEL)) return;
   const owner = process.env.OWNER ? `@${process.env.OWNER} ` : "";
-  const body = `${owner}merge-on-green can't merge this PR on its own: ${reason}.\n\nFix it and push; merge-on-green merges it as soon as every check is green, and removes \`${HUMAN_LABEL}\`.`;
+  const body = `${owner}merge-on-green can't merge this PR on its own: ${reason}.\n\n${nextStep}; merge-on-green merges it as soon as every check is green, and removes \`${HUMAN_LABEL}\`.`;
   act(["pr", "edit", String(pr.number), "--repo", repo, "--add-label", HUMAN_LABEL]);
   act(["pr", "comment", String(pr.number), "--repo", repo, "--body-file", "-"], { input: body });
+}
+
+// GitHub refuses an App token a commit that changes a workflow file unless the App has the `workflows` permission, and
+// a branch update's merge commit does whenever it brings a change to `.github/workflows/` in from main (#238). That
+// isn't an error in the sweep: like a conflict, only a person can update such a branch.
+const WORKFLOW_REFUSAL = /refusing to allow a GitHub App to create or update workflow/;
+const REFUSED_UPDATE = {
+  reason:
+    "GitHub won't let the autopilot App update this branch from `main`, because the update changes a workflow file",
+  nextStep: 'Update the branch by hand with the "Update branch" button on this PR',
+};
+
+/** Updates the PR's branch from main: "updated", or "refused" when the update changes a workflow file. */
+function updateBranch(pr) {
+  const args = ["api", "-X", "PUT", `repos/${repo}/pulls/${pr.number}/update-branch`];
+  try {
+    act([...args, "-f", `expected_head_sha=${pr.headRefOid}`], { token: process.env.APP_TOKEN });
+    return "updated";
+  } catch (error) {
+    const stderr = String(error.stderr ?? "");
+    if (!WORKFLOW_REFUSAL.test(stderr)) throw error;
+    log.warn("merge_on_green.update_refused", { pr: pr.number, error: stderr.trim() });
+    return "refused";
+  }
 }
 
 function step(pr, workflows) {
@@ -117,18 +145,13 @@ function step(pr, workflows) {
   const behindBy = ghJson(["api", `repos/${repo}/compare/main...${pr.headRefOid}`, "--jq", "{b:.behind_by}"]).b;
   const releasesEnabled = process.env.RELEASES_ENABLED === "true";
   const decision = decide({ pr, checks, workflows, behindBy, releasesEnabled });
-  logger.info("merge_on_green.decided", { pr: pr.number, ...decision });
+  log.info("merge_on_green.decided", { pr: pr.number, ...decision });
   const number = String(pr.number);
   if (decision.action === "merge") {
     const args = ["pr", "merge", number, "--repo", repo, "--squash", "--match-head-commit", pr.headRefOid];
     act(args, { token: process.env.APP_TOKEN });
   } else if (decision.action === "update") {
-    act(
-      ["api", "-X", "PUT", `repos/${repo}/pulls/${number}/update-branch`, "-f", `expected_head_sha=${pr.headRefOid}`],
-      {
-        token: process.env.APP_TOKEN,
-      },
-    );
+    if (updateBranch(pr) === "refused") return escalate(pr, REFUSED_UPDATE.reason, REFUSED_UPDATE.nextStep);
   } else if (decision.action === "rerun") {
     for (const runId of new Set(checks.filter((check) => check.runId && check.attempt < 2).map((c) => c.runId))) {
       act(["run", "rerun", runId, "--failed", "--repo", repo]);
@@ -152,14 +175,14 @@ function main() {
     } catch (error) {
       // One PR's error never stops the sweep; it surfaces on the PR so nobody has to read the logs.
       failures += 1;
-      logger.error("merge_on_green.failed", { pr: pr.number, error: String(error.stderr || error.message) });
+      log.error("merge_on_green.failed", { pr: pr.number, error: String(error.stderr || error.message) });
       try {
         const first = String(error.stderr || error.message)
           .trim()
           .split("\n")[0];
         escalate(pr, `merge-on-green hit an error (${first})`);
       } catch (inner) {
-        logger.error("merge_on_green.escalate_failed", { pr: pr.number, error: String(inner.message) });
+        log.error("merge_on_green.escalate_failed", { pr: pr.number, error: String(inner.message) });
       }
     }
   }

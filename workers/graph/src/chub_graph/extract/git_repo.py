@@ -10,14 +10,18 @@ _GIT_TIMEOUT_SECONDS = 30
 
 
 def head_commit(repo: Path) -> str:
-    """The 40-hex SHA of HEAD at `repo`'s root. Raises GraphError if `repo` isn't a git repo with a commit."""
+    """The 40-hex SHA of HEAD at `repo`'s root.
+
+    Raises GraphError unless `repo` is a git working tree with a commit: a bare repo or a `.git` folder has
+    a HEAD but no files to extract, so both are rejected.
+    """
     root = repo.resolve()
     if not root.is_dir():
         raise _not_found(repo)
     # Stop git searching parent folders, so a plain folder inside another repo isn't mistaken for it.
     env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(root.parent)}
     result = subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
+        ["git", "rev-parse", "--is-inside-work-tree", "--verify", "--quiet", "HEAD^{commit}"],
         cwd=root,
         env=env,
         capture_output=True,
@@ -27,8 +31,11 @@ def head_commit(repo: Path) -> str:
     )
     if result.returncode != 0:
         raise _not_found(repo)
-    return result.stdout.strip()
+    inside_work_tree, _, sha = result.stdout.partition("\n")
+    if inside_work_tree != "true":
+        raise _not_found(repo)
+    return sha.strip()
 
 
 def _not_found(repo: Path) -> GraphError:
-    return GraphError(REPO_NOT_FOUND, f"Not a git repository with a commit: {repo}")
+    return GraphError(REPO_NOT_FOUND, f"Not a git working tree with a commit: {repo}")

@@ -4,11 +4,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { unzipSync } from "fflate";
 import { beforeAll, expect, inject, test } from "vitest";
+import { inheritedRunVariable } from "../harness/global-setup.js";
 import { TEST_SECRETS } from "../harness/index.js";
 import { jsonLines, repoRoot } from "./repo-fixture.js";
 
 const fixtures = "tests/fixtures/gates/acceptance-failure";
-const fixtureNames = ["teapot", "browser-text", "leak", "redaction"] as const;
+const fixtureNames = ["teapot", "sandbox-kinds", "browser-text", "leak", "redaction"] as const;
 type FixtureName = (typeof fixtureNames)[number];
 
 interface ChildRun {
@@ -22,7 +23,7 @@ function runFixture(name: FixtureName): Promise<ChildRun> {
   const bundles = join(repoRoot, "test-results", "fixture-runs", randomUUID(), "failure-bundles");
   const env = {
     ...process.env,
-    CHUB_ACCEPTANCE_RUN: JSON.stringify(inject("chubRun")),
+    [inheritedRunVariable]: JSON.stringify(inject("chubRun")),
     CHUB_FAILURE_BUNDLES: bundles,
   };
   const args = ["exec", "vitest", "run", "--config", `${fixtures}/vitest.config.ts`, `${fixtures}/${name}.test.ts`];
@@ -98,6 +99,16 @@ test("M0-13/AC2 A failing scenario leaves a failure bundle", async () => {
   expect(tables).toContain("kysely_migration.json");
   for (const table of tables) {
     expect(JSON.parse(readFileSync(join(dir, "db", table), "utf8"))).not.toEqual([]);
+  }
+
+  // A scenario run on each sandbox kind (`describeEachSandbox`) leaves one bundle per kind (#213).
+  const kinds = await fixtureRun("sandbox-kinds");
+  expect(kinds.status).toBe(1);
+  const kindDirs = { org: "FX-13__AC2__org", personal: "FX-13__AC2__personal" };
+  expect(readdirSync(kinds.bundles).sort()).toEqual(Object.values(kindDirs));
+  for (const [kind, kindDir] of Object.entries(kindDirs)) {
+    const kindSummary = readFileSync(join(kinds.bundles, kindDir, "summary.md"), "utf8");
+    expect(kindSummary).toContain(`Failing step: fail on ${kind}`);
   }
 });
 

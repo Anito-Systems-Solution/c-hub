@@ -10,100 +10,47 @@
 //                                               --value: decide on the `vars` value, for a job with no token for it
 //   trusted        --issue <n>                  exit 0 and stdout {"comments":[...],"dropped":<n>} when the author
 //                                               is trusted (ADR 0024); exit 1 when not
+//   caps           [--now <ISO>]                stdout {"allowed":<n>} | {"allowed":0,"reason":"run-cap"|"spend-cap",
+//                                               "runs":<n>,"spent_usd":<x>} (autopilot-caps.mjs)
+//   attempts       --issue <n>                  stdout {"next":"build"} | {"next":"retry","pr":<n|null>} |
+//                                               {"next":"step-aside","reasons":[...],"notify":"<login>"}
+//   select         --max <n> [--now <ISO>]      stdout the dispatcher's matrix: [{"issue","kind","next","pr","effort"}]
+//                                               (autopilot-select.mjs, autopilot-attempts.mjs)
+//   classify-failure --run <id> [--issue <n>] [--now <ISO>]
+//                                               stdout `attempt` | `infra next=<ISO>` (autopilot-classify.mjs)
+//   sweep          [--dry-run] [--now <ISO>]    stdout {"actions":[{"type",…}],"paused":<bool>}; writes as the machine
+//                                               user unless --dry-run (autopilot-sweep*.mjs)
 //
 // Results go to stdout, JSON log lines to stderr. Exit 2 is an unexpected error (bad arguments, GitHub failing).
 // Every command but `cost` reads GitHub through `gh api repos/$GITHUB_REPOSITORY/<path>`, or, with
 // `--from <recording>`, from a recording: one JSON object keyed by that same <path> (query string included),
 // each value `{"status": <http status>, "body": <response body>}` (tests/fixtures/recorded/github/autopilot/).
-import { execFileSync, spawnSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import {
+  allComments,
+  githubReader,
+  integrationBranch,
+  issueNumber,
+  log,
+  ok,
+  required,
+  ticketBranch,
+  TRUSTED,
+} from "./autopilot-github.mjs";
+import { attempts } from "./autopilot-attempts.mjs";
+import { caps } from "./autopilot-caps.mjs";
+import { frontier, select } from "./autopilot-select.mjs";
+import { classifyFailure } from "./autopilot-classify.mjs";
+import { sweep } from "./autopilot-sweep.mjs";
 
-const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const GREEN = new Set(["success", "skipped", "neutral"]);
-const GITHUB_TIMEOUT_MS = 30_000;
-const GITHUB_ATTEMPTS = 3;
-const GITHUB_BACKOFF_MS = 2000;
-const PAGE_SIZE = 100;
-const MAX_COMMENT_PAGES = 10;
-
-const correlationId = process.env.CHUB_CORRELATION_ID ?? process.env.GITHUB_RUN_ID ?? randomUUID();
-const write =
-  (level) =>
-  (event, fields = {}) =>
-    console.error(
-      JSON.stringify({
-        time: new Date().toISOString(),
-        level,
-        module: "scripts",
-        feature: "autopilot",
-        event,
-        correlation_id: correlationId,
-        ...fields,
-      }),
-    );
-const log = { info: write("info"), warn: write("warn"), error: write("error") };
-
-/** A reader of `repos/{owner}/{repo}/<path>` returning `{ status, body }`, from a recording or from `gh api`. */
-function githubReader(from) {
-  if (from) {
-    const recording = JSON.parse(readFileSync(from, "utf8"));
-    return (path) => {
-      if (!(path in recording)) throw new Error(`${from} has no recorded response for ${path}`);
-      return recording[path];
-    };
-  }
-  const repo =
-    process.env.GITHUB_REPOSITORY ??
-    execFileSync("gh", ["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], {
-      encoding: "utf8",
-      timeout: GITHUB_TIMEOUT_MS,
-    }).trim();
-  const once = (path) => {
-    // --include keeps the status line, so a 404 can be told apart from a 500 or no answer at all (status 0).
-    const result = spawnSync("gh", ["api", "--include", `repos/${repo}/${path}`], {
-      encoding: "utf8",
-      timeout: GITHUB_TIMEOUT_MS,
-    });
-    const [head = "", ...rest] = (result.stdout ?? "").split(/\r?\n\r?\n/);
-    const status = Number(/^HTTP\/\S+ (\d{3})/.exec(head)?.[1] ?? 0);
-    const text = rest.join("\n\n").trim();
-    // A 5xx can carry an HTML page: its body is dropped and the status alone decides.
-    return { status, body: text && status < 500 ? JSON.parse(text) : null };
-  };
-  // Tried up to 3 times on no answer (status 0) or a 5xx; a 4xx is GitHub's final word.
-  return (path) => {
-    for (let attempt = 1; ; attempt += 1) {
-      const response = once(path);
-      if ((response.status !== 0 && response.status < 500) || attempt === GITHUB_ATTEMPTS) return response;
-      log.warn("autopilot.github.retry", { path, status: response.status, attempt });
-      sleep(GITHUB_BACKOFF_MS * attempt);
-    }
-  };
-}
-
-const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-
-/** The body of a 200 response; anything else is an unexpected error. */
-function ok(response, path) {
-  if (response.status !== 200) throw new Error(`GitHub answered ${response.status} for ${path}`);
-  return response.body;
-}
-
-const slug = (text) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
 
 /** Lifecycle branch names: the milestone comes from the Ticket, else from its Spec. */
 function branchNames(ticket, spec) {
-  const milestone = ticket.milestone?.title ?? spec?.milestone?.title ?? "";
-  const match = /^(M\d+)\s+(.+)$/.exec(milestone);
-  if (!match) return { error: `no milestone named "M<n> <title>" on #${ticket.number} or its Spec` };
-  const title = ticket.title.replace(/^M\d+-\d+[a-z]?\s+/i, "");
-  return { integration: `milestone/${match[1]}-${slug(match[2])}`, branch: `ticket/${ticket.number}-${slug(title)}` };
+  const integration = integrationBranch(ticket.milestone?.title ?? spec?.milestone?.title);
+  if (!integration) return { error: `no milestone named "M<n> <title>" on #${ticket.number} or its Spec` };
+  return { integration, branch: ticketBranch(ticket) };
 }
 
 /** Keeps only the newest check run of each name (a rerun replaces the first attempt); ids only grow. */
@@ -175,21 +122,14 @@ function trustedInput(issue, comments) {
   return { isTrusted: true, comments: kept, dropped: comments.length - kept.length };
 }
 
-const issueNumber = (options) => {
-  const number = Number(options.issue);
-  if (!Number.isInteger(number) || number <= 0) throw new Error("--issue <n> is required");
-  return number;
-};
-const required = (options, name) => {
-  if (!options[name]) throw new Error(`--${name} is required`);
-  return options[name];
-};
+/** A bug with no milestone and no Spec is built in the current milestone (the earliest open Spec with open work). */
+const homeless = (ticket, read) => (ticket.milestone ? null : frontier(read).spec);
 
 function names(options, read) {
   const number = issueNumber(options);
   const ticket = ok(read(`issues/${number}`), `issues/${number}`);
   const parent = read(`issues/${number}/parent`);
-  const spec = parent.status === 404 ? null : ok(parent, `issues/${number}/parent`);
+  const spec = parent.status === 404 ? homeless(ticket, read) : ok(parent, `issues/${number}/parent`);
   const result = branchNames(ticket, spec);
   if (result.error) throw new Error(result.error);
   log.info("autopilot.names.resolved", { issue: number, spec: spec?.number ?? null, ...result });
@@ -201,7 +141,7 @@ function checks(options, read) {
   const sha = required(options, "sha");
   const path = `commits/${sha}/check-runs?per_page=100`;
   const result = checksVerdict(ok(read(path), path), required(options, "self"));
-  (result.verdict === "failure" ? log.error : log.info)("autopilot.checks.verdict", { sha, ...result });
+  log[result.verdict === "failure" ? "error" : "info"]("autopilot.checks.verdict", { sha, ...result });
   const failed = result.verdict === "failure";
   console.log(failed ? `failure: ${result.failed.map((run) => run.name).join(", ")}` : result.verdict);
   return failed ? 1 : 0;
@@ -260,19 +200,23 @@ function trusted(options, read) {
   return 0;
 }
 
-/** Every comment, page by page: a dropped page would silently drop trusted instructions, so too many fails. */
-function allComments(number, read) {
-  const comments = [];
-  for (let page = 1; page <= MAX_COMMENT_PAGES; page += 1) {
-    const path = `issues/${number}/comments?per_page=${PAGE_SIZE}${page === 1 ? "" : `&page=${page}`}`;
-    const batch = ok(read(path), path);
-    comments.push(...batch);
-    if (batch.length < PAGE_SIZE) return comments;
-  }
-  throw new Error(`#${number} has more than ${MAX_COMMENT_PAGES * PAGE_SIZE} comments, not all read`);
-}
-
-const COMMANDS = { names, "checks-verdict": checks, "pr-for-commit": pullRequest, cost, enabled, trusted };
+// One entry per subcommand, each `(options, read) => exit code`; a new command adds its entry here and any new
+// option name to OPTIONS.
+const COMMANDS = {
+  names,
+  "checks-verdict": checks,
+  "pr-for-commit": pullRequest,
+  cost,
+  enabled,
+  trusted,
+  caps,
+  select,
+  attempts,
+  "classify-failure": classifyFailure,
+  sweep,
+};
+const OPTIONS = ["issue", "sha", "self", "from", "execution-file", "value", "max", "now", "run"];
+const FLAGS = ["dry-run"];
 
 function main(argv) {
   const command = COMMANDS[argv[0]];
@@ -280,9 +224,10 @@ function main(argv) {
     if (!command) throw new Error(`usage: autopilot.mjs <${Object.keys(COMMANDS).join("|")}> [options]`);
     const { values } = parseArgs({
       args: argv.slice(1),
-      options: Object.fromEntries(
-        ["issue", "sha", "self", "from", "execution-file", "value"].map((name) => [name, { type: "string" }]),
-      ),
+      options: Object.fromEntries([
+        ...OPTIONS.map((name) => [name, { type: "string" }]),
+        ...FLAGS.map((name) => [name, { type: "boolean" }]),
+      ]),
     });
     const offline = command === cost || (command === enabled && values.value !== undefined);
     return command(values, offline ? null : githubReader(values.from));

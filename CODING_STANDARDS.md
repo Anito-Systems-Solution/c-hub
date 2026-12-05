@@ -45,7 +45,8 @@ References: Ousterhout, *A Philosophy of Software Design* (2018); Evans, *Domain
 | **Reduce nesting** | Guard clauses and early returns. | [CI] ESLint `max-depth` 3, `no-else-return`, `no-nested-ternary`; Ruff `PLR1702` |
 | **Self-documenting code** | Code says *how*; comments say *why* (a non-obvious choice, a constraint, a link to an ADR or issue). No commented-out code. No `TODO` without an issue number. | [CI] lint rule for `TODO(#n)` only; [review] |
 | **Testing and TDD** | Every Ticket is built with the `tdd` skill (red, green, refactor), starting from its acceptance scenarios. Real system first: see `verification.md`. No mocks of chub's own code or Postgres; GitHub and Agents are replayed from real recordings. A bug fix starts with a failing scenario. | [CI] mock ban; every acceptance criterion ID has a test; tests must pass; [review] |
-| **Logging and errors** | Structured JSON logs at every boundary with a correlation id; typed errors with `CHUB_E_*` codes; nothing swallowed; Secrets never logged. See `verification.md` §4. | [CI] no empty or silent `catch`; log-redaction acceptance check; [review] |
+| **Logging and errors** | In the product modules (`apps/`, `packages/`, `workers/`): structured JSON logs at every boundary with a correlation id; typed errors with `CHUB_E_*` codes; nothing swallowed; Secrets never logged. See `verification.md` §4. | [CI] no empty or silent `catch`; log-redaction acceptance check; [review] |
+| **Logging in Project Scripts** | Project Scripts in `scripts/` are dev and CI tooling, not product code. They print plain one-line errors and, where CI reads them, JSON lines with `level` and `event`. `CHUB_E_*` codes and correlation ids apply only to the product modules, so don't ask a script for them. Nothing swallowed and Secrets never printed still apply. | [CI] no empty or silent `catch`; [review] |
 | **Consistent style** | TS: Prettier plus typescript-eslint strict-type-checked, no `any`, no non-null `!`. Python: Ruff format plus Ruff lint, mypy strict. One config at the repo root. | [CI] |
 | **Regular refactoring** | Leave touched code a little cleaner (boy-scout rule), inside the Ticket's scope. A larger clean-up becomes its own Ticket through `/improve-codebase-architecture`, never smuggled into a feature. | [review] |
 
@@ -67,10 +68,10 @@ Lifted code follows ADR 0001, **not** sections 1–3:
 
 ## 6. Definition of done for every Ticket
 
-1. Built with `tdd`. Every acceptance criterion is a scenario with an ID and one acceptance test, run against the real Docker image (`verification.md`). At least one sad-path scenario. New error paths have codes and log lines.
+1. Built with `tdd`. Every acceptance criterion is a scenario with an ID and one acceptance test, run against the real Docker image (`verification.md`). At least one sad-path scenario. New error paths have log lines, and in the product modules `CHUB_E_*` codes (§3).
 2. CI is green on the integration-branch commit, and the run is linked in the completion comment: format, lint, typecheck, unit, integration and acceptance tests, mock ban, duplicates, knip, dependency rules, layout, LIFTED.md check, PR title.
 3. Domain terms match `GLOSSARY.md`. A new or changed term is added to it in the same PR. A hard-to-reverse choice gets an ADR.
 4. `/code-review` has been run, including a security pass for one-way-door changes (ADR 0013), and its findings are fixed or answered.
-5. The retro has been run on the Ticket's session, and its findings are posted and routed (`working-on-tickets.md` step 7).
-6. The Ticket stayed in scope. Anything discovered outside it becomes a new issue, not extra code.
+5. The retro has been run on the Ticket's session, and its findings are posted and parked on #268 (`working-on-tickets.md` step 7).
+6. The Ticket stayed in scope. Anything discovered outside it goes where `working-on-tickets.md` step 5 says (a `bug` issue for a real breakage, otherwise a line on #268), not extra code.
 7. The PR title is a Conventional Commit. Nobody edits `CHANGELOG.md` by hand.

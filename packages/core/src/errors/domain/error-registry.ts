@@ -36,6 +36,12 @@ export const errorRegistry = {
     message: "The path given to the graph worker isn't a git repository with a commit.",
     hint: "Pass the root of a git working tree that has at least one commit.",
   },
+  // 500: only the server calls the worker, so bad arguments are chub's own bug, not the client's.
+  CHUB_E_GRAPH_USAGE: {
+    httpStatus: 500,
+    message: "The graph worker was called with arguments it doesn't accept.",
+    hint: "Call it as `chub-graph extract <repo> --out <file>`; the message names the bad argument.",
+  },
 } as const satisfies Record<string, ErrorEntry>;
 
 export type ChubErrorCode = keyof typeof errorRegistry;

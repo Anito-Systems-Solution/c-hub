@@ -65,7 +65,7 @@ One numbered stage of a **Project**'s plan (chub's own run M0 … M11), shown as
 _Avoid_: phase, sprint
 
 **Integration branch**:
-The branch `milestone/<Mx>-<slug>` that a **Milestone**'s **Tickets** merge into. It merges to `main` as one milestone PR. M0's attended Tickets skip it and merge straight to `main` (ADR 0013).
+The branch `milestone/<Mx>-<slug>` that a **Milestone**'s **Tickets** merge into. It merges to `main` as one milestone PR, and takes in fixes from `main` through an automatic sync PR (ADR 0030). M0's attended Tickets skip it and merge straight to `main` (ADR 0013).
 _Avoid_: feature branch, develop
 
 **One-way door**:
@@ -81,7 +81,7 @@ The fifth workflow step: an Agent reviews its own **Session** for improvements t
 _Avoid_: post-mortem, lessons learned
 
 **Ratchet**:
-The rule that every **Retro** or review finding a machine could check becomes a **Ticket** adding a CI rule, so the gates only ever get stricter.
+The rule that every **Retro** or review finding a machine could check becomes a **Ticket** adding a CI rule, so the gates only ever get stricter. Parked in chub's own repo until the app is built: findings go to the parking issue #268 instead (ADR 0031).
 _Avoid_: tightening, hardening
 
 **Failure bundle**:

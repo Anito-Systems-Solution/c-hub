@@ -1,0 +1,65 @@
+{
+  "issues/20": {
+    "status": 200,
+    "body": {
+      "number": 20,
+      "title": "M0-07a Sign in with GitHub",
+      "state": "open",
+      "user": {
+        "login": "anthonykewl20"
+      },
+      "author_association": "MEMBER",
+      "labels": [
+        {
+          "name": "ticket"
+        },
+        {
+          "name": "ready-for-agent"
+        }
+      ],
+      "assignees": [],
+      "milestone": {
+        "number": 1,
+        "title": "M0 Foundations"
+      },
+      "created_at": "2026-12-05T07:49:33Z",
+      "issue_dependencies_summary": {
+        "blocked_by": 1
+      },
+      "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+      "body": "## Where the code goes\n\n- `apps/server/src/people/`: `index.ts`; `domain/{person.ts,session.ts,session-store.port.ts,person-store.port.ts,github-identity.port.ts,sign-in.ts}`; `infra/{session-store.pg.ts,person-store.pg.ts,github-identity.github.ts}` (OAuth exchange and `/user` with Octokit's `request`, base URLs from config); `transport/{github-login.route.ts,github-callback.route.ts,me.route.ts,logout.route.ts}`.\n- `apps/server/src/shared/server-config.ts` (new variables), `apps/server/src/main.ts` (wiring, `@fastify/cookie`).\n- `apps/server/migrations/0002_create_people.sql`, `0003_create_sessions.sql`.\n- Register `CHUB_E_UNAUTHENTICATED`, `CHUB_E_OAUTH_STATE`, `CHUB_E_GITHUB_UNAVAILABLE` in `@chub/core`.\n- `tests/fixtures/recorded/github/auth/*.json`, the record step for the `auth` suite.\n\nMust not touch: `apps/web` (M0-07b), webhooks and installations (M0-08a), `layout.config.json`."
+    }
+  },
+  "issues/20/comments?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "id": 7440173223,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:09:20Z",
+        "body": "Claimed by @oryznai-ai (autopilot) on branch `ticket/20-sign-in-with-github` at 2026-12-05T15:09:19Z."
+      },
+      {
+        "id": 7440300001,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:18:00Z",
+        "body": "<!-- autopilot:attempt infra next=2026-12-05T16:18:00Z -->\nAutopilot hit an infrastructure failure (Anthropic usage limit); no attempt used.\n\nRun: https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47535000001"
+      },
+      {
+        "id": 7440300002,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:19:00Z",
+        "body": "<!-- autopilot:attempt conflict -->\nReason: PR #216 conflicted with the integration branch; closed and rebuilt."
+      }
+    ]
+  }
+}

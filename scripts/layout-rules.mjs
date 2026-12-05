@@ -48,12 +48,31 @@ export function compile(config) {
   };
 }
 
+/** The file list couldn't be read. Its message is one line; the gate prints it instead of git's output. */
+export class ListFilesError extends Error {}
+
+// Node's default for execFileSync, made explicit so the error message can't drift from it.
+const maxListingMiB = 1;
+
+function gitLsFiles(root) {
+  try {
+    return execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: maxListingMiB * 1024 * 1024,
+    });
+  } catch (error) {
+    // Node's ENOBUFS error carries the whole captured listing, megabytes when node_modules isn't ignored (#198).
+    if (error.code !== "ENOBUFS") throw error;
+    throw new ListFilesError(
+      `\`git ls-files\` listed over ${maxListingMiB} MiB of files. Is node_modules or a build folder missing from .gitignore?`,
+    );
+  }
+}
+
 /** Tracked files plus untracked ones git doesn't ignore, minus deleted ones. */
 export function listFiles(root) {
-  const output = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
-    cwd: root,
-    encoding: "utf8",
-  });
+  const output = gitLsFiles(root);
   const exists = (path) => {
     try {
       lstatSync(join(root, path));

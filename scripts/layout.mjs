@@ -1,32 +1,38 @@
 #!/usr/bin/env node
 // The layout gate (ADR 0010). `check` fails on misplaced or badly named files; `print` shows the allowed tree.
 // Usage: node scripts/layout.mjs check [--format=json] | print
-import { checkPath, compile, listFiles, nearestPatterns, readConfig } from "./layout-rules.mjs";
+import { ListFilesError, checkPath, compile, listFiles, nearestPatterns, readConfig } from "./layout-rules.mjs";
+import { log } from "./log.mjs";
 
 const root = process.cwd();
 const [command, ...flags] = process.argv.slice(2);
 const isJson = flags.includes("--format=json");
 
-const log = (level, event, fields) =>
-  console.log(JSON.stringify({ time: new Date().toISOString(), level, module: "scripts", event, ...fields }));
-
 function check() {
   const compiled = compile(readConfig(root));
-  const files = listFiles(root);
+  let files;
+  try {
+    files = listFiles(root);
+  } catch (error) {
+    if (!(error instanceof ListFilesError)) throw error;
+    if (isJson) log.error("layout.failed", { error: error.message });
+    else console.log(`✖ ${error.message}`);
+    return 1;
+  }
   const violations = files
     .map((path) => ({ path, reason: checkPath(compiled, path) }))
     .filter((violation) => violation.reason !== null);
 
   for (const { path, reason } of violations) {
     if (isJson) {
-      log("error", "layout.violation", { path, reason, nearest: nearestPatterns(compiled, path) });
+      log.error("layout.violation", { path, reason, nearest: nearestPatterns(compiled, path) });
     } else {
       console.log(`✖ ${path}: ${reason}`);
       console.log(`  nearest allowed: ${nearestPatterns(compiled, path).join(" · ")}`);
     }
   }
   if (isJson)
-    log(violations.length ? "error" : "info", "layout.checked", { files: files.length, violations: violations.length });
+    log[violations.length ? "error" : "info"]("layout.checked", { files: files.length, violations: violations.length });
   else if (violations.length)
     console.log(
       `\n${violations.length} of ${files.length} files break the layout. Run \`pnpm layout\` to see where files go.`,

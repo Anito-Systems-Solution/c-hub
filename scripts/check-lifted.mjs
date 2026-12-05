@@ -5,6 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { log } from "./log.mjs";
 
 const isJson = process.argv.slice(2).includes("--format=json");
 const LICENCES = ["MIT", "Apache-2.0", "EPL-2.0", "BSD-3-Clause", "ISC"];
@@ -22,9 +23,6 @@ const COMMENT_STYLES = [
   [/\.(py|sh|bash|ps1)$/, /^\s*#\s?(.*)$/],
 ];
 const LIFTED_FOLDER = /^(.*?(?:^|\/)lifted\/[^/]+\/)(.*)$/;
-
-const log = (level, event, fields) =>
-  console.log(JSON.stringify({ time: new Date().toISOString(), level, module: "scripts", event, ...fields }));
 
 function listFiles() {
   const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
@@ -234,11 +232,11 @@ function check() {
   const { violations, headers } = checkFiles(listFiles(), ledger.files);
   violations.push(...checkApacheNotices(headers), ...checkPacks(ledger.packs), ...checkNotice(ledger));
   for (const violation of violations) {
-    if (isJson) log("error", "lifted.violation", violation);
+    if (isJson) log.error("lifted.violation", violation);
     else console.log(describe(violation));
   }
   const summary = { files: ledger.files.length, packs: ledger.packs.length, violations: violations.length };
-  if (isJson) log(violations.length > 0 ? "error" : "info", "lifted.checked", summary);
+  if (isJson) log[violations.length > 0 ? "error" : "info"]("lifted.checked", summary);
   else console.log(`LIFTED.md: ${summary.files} files, ${summary.packs} packs, ${summary.violations} violations`);
   return violations.length > 0 ? 1 : 0;
 }
