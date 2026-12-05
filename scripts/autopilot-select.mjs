@@ -1,7 +1,7 @@
 // `select`: what the dispatcher builds next (ADR 0013, ADR 0031, working-on-tickets.md §The autopilot).
 // A red integration branch's bug first (it blocks its milestone), then the frontier Tickets of the earliest open Spec
 // that still has open sub-issues, in sub-issue order, then the other ready bugs (oldest first) in the slots left. Comments (attempt markers) are read only for items that pass every other check.
-import { allComments, allPages, log, nowOf, TRUSTED } from "./autopilot-github.mjs";
+import { allComments, allPages, log, nowOf, TRUSTED, whereTheCodeGoes } from "./autopilot-github.mjs";
 import { attemptState } from "./autopilot-attempts.mjs";
 
 const BUGS = "issues?state=open&labels=bug&sort=created&direction=asc&per_page=100";
@@ -11,7 +11,6 @@ const AUTOPILOT_FILE = /scripts\/autopilot(?:-[\w-]+|-\*)?\.mjs/;
 const RED_BRANCH = /^Integration branch \S+ is red$/;
 
 const isLabelled = (issue, name) => issue.labels.some((label) => label.name === name);
-const whereTheCodeGoes = (body) => /^## Where the code goes\n[\s\S]*?(?=^## |(?![\s\S]))/m.exec(body ?? "")?.[0] ?? "";
 const namesAutopilot = (issue) => AUTOPILOT_FILE.test(whereTheCodeGoes(issue.body));
 const isRedBranchBug = (issue) => isLabelled(issue, "ready-for-agent") && RED_BRANCH.test(issue.title);
 
