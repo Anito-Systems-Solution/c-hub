@@ -64,7 +64,11 @@ Development runs unattended (ADR 0013). The **autopilot** is a set of GitHub Act
 3. **Retry, then step aside.** A failed attempt is retried once, starting from the failure bundle. After 2 failures the Ticket is labelled `ready-for-human`, unassigned, and gets a comment saying why. The autopilot moves on to other frontier Tickets, so one stuck Ticket never stops the line.
 4. **Finish the milestone.** When a Spec's Tickets are all closed, it runs `/code-review`, fixes the findings, opens the milestone PR and runs the automated release gate (`verification.md` §7). If the gate passes, it closes the Spec and starts the next milestone.
 5. **Bugs first.** Open `bug` issues labelled `ready-for-agent` are picked before Tickets.
-6. **Limits.** A daily cap on runs and model spend. When it's reached, the autopilot stops until the next day.
+6. **Limits.** A daily cap on runs and model spend. When it's reached, the autopilot stops until the next day. The kill switch `AUTOPILOT_ENABLED=false` stops it immediately.
+7. **Merge danger.** Every PR is labelled `two-way-door` or `one-way-door`. Both auto-merge once green, but a one-way door first needs the extra automated gates in ADR 0013 (security review, migration rehearsal, gate self-test).
+8. **Spec review.** A new Spec is reviewed by a fresh Agent before its first Ticket is claimed (ADR 0013).
+9. **Retro, ratchet and daily architecture pass:** see ADR 0013. Machine-checkable findings become Tickets proposing new CI rules.
+10. **Evolution.** Regressions become `bug` issues and are fixed automatically. Improvements become `opportunity` issues and wait for a person's `approved` label (ADR 0018).
 
 People can still claim and build any Ticket by hand with the same scripts. The autopilot skips claimed Tickets.
 

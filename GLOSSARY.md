@@ -92,6 +92,18 @@ _Avoid_: reference score
 A change to an **Improvement Target** that the learning loop drafted from evidence, with the **Sessions** that motivated it and its before and after scores.
 _Avoid_: suggestion, auto-improvement, patch
 
+**Opportunity**:
+A detected weakness or improvement idea, with its evidence and score, waiting for a person to choose it. It comes from the evolution loop (product code) or the learning loop (Skills, Project Scripts). A regression is never an Opportunity: it's a bug.
+_Avoid_: idea, suggestion, recommendation, finding
+
+**Signal**:
+One measured fact a detector reads, such as an error-code rate, a slow operation, a flaky scenario or a hotspot.
+_Avoid_: metric, event, alert
+
+**Scorecard**:
+A release's results on the product evals: scenario pass rate, performance against budgets, error rate against the error budget, and Health count. The previous release's Scorecard is its Baseline.
+_Avoid_: report, dashboard
+
 **Learning Review**:
 Where people approve or reject **Proposals**. Approving opens a PR, and merging the PR adopts the change.
 _Avoid_: approval queue, pending writes

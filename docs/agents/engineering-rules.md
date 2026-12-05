@@ -68,6 +68,6 @@ Lifted code follows ADR 0001, **not** sections 1–3:
 1. Built with `tdd`. Every acceptance criterion is a scenario with an ID and one acceptance test, run against the real Docker image (`verification.md`). At least one sad-path scenario. New error paths have codes and log lines.
 2. CI is green on the integration-branch commit, and the run is linked in the completion comment: format, lint, typecheck, unit, integration and acceptance tests, mock ban, duplicates, knip, dependency rules, layout, LIFTED.md check, PR title.
 3. Domain terms match `GLOSSARY.md`. A new or changed term is added to it in the same PR. A hard-to-reverse choice gets an ADR.
-4. `/code-review` has been run, and its findings are fixed or answered.
+4. `/code-review` has been run, including a security pass for one-way-door changes (ADR 0013), and its findings are fixed or answered.
 5. The Ticket stayed in scope. Anything discovered outside it becomes a new issue, not extra code.
 6. The PR title is a Conventional Commit. Nobody edits `CHANGELOG.md` by hand.
