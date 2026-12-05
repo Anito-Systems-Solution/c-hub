@@ -10,6 +10,7 @@
   "scripts": {
     "layout": "node scripts/layout.mjs print",
     "check:layout": "node scripts/layout.mjs check",
+    "check:lifted": "node scripts/check-lifted.mjs",
     "new": "node scripts/new.mjs",
     "test": "vitest run --project unit --passWithNoTests",
     "test:acceptance": "vitest run --project acceptance",
