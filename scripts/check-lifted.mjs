@@ -18,8 +18,8 @@ const FIELDS = [
   ["lifted-mode", "mode"],
 ];
 const COMMENT_STYLES = [
-  [/\.(ts|tsx|js|jsx|mjs|cjs|rs|go)$/, /^\s*\/\/\s?(.*)$/],
-  [/\.(py|sh|bash|ps1|rb|toml|ya?ml)$/, /^\s*#\s?(.*)$/],
+  [/\.(ts|tsx|js|jsx|mjs|cjs)$/, /^\s*\/\/\s?(.*)$/],
+  [/\.(py|sh|bash|ps1)$/, /^\s*#\s?(.*)$/],
 ];
 const LIFTED_FOLDER = /^(.*?(?:^|\/)lifted\/[^/]+\/)(.*)$/;
 
@@ -40,7 +40,7 @@ function listFiles() {
 function leadingComment(path, text) {
   const lines = text.split("\n");
   if (lines[0]?.startsWith("#!")) lines.shift();
-  if (/\.(html?|svg|xml|vue|md)$/.test(path)) {
+  if (/\.html?$/.test(path)) {
     const match = /^\s*<!--([\s\S]*?)-->/.exec(lines.join("\n"));
     return match ? match[1].split("\n") : [];
   }
@@ -93,9 +93,11 @@ function readLedger() {
     chubPath,
     ...Object.fromEntries(FIELDS.map(([, column], index) => [column, rest[index] ?? ""])),
   }));
-  const packs = tableRows(markdown, "## Vendored packs").map(([folder, upstream, , , , licenceFile]) => ({
+  const packs = tableRows(markdown, "## Vendored packs").map(([folder, upstream, , commit, licence, licenceFile]) => ({
     folder,
     upstream,
+    commit: commit ?? "",
+    licence: licence ?? "",
     licenceFile: licenceFile ?? "",
   }));
   return { files, packs };
@@ -108,16 +110,17 @@ function isExempt(path) {
   return inside === "index.ts" || /(^|\/)(NOTICE|LICEN[CS]E[^/]*)$/.test(inside);
 }
 
+/** Commit and licence are checked on every row and header; mode only where the table has one (not packs). */
 function checkValues(values, source, path) {
   const violations = [];
-  for (const [key, column] of FIELDS) {
+  for (const [key, column] of FIELDS.slice(0, 2)) {
     if (!values[column]) violations.push({ reason: "missing-field", field: column, source, path, key });
   }
-  if (values.commit && !/^[0-9a-f]{40}$/.test(values.commit))
+  if (!/^[0-9a-f]{40}$/.test(values.commit ?? ""))
     violations.push({ reason: "malformed-commit", field: "commit", source, path, value: values.commit });
-  if (values.licence && !LICENCES.includes(values.licence))
+  if (!LICENCES.includes(values.licence ?? ""))
     violations.push({ reason: "unknown-licence", field: "licence", source, path, value: values.licence });
-  if (values.mode && !MODES.includes(values.mode))
+  if (source !== "pack" && !MODES.includes(values.mode ?? ""))
     violations.push({ reason: "unknown-mode", field: "mode", source, path, value: values.mode });
   return violations;
 }
@@ -180,6 +183,10 @@ function checkPacks(packs) {
   const violations = [];
   for (const pack of packs) {
     if (!existsSync(pack.folder)) violations.push({ reason: "missing-pack-folder", path: pack.folder });
+    const { commit, licence } = pack;
+    violations.push(
+      ...checkValues({ upstream: pack.upstream, path: pack.folder, commit, licence }, "pack", pack.folder),
+    );
     for (const path of missingLicences(pack.licenceFile))
       violations.push({ reason: "missing-pack-licence", path, pack: pack.folder });
   }
@@ -199,8 +206,12 @@ function noticeSections() {
 function checkNotice(ledger) {
   const upstreams = new Set([...ledger.files, ...ledger.packs].map((row) => normalise(row.upstream)));
   const readme = existsSync("README.md") ? readFileSync("README.md", "utf8") : "";
+  // Upstreams planned in README's table may have NOTICE sections before their first file is lifted.
+  const tableLines = readme.split("\n").filter((line) => line.trim().startsWith("|"));
   const planned = new Set(
-    [...readme.matchAll(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+/g)].map(([url]) => normalise(url)),
+    tableLines.flatMap((line) =>
+      [...line.matchAll(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+/g)].map(([url]) => normalise(url)),
+    ),
   );
   const sections = new Set(noticeSections());
   const missing = [...upstreams]
