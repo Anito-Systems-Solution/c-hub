@@ -15,11 +15,17 @@ const DIR = "apps/server/migrations";
 const NAME = /^[0-9]{4}_[a-z0-9]+(_[a-z0-9]+)+\.sql$/;
 const CONTRACT = /^--\s*chub:contract-of\s+(\S+)\s*$/m;
 // Matched on SQL with comments, string literals and quoted identifiers stripped, case-insensitive.
+// An ALTER TABLE action starts after the table name or after a comma; Postgres makes the COLUMN keyword optional.
+const ACTION = String.raw`(?<=(?:,|\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?[\w.]+\s*\*?)\s*)`;
+const ADD_COLUMN = new RegExp(
+  String.raw`${ACTION}ADD\s+(?!CONSTRAINT\b|PRIMARY\b|UNIQUE\b|CHECK\b|FOREIGN\b|EXCLUDE\b)(?:COLUMN\s+)?([^,;]*)`,
+  "gi",
+);
 const DESTRUCTIVE = [
   ["DROP TABLE", /\bDROP\s+TABLE\b/i],
-  ["DROP COLUMN", /\bDROP\s+COLUMN\b/i],
+  ["DROP COLUMN", new RegExp(String.raw`${ACTION}DROP\s+(?!CONSTRAINT\b)`, "i")],
   ["RENAME", /\bRENAME\b/i],
-  ["ALTER COLUMN TYPE", /\bALTER\s+COLUMN\s+\w+\s+(SET\s+DATA\s+)?TYPE\b/i],
+  ["ALTER COLUMN TYPE", new RegExp(String.raw`${ACTION}ALTER\s+(?:COLUMN\s+)?\w+\s+(?:SET\s+DATA\s+)?TYPE\b`, "i")],
   ["SET NOT NULL", /\bSET\s+NOT\s+NULL\b/i],
   ["DROP CONSTRAINT", /\bDROP\s+CONSTRAINT\b/i],
   ["TRUNCATE", /\bTRUNCATE\b/i],
@@ -55,7 +61,7 @@ function stripSql(sql) {
 function destructiveStatements(sql) {
   const code = stripSql(sql);
   const found = DESTRUCTIVE.filter(([, pattern]) => pattern.test(code)).map(([statement]) => statement);
-  const added = [...code.matchAll(/\bADD\s+COLUMN\b([^,;]*)/gi)].map((match) => match[1]);
+  const added = [...code.matchAll(ADD_COLUMN)].map((match) => match[1]);
   if (added.some((column) => /\bNOT\s+NULL\b/i.test(column) && !/\bDEFAULT\b/i.test(column)))
     found.push("ADD COLUMN NOT NULL without DEFAULT");
   return found;

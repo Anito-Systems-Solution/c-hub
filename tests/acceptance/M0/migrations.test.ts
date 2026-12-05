@@ -68,6 +68,18 @@ test("M0-05/AC8 a destructive migration without a contract header fails", () => 
   ]);
 });
 
+test.each([
+  ["DROP without COLUMN", "ALTER TABLE people DROP name;"],
+  ["ALTER without COLUMN", "ALTER TABLE people ALTER name TYPE varchar(80);"],
+  ["ADD without COLUMN", "ALTER TABLE people ADD nickname text NOT NULL;"],
+])("M0-05/AC8 %s is still destructive", (_form, sql) => {
+  const result = checkMigrations(migrationsRepo({ "0003_change_people.sql": `${sql}\n` }));
+
+  expect(result.violations).toEqual([
+    { reason: "destructive-without-contract", file: `${DIR}/0003_change_people.sql` },
+  ]);
+});
+
 test("M0-05/AC8 a contract of an unreleased expand migration fails", () => {
   const sql = `-- chub:contract-of 0004\n${DROP_NAME}`;
   const result = checkMigrations(migrationsRepo({ "0003_drop_people_name.sql": sql }));
@@ -100,6 +112,9 @@ test("M0-05/AC8 destructive words in comments and strings are ignored", () => {
     "/* TRUNCATE people; */",
     "COMMENT ON TABLE people IS 'we never RENAME or DROP COLUMN here';",
     "ALTER TABLE people ADD COLUMN nickname text NOT NULL DEFAULT '';",
+    "ALTER TABLE people ADD CONSTRAINT people_name_present CHECK (name IS NOT NULL);",
+    "ALTER TYPE mood ADD VALUE 'calm';",
+    "ALTER TABLE people ALTER COLUMN nickname DROP DEFAULT;",
     "",
   ].join("\n");
   const result = checkMigrations(migrationsRepo({ "0003_add_people_nickname.sql": sql }));

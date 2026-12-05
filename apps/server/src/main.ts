@@ -38,9 +38,15 @@ async function serve(config: ServerConfig, db: Database, logger: Logger): Promis
     void server
       .close()
       .then(() => db.destroy())
-      .then(() => {
-        logger.info("server.stopped");
-      });
+      .then(
+        () => {
+          logger.info("server.stopped");
+        },
+        (err: unknown) => {
+          logger.error("server.stop_failed", err);
+          process.exitCode = 1;
+        },
+      );
   };
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);
