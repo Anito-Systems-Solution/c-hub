@@ -129,7 +129,8 @@ jobs:
           id=$(gh api "users/${APP_SLUG}%5Bbot%5D" --jq .id)
           echo "email=${id}+${APP_SLUG}[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
       # A retry continues only an open PR the App opened from this Ticket's branch into the integration branch;
-      # anything else (closed by the sweep after a conflict, say) is built fresh.
+      # anything else (no PR because the first attempt never published, or one the sweep closed after a conflict) is
+      # built fresh, still at the retry's high effort.
       - id: retry
         if: inputs.retry
         env:
@@ -137,7 +138,10 @@ jobs:
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
           INTEGRATION: ${{ steps.names.outputs.integration }}
         run: |
-          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "A retry needs the previous PR's number, got: $PR"; exit 1; }
+          if ! [[ "$PR" =~ ^[0-9]+$ ]]; then
+            echo "Retry: the first attempt left no PR; building fresh." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
           if jq -e --arg repo "$GITHUB_REPOSITORY" --arg base "$INTEGRATION" --arg bot "${APP_SLUG}[bot]" \
             --arg prefix "^(ticket|bug)/${ISSUE}-" '.state == "open" and .head.repo.full_name == $repo
@@ -483,7 +487,10 @@ jobs:
 
   # Gives the claim back whenever prepare claimed and build or publish failed, was cancelled, timed out or was
   # skipped by the kill switch. The one write that runs even when the kill switch is off, so it has no switch.
-  # The second failed attempt also steps aside, the same way autopilot-pr-failed does.
+  # Only a real failure uses an attempt: the kill switch and a cancellation leave no marker, and a failure that
+  # classify-failure calls infrastructure (usage limit, 429/529, GitHub 5xx, lost runner) leaves an infra marker that
+  # only delays the next build. A timeout is the Agent's attempt. The second failed attempt also steps aside, the same
+  # way autopilot-pr-failed does.
   release:
     needs: [prepare, build, publish]
     if: always() && needs.prepare.outputs.claimed == 'true' && (needs.build.result != 'success' || needs.publish.result != 'success')
@@ -492,33 +499,62 @@ jobs:
     permissions:
       contents: read
       issues: read
+      # classify-failure reads this run's jobs, annotations, logs and session artifact.
+      actions: read
+      checks: read
     env:
       PR_NUMBER: ${{ needs.publish.outputs.pr || needs.prepare.outputs.pr }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # attempt, infra next=<ISO> or none. A classifier that can't read the run falls back to an attempt.
+      - id: verdict
+        name: Classify the failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ needs.build.result }}
+          PUBLISH: ${{ needs.publish.result }}
+        run: |
+          # Publish is skipped after a failed build too, so only a skip that followed a good build is the switch.
+          if [[ "$BUILD" == skipped || ("$BUILD" == success && "$PUBLISH" == skipped) ]]; then verdict=none # kill switch
+          else
+            verdict=$(node scripts/autopilot.mjs classify-failure --run "$GITHUB_RUN_ID" --issue "$ISSUE") || verdict=attempt
+            # A cancellation that wasn't a timeout uses nothing and waits for nothing.
+            if [[ "$BUILD" == cancelled || "$PUBLISH" == cancelled ]] && [[ "$verdict" != attempt ]]; then verdict=none; fi
+          fi
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+      # Always: the claim comes back even if classifying failed, and then the failure counts as an attempt.
       - name: Release the claim
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
           BUILD: ${{ needs.build.result }}
           PUBLISH: ${{ needs.publish.result }}
           BUILD_REASON: ${{ needs.build.outputs.failure-reason }}
+          VERDICT: ${{ steps.verdict.outputs.verdict }}
         run: |
           if [[ "$BUILD" == cancelled || "$PUBLISH" == cancelled ]]; then reason="The run was cancelled or timed out."
           elif [[ "$BUILD" == skipped ]]; then reason="The build didn't start (kill switch off)."
           elif [[ "$BUILD" != success ]]; then reason=${BUILD_REASON:-"The build failed."}
           elif [[ "$PUBLISH" == skipped ]]; then reason="Publishing didn't start (kill switch off)."
           else reason="Publishing the build (push, PR or auto-merge) failed."; fi
-          jq -nc --arg reason "$reason" --argjson issue "$ISSUE" '{time: (now | todate), level: "warn", module: "autopilot",
-            feature: "ticket", event: "autopilot.claim_released", correlation_id: env.CHUB_CORRELATION_ID,
-            issue: $issue, reason: $reason}' >&2
+          jq -nc --arg reason "$reason" --arg verdict "$VERDICT" --argjson issue "$ISSUE" '{time: (now | todate),
+            level: "warn", module: "autopilot", feature: "ticket", event: "autopilot.claim_released",
+            correlation_id: env.CHUB_CORRELATION_ID, issue: $issue, reason: $reason, verdict: $verdict}' >&2
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           pr_line=""
           if [[ -n "$PR_NUMBER" ]]; then pr_line="PR: #$PR_NUMBER"$'\n'; fi
-          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$(printf \
-            '<!-- autopilot:attempt failed -->\nAutopilot attempt failed.\n\nReason: %s\n%sRun: %s\n' \
-            "$reason" "$pr_line" "$run_url")"
+          case "${VERDICT:-attempt}" in
+            "infra next="*)
+              gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$(printf \
+                '<!-- autopilot:attempt %s -->\nAutopilot hit an infrastructure failure; no attempt used.\n\nReason: %s\nRun: %s\n' \
+                "$VERDICT" "$reason" "$run_url")" ;;
+            attempt)
+              gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$(printf \
+                '<!-- autopilot:attempt failed -->\nAutopilot attempt failed.\n\nReason: %s\n%sRun: %s\n' \
+                "$reason" "$pr_line" "$run_url")" ;;
+          esac
           gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label in-progress --remove-assignee "@me"
       - id: attempts
         name: Count the attempts

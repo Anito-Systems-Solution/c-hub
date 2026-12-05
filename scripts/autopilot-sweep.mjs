@@ -1,16 +1,18 @@
 // `sweep`: frees stuck work before every dispatcher selection, so no Ticket stays stuck and a hand-off never stops
 // the line (ADR 0013, working-on-tickets.md §The autopilot). It reads the state (autopilot-sweep-read.mjs), plans
 // with a pure function, and unless `--dry-run` carries the plan out (autopilot-sweep-actions.mjs). Actions:
-//   release-claim       an autopilot claim with no live run: its ended run is classified and marked, the claim given
-//                       back; a second real failure steps aside
+//   release-claim       an autopilot claim with no live autopilot-ticket run, no open PR and no successful run: its
+//                       ended run is classified and marked, the claim given back; a second real failure steps aside
 //   update-branch       a green autopilot PR `behind` its base for over an hour
 //   close-pr, mark-conflict   a green autopilot PR `dirty` for over an hour: closed, branch deleted, the Ticket marked
 //                       `<!-- autopilot:attempt conflict -->` and released so it is rebuilt
 //   file-red-bug        the latest `required` push run on a `milestone/**` branch failed: one `bug` issue
-//   sync-pr             main is ahead of the current milestone's integration branch and no sync PR is open
+//   sync-pr             main has commits the last merged sync PR didn't carry (with none merged: commits the
+//                       current milestone's integration branch lacks) and no sync PR is open
 //   flag-sync-conflict  the open sync PR conflicts: `ready-for-human` and the owner @mentioned
 //   defer               a Ticket `ready-for-human` for over AUTOPILOT_DEFER_AFTER_HOURS (default 24) moves, with the
-//                       old Spec's open Tickets it blocks, to the top of the next Spec
+//                       old Spec's open Tickets it blocks, to the top of the next Spec; its comment carries
+//                       `<!-- autopilot:deferred -->`, so it isn't moved again until it is labelled again
 // stdout `{"actions":[…],"paused":<bool>}`. `paused` is true when three infra markers were written in the last
 // hour: the dispatcher then stops until its next scheduled run (autopilot.infra_backoff).
 import { log, nowOf } from "./autopilot-github.mjs";
@@ -127,7 +129,7 @@ function logPlan(actions, { paused, recentInfra, isDryRun }) {
 export function sweep(options, read) {
   const now = nowOf(options);
   const isDryRun = options["dry-run"] === true;
-  const state = readSweepState(read, { now, selfRunId: process.env.GITHUB_RUN_ID, deferAfterHours: deferAfterHours() });
+  const state = readSweepState(read, { now, deferAfterHours: deferAfterHours() });
   const owner = state.specs[0] ? ownerOf(state.specs[0]) : process.env.AUTOPILOT_OWNER || null;
   const actions = planSweep(state, { now, owner });
   const paused = state.recentInfra >= PAUSE_AFTER_INFRA;

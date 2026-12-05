@@ -177,3 +177,19 @@ test("M0-15b/AC11 main is merged back into the integration branch", () => {
   expect(stdoutOf(open)).toEqual({ actions: [], paused: false });
   expect(event(open.logs, "autopilot.sync_opened")).toBeUndefined();
 });
+
+test("M0-15b/AC9 the sweep leaves work alone that is already in hand", () => {
+  // The same stuck work as sweep-stuck.json, each part already moving or with a person: #21 has an open PR, #22 a
+  // pending autopilot-ticket run, #23's run succeeded; PR #220 is a draft, PR #223's Ticket (#19) is with a person;
+  // #19 was deferred after its label; the red branch's bug was closed after the failing run.
+  const result = sweep("sweep-quiet.json");
+  expect(stdoutOf(result)).toEqual({ actions: [], paused: false });
+  expect(event(result.logs, "autopilot.sweep")).toMatchObject({ count: 0 });
+});
+
+test("M0-15b/AC11 a merged sync PR isn't reopened while main has nothing new", () => {
+  // The base still lags main after a squash merge; only commits after the last merged sync's head count.
+  const merged = sweep("sweep-sync-merged.json");
+  expect(stdoutOf(merged)).toEqual({ actions: [], paused: false });
+  expect(event(merged.logs, "autopilot.sync_opened")).toBeUndefined();
+});

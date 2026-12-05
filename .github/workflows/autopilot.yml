@@ -72,7 +72,8 @@ jobs:
           fi
           exit 0
       # Stale claims, PRs that won't merge, a red integration branch, main → integration sync, deferral. As the
-      # machine user, since it writes.
+      # machine user, since it writes. A sweep that fails (one unreadable listing, say) is logged and skipped, so the
+      # caps and selection still run: one broken read never stops all building.
       - id: sweep
         name: Sweep
         if: steps.enabled.outputs.enabled == 'true'
@@ -81,7 +82,11 @@ jobs:
           AUTOPILOT_OWNER: ${{ vars.AUTOPILOT_OWNER || github.repository_owner }}
           AUTOPILOT_DEFER_AFTER_HOURS: ${{ vars.AUTOPILOT_DEFER_AFTER_HOURS }}
         run: |
-          node scripts/autopilot.mjs sweep > "$RUNNER_TEMP/sweep.json"
+          if ! node scripts/autopilot.mjs sweep > "$RUNNER_TEMP/sweep.json"; then
+            echo "::warning::autopilot.sweep_failed: the sweep failed; building goes on without it."
+            echo "autopilot.sweep_failed: the sweep failed; see this step's log. Building goes on." >> "$GITHUB_STEP_SUMMARY"
+            echo '{"actions":[],"paused":false}' > "$RUNNER_TEMP/sweep.json"
+          fi
           { echo "Sweep:"; echo '```json'; cat "$RUNNER_TEMP/sweep.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           # Three infra failures within an hour pause building until the next scheduled run (autopilot.infra_backoff).
           paused=$(jq -r '.paused == true' "$RUNNER_TEMP/sweep.json")

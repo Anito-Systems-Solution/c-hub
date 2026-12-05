@@ -3,6 +3,7 @@
 // thing never stops the line.
 import { spawnSync } from "node:child_process";
 import { log, repoName } from "./autopilot-github.mjs";
+import { DEFERRED_MARKER } from "./autopilot-sweep-read.mjs";
 
 const GITHUB_TIMEOUT_MS = 30_000;
 const RESET = "To hand it back: remove `ready-for-human` and delete the `autopilot:attempt` comments.";
@@ -106,7 +107,7 @@ function defer(action, w) {
   const moved = action.also.map((a) => `#${a.issue}`).join(", ");
   w.comment(
     action.issue,
-    `@${action.notify} this Ticket waited for a person for over a day, so the autopilot deferred it to the next milestone (Spec #${action.to})${moved ? `, with ${moved}, which it blocks` : ""}. The line goes on without it.\n\n${RESET}`,
+    `${DEFERRED_MARKER}\n@${action.notify} this Ticket waited for a person for over a day, so the autopilot deferred it to the next milestone (Spec #${action.to})${moved ? `, with ${moved}, which it blocks` : ""}. The line goes on without it.\n\n${RESET}`,
   );
 }
 

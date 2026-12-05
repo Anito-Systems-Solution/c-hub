@@ -107,6 +107,9 @@ function expectDispatchOrder(): void {
   expect(caps.run).toContain("autopilot.cap_reached");
   expect(caps.run).toMatch(/\.runs[\s\S]*\.spent_usd[\s\S]*GITHUB_STEP_SUMMARY/);
   expect(stepById(dispatch(), "select").if).toContain("steps.caps.outputs.allowed != '0'");
+  // A failed sweep is logged and replaced by an empty plan, so the caps and selection still run.
+  const sweep = String(stepById(dispatch(), "sweep").run);
+  for (const part of ["autopilot.sweep_failed", `echo '{"actions":[],"paused":false}'`]) expect(sweep).toContain(part);
 }
 
 /** Only failed `required` runs of ticket/* and bug/* autopilot PRs; the failure-marking steps always run. */
@@ -146,6 +149,10 @@ function expectEffortMapping(): void {
   const inputs = load(TICKET).on["workflow_dispatch"]?.["inputs"] as Record<string, Record<string, unknown>>;
   expect(inputs["retry"]).toMatchObject({ type: "boolean", default: false });
   expect(inputs["pr"]).toMatchObject({ type: "string" });
+  // A first attempt that never published has no PR: its retry builds fresh rather than failing before the claim.
+  const retry = stepById(stepsOf(TICKET, "prepare"), "retry");
+  expect(retry.run).toContain("building fresh");
+  expect(retry.run).not.toMatch(/exit 1/);
 }
 
 /** Before the caps and the matrix; disabled writes autopilot.disabled to the summary and exits 0. */
