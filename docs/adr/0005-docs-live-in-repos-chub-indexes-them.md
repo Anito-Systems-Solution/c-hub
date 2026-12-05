@@ -6,3 +6,7 @@ Each repo has exactly one allowed place per kind of doc: `README.md`, `GLOSSARY.
 
 - **One central docs folder outside the repos** (what was first asked for). Rejected: it splits docs from the code and PRs they describe, and it fights the domain-modeling skill's in-repo `GLOSSARY.md` and ADRs.
 - **Rely on ai-memory's wiki.** Rejected: verified that it never governs repo docs, its duplicate merging is off by default, and it has no changelog.
+
+## Amended 2026-12-05 (#153)
+
+`docs/requirements.md` is one more allowed place: the owner's numbered requirements register, each entry pointing to the ADR, Spec or Ticket that delivers it. Automated audits check coverage against it (ADR 0029).

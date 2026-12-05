@@ -34,7 +34,7 @@ Only two things can't run for real on every PR, and they are handled without han
 
 | Outside system | PR CI | Milestone gate and nightly |
 |---|---|---|
-| **GitHub** | **replay** of HTTP exchanges *recorded from the real sandbox*; a recording that no longer matches fails, it isn't silently patched | **live**, against a dedicated sandbox repo and test GitHub App |
+| **GitHub** | **replay** of HTTP exchanges *recorded from the real sandbox*; a recording that no longer matches fails, it isn't silently patched | **live**, against two sandbox repos (one org-owned, one on a personal account, ADR 0023) and the test GitHub App |
 | **AI Agents and LLMs** | **replay** of hook payloads, transcripts and model responses *recorded from real runs* | **live** headless Claude Code, Codex and OpenCode runs, on the Workspace's API key with a cost cap |
 
 Re-recording is a script (`scripts/record-fixtures.sh <suite>`). Recordings are redacted and committed, so anyone can see exactly what the tests replay.
@@ -87,7 +87,7 @@ Every failing acceptance or integration test leaves a **failure bundle** as a CI
 - the database rows the scenario touched
 - for browser tests, the Playwright trace and a screenshot
 
-An Agent fixing it starts from that bundle, not from guessing.
+Bundles and Playwright traces are scanned for secrets, or redacted, before upload, and kept only briefly, because the repo is public (ADR 0024). An Agent fixing it starts from that bundle, not from guessing.
 
 ## 6. Bugs
 
@@ -110,6 +110,6 @@ A bug fix without a reproducing scenario isn't done.
   3. The release is deployed to the Dokploy staging server.
   4. The milestone's **staging smoke scenarios** pass against the deployed staging URL. These are the same scenario format, written in the Spec, and they do what a person would do on staging.
 
-  If any step fails, the release is rolled back on staging, and a bug issue (`ready-for-agent`, with the failure bundle) goes to the front of the queue for the autopilot.
+  If any step fails, the release is rolled back on staging, and a bug issue (`ready-for-agent`, with the failure bundle) goes to the front of the queue for the autopilot. A rollback must leave a version that can start: migrations follow expand/contract, so the older image runs on the newer schema, or the database is restored from the snapshot taken before deploy. If the milestone PR had already merged, the Spec takes the `released-with-fixes` path (`working-on-tickets.md`, milestone lifecycle step 7).
 
 Nothing is "released" until it has worked on a real deployment.

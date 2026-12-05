@@ -4,7 +4,7 @@ Workflow: grill-with-docs → to-spec + to-tickets → implement (`tdd`) → cod
 
 Where things are:
 - **Your work:** `scripts/next-ticket.sh`, then `scripts/claim-ticket.sh <n>`. Finish with `/retro`, then `scripts/close-ticket.sh`.
-- **Domain words:** `GLOSSARY.md`. **Decisions:** `docs/adr/`. Don't reopen them inside a Ticket.
+- **Domain words:** `GLOSSARY.md`. **Decisions:** `docs/adr/`. **Requirements:** `docs/requirements.md`. Don't reopen them inside a Ticket.
 - **Modules and test seams:** `docs/agents/architecture.md`.
 - **Where files go:** `docs/agents/folder-structure.md` (`pnpm layout`, `pnpm new <kind>`).
 - **How "done" is proven, and how to log:** `docs/agents/verification.md`. Never call work done without a green CI run.
@@ -17,7 +17,7 @@ Never edit `CHANGELOG.md` or anything under `reference/`.
 
 ### Issue tracker
 
-GitHub Issues in `anthonykewl20/c-hub`, with one Spec per milestone and Tickets as sub-issues. See `docs/agents/issue-tracker.md`.
+GitHub Issues in `Anito-Systems-Solution/c-hub`, with one Spec per milestone and Tickets as sub-issues. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

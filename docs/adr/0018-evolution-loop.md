@@ -12,10 +12,16 @@ chub keeps improving the product code of every Project, chub's own repo included
 - `wontfix` with a reason suppresses its fingerprint.
 - At most 20 are open at once; a new one must outscore the lowest, which is then closed as `stale`.
 
-Approved evolution milestones ship as minor versions, and `fix:` changes ship as patches. Approved work never jumps ahead of the milestone being built. An LLM only writes up an Opportunity and never decides that one exists.
+Approved evolution milestones ship as minor versions, and `fix:` changes ship as patches (before 1.0, both ship as the next v0.0.x patch release; ADR 0027). Approved work never jumps ahead of the milestone being built. An LLM only writes up an Opportunity and never decides that one exists.
 
 ## Considered Options
 
 - **Opportunities as Tickets or milestones:** rejected, because those mean committed work and would make the plan unreliable.
 - **GitHub Discussions:** rejected. They have no states, assignees or blocking links, and aren't Work Items.
 - **Fully automatic evolution:** rejected. What to build next is a product decision, and that is the person's job.
+
+## Amended 2026-12-05 (#153)
+
+- **CI-rule findings are fixes too, never Opportunities.** A retro, code-review, audit or architecture finding that a machine could check (a new lint rule, layout rule or gate) becomes a `ready-for-agent` Ticket proposing that rule, in the current or next milestone, and the autopilot builds it with no person involved (ADR 0013). This is the ratchet. Opportunities are only for improvements a person should choose. In the product this is a Workspace setting whose default is the auto-Ticket path (M10-11 #147).
+- **chub's own repo** runs this loop on the product only after the dogfood cut-over in M11 "Dogfood and v1". Until then, chub's repo uses its stop-gap workflows (ADR 0019).
+- Every evolution and Opportunity workflow records its model cost against the daily cap and checks the kill switch `CHUB_AUTOPILOT_ENABLED` first (ADR 0013).

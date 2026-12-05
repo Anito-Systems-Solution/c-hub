@@ -1,6 +1,6 @@
-# chub's repo moves to an org, but chub never requires one
+# chub's repo moved to an org, but chub never requires one
 
-chub's own repo moves from the personal account `anthonykewl20` to the GitHub org **Anito-Systems-Solution** (`Anito-Systems-Solution/c-hub`). The transfer is pending. Until it happens, every script, doc and Ticket keeps using `anthonykewl20/c-hub`. The scripts read the repo from the git remote, so after the transfer only the remote, `docs/agents/issue-tracker.md` and any hard-coded references need changing.
+chub's own repo moved from the personal account `anthonykewl20` to the GitHub org **Anito-Systems-Solution** (`Anito-Systems-Solution/c-hub`) on 2026-12-05. The scripts read the repo from the git remote, so only the remote, `docs/agents/issue-tracker.md` and any hard-coded references needed changing. GitHub redirects the old `anthonykewl20/c-hub` URLs, but docs and Tickets use the new name.
 
 Moving chub's repo is about chub's own development. **The product never requires an org.** Personal-account users are first-class:
 - Every feature works on a repo owned by a personal account, with a personal-account GitHub App installation.

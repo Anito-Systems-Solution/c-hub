@@ -6,3 +6,7 @@ Every **Work Item** is a GitHub issue, written in Matt Pocock's Spec and Ticket 
 
 - **Claim by `gh issue edit --add-assignee @me`** (the skills' default). Rejected: two agents of the same person, or two simultaneous claims, both "win".
 - **A tracker inside chub.** Rejected: people already live in GitHub, and Matt's skills are built for it.
+
+## Amended 2026-12-05 (#153)
+
+chub never requires an org (ADR 0023). On a personal-account repo there is no org-level Project board, issue types or org issue fields, so chub uses a user-level Project board where one exists and the label fallbacks (ADR 0014) otherwise. Both owner types are first-class and tested.

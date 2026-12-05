@@ -1,14 +1,15 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues in `anthonykewl20/c-hub`. Use the `gh` CLI for all operations.
+Issues and specs for this repo live as GitHub issues in `Anito-Systems-Solution/c-hub`. Use the `gh` CLI for all operations. The Project Scripts and `gh` take the repo from the git remote, so a clone made under the old `anthonykewl20/c-hub` name needs `git remote set-url origin https://github.com/Anito-Systems-Solution/c-hub.git`.
 
 **chub's own conventions (on top of the generic ones below):**
-- Each milestone is a GitHub Milestone (`M0 Foundations` … `M10 Playbook and Autopilot`) plus one **Spec** issue (label `spec`). Its Tickets are sub-issues (label `ticket`) joined by native blocked-by links.
+- Each milestone is a GitHub Milestone (`M0 Foundations` … `M11 Dogfood and v1`) plus one **Spec** issue (label `spec`). Its Tickets are sub-issues (label `ticket`) joined by native blocked-by links.
 - **Picking, claiming and closing work always go through the Project Scripts** in `docs/agents/working-on-tickets.md`: `next-ticket.sh`, `claim-ticket.sh`, `close-ticket.sh` and `dev-status.sh`. Don't hand-roll those operations with `gh`.
 - When `/to-tickets` publishes, each Ticket gets the Spec's milestone and the labels `ticket` and `ready-for-agent`.
 - Bugs get the label `bug`, and `ready-for-agent` once they have a reproduction.
+- chub's repo is owned by an org, but chub itself never requires one (ADR 0023). These conventions use labels, not org-only issue types or fields, so they work on personal-account repos too.
 
-After M2 ships, this file is replaced by the chub-flavoured tracker doc written by `chub install`.
+This file is replaced by the chub-flavoured tracker doc written by `chub install` at the dogfood cut-over in M11, once the control instance serves chub's repo (ADR 0026).
 
 ## Conventions
 

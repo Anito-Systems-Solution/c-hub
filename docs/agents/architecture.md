@@ -33,12 +33,12 @@ All TypeScript modules are in one pnpm workspace. The Python worker is the only 
 |---|---|---|---|---|
 | `packages/core` | Domain types and the **event protocol** (zod schemas, versioned): Session, Prompt, ToolCall, Change, Work Item, Claim, Secret Reference… | everyone imports it | ai-memory `AgentKind`, `HookEvent::parse` (ported) | M0, M1 |
 | `packages/redact` | Pattern redaction plus masking of exact values chub handed out | used by cli and server | ai-memory `sanitize.rs` patterns and test vectors (ported) | M1, M6 |
-| `packages/cli` → npm `c-hub`, binary `chub` | `install`, `login`, `status`, `hook` (capture entry), spool and upload, local diffs, `claim`, `create`, `run`, `secret`, `sync`, `eval` | server API, the agents' config files | ai-memory hook scripts (copied), capture policy and transcript parsers (ported) | M0–M8 |
-| `apps/server` | HTTP API, event ingest, GitHub App (auth, webhooks, throttled write queue), MCP server, job queue, Vault crypto, access checks | Postgres, GitHub, workers/graph, Actions | ai-memory synth/router ideas (rewritten) | M0–M8 |
+| `packages/cli` → npm `c-hub`, binary `chub` | `install`, `login`, `status`, `hook` (capture entry), spool and upload, local diffs, `claim`, `create`, `run`, `secret`, `sync`, `eval`, and from M9–M10 `signals`, `autopilot`, `audit` | server API, the agents' config files | ai-memory hook scripts (copied), capture policy and transcript parsers (ported) | M0–M10 |
+| `apps/server` | HTTP API, event ingest, GitHub App (auth, webhooks, throttled write queue), MCP server, job queue, Vault crypto, access checks, evolution loop, Playbook | Postgres, GitHub, workers/graph, Actions | ai-memory synth/router ideas (rewritten) | M0–M10 |
 | `packages/analysis` | Routes, HTTP-call↔route matching, screens, Blueprint parts drafting, graph@1 builder, Health checks, likely-unused | consumes graph JSON; used by server jobs | Floorplan `scan.mjs`, `lib/*.mjs`, `health.mjs`, `build.mjs` (copied or ported) | M4 |
 | `packages/graph-query` | Graph queries for `trace`: search, BFS/DFS, paths, cycles, edge explanations | used by server | Graphify `serve.py` query functions (ported to TS on graphology) | M3 |
 | `workers/graph` (Python) | `chub-graph extract <repo> → graph.json` for TS/JS and Python, deterministic | invoked by a server job | Graphify extractors, resolution, ids, build (trimmed to 2 languages) | M3 |
-| `apps/web` | Every human screen, including the Blueprint viewer | server API | Floorplan `viewer.html`, `assets/ui/*`, ELK (copied or edited) | M0–M8 |
+| `apps/web` | Every human screen, including the Blueprint viewer | server API | Floorplan `viewer.html`, `assets/ui/*`, ELK (copied or edited) | M0–M10 |
 | `hooks/` | Per-agent hook shell scripts that call `chub hook` | cli | ai-memory `hooks/<agent>/*` (copied) | M1 |
 
 ## Contracts that tie modules together
@@ -68,10 +68,10 @@ These are the high seams. Tests go at these seams, not inside modules.
 
 ## How work flows while chub is being built
 
-chub doesn't exist yet, so its own repo uses **plain GitHub Issues** with Matt Pocock's GitHub tracker doc. Every rule here comes from the decided workflow:
+No chub server serves chub's own repo yet, so it uses **plain GitHub Issues** with Matt Pocock's GitHub tracker doc and the Project Scripts. Staging never serves it: every release redeploys staging and may roll it back. Every rule here comes from the decided workflow:
 - Each milestone is one **Spec** issue with its **Tickets** as sub-issues, joined by native blocked-by.
 - Each milestone also has a GitHub Milestone, whose progress bar shows done/total.
-- `/implement-spec` builds one milestone on one integration branch, and that branch merges to `main` as one PR. Every Ticket ends with `/retro`, and so does every milestone (`working-on-tickets.md`).
-- PR titles use Conventional Commits, and release-please writes `CHANGELOG.md` and the version. Each milestone ends in a release (`0.1.0`, `0.2.0`, …).
+- `/implement-spec` builds one milestone on one integration branch, and that branch merges to `main` as one PR. M0's attended Tickets are the exception: they merge straight to `main`, so the autopilot's workflows can fire (ADR 0013). Every Ticket ends with `/retro`, and so does every milestone (`working-on-tickets.md`).
+- PR titles use Conventional Commits, and release-please writes `CHANGELOG.md` and the version. Each milestone ends in the next v0.0.x release, starting at v0.0.1; v1.0.0 is cut at the end of M11 (ADR 0027).
 - A Ticket that adds or changes a domain term updates `GLOSSARY.md` in the same change. A Ticket that makes a hard-to-reverse choice adds an ADR.
-- Once M2 ships, chub's own repo switches to the chub-flavoured tracker doc. From then on, chub is used to build chub.
+- In M11 "Dogfood and v1", once the control instance (ADR 0026) serves chub's repo, the repo switches to the chub-flavoured tracker doc and the product Autopilot, and deletes its stop-gaps (ADR 0019). From then on, chub is used to build chub.

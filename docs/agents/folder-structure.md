@@ -13,13 +13,13 @@ This document explains the reasoning. When it and `layout.config.json` disagree,
 ```
 c-hub/
 ├── AGENTS.md · CLAUDE.md          rules for every Agent (CLAUDE.md only imports AGENTS.md)
-├── README.md · GLOSSARY.md · CODING_STANDARDS.md · LIFTED.md · LICENSE
+├── README.md · GLOSSARY.md · CODING_STANDARDS.md · LIFTED.md · LICENSE · NOTICE   (Apache-2.0, ADR 0025)
 ├── CHANGELOG.md                   written by release-please only
 ├── layout.config.json             this gate
 ├── package.json · pnpm-workspace.yaml · tsconfig.base.json · eslint.config.js
 ├── .dependency-cruiser.cjs · knip.json · .jscpd.json · ruff.toml
 ├── .github/workflows/             CI and release workflows only
-├── .agents/skills/                pinned engineering Skills (Matt Pocock pack) for every Agent
+├── .agents/skills/                pinned engineering Skills (Matt Pocock pack) for every Agent; never edited, each with its upstream `LICENSE`
 ├── .claude/skills → .agents/skills   symlink, so Claude Code reads the same single copy
 ├── apps/                          deployable programs
 │   ├── server/                    the chub server (HTTP API, MCP, webhooks, jobs)
@@ -33,12 +33,14 @@ c-hub/
 ├── workers/
 │   └── graph/                     Python graph extraction
 ├── hooks/<agent>/                 per-agent hook scripts (lifted from ai-memory)
-├── tests/acceptance/<milestone>/  acceptance scenarios on the real Docker image (see verification.md)
+├── tests/acceptance/<milestone>/  acceptance scenarios on the real Docker image, `M0` … `M11` (see verification.md)
 ├── tests/fixtures/recorded/       redacted recordings of real GitHub and Agent exchanges
-├── scripts/                       Project Scripts: repo-level dev scripts (e2e, db reset); every one is listed in AGENTS.md
+├── tests/fixtures/{door,spec-review,retro,architecture}/   fixtures for the stop-gap gates and their self-tests
+├── scripts/                       Project Scripts: repo-level dev scripts (e2e, db reset), plus their `*.json` schemas and rule files
 ├── docs/
 │   ├── adr/NNNN-kebab-title.md
 │   ├── research/kebab-title.md
+│   ├── requirements.md            the owner's numbered requirements register
 │   └── agents/                    docs written for Agents (this file, architecture, rules, issue tracker, blueprint.json)
 └── reference/                     upstream clones, gitignored, never edited
 ```
