@@ -62,7 +62,7 @@ function expectSafeJob(file: string, name: string, job: Job): void {
     if (step.uses?.startsWith("actions/upload-artifact@") !== true) return;
     expect(step.with?.["retention-days"], `${file} upload retention`).toBeLessThanOrEqual(7);
     expect(job.steps[index - 1]?.run, `${file}: scan-bundle right before the upload`).toMatch(
-      /^node scripts\/scan-bundle\.mjs "\$RUNNER_TEMP\/[\w-]+"$/,
+      /^node scripts\/scan-bundle\.mjs (--refuse-secrets )?"\$RUNNER_TEMP\/[\w-]+"$/,
     );
   });
 }
