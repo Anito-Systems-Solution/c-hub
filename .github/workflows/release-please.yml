@@ -27,8 +27,27 @@ jobs:
           permission-pull-requests: write
           permission-issues: write
       # v5.0.0 bundles release-please 17.6.0, the version pinned in package.json for the release tests.
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      # release-please bumps workers/graph/pyproject.toml but can't touch uv.lock, so the Release PR would fail every
+      # `uv --locked` check. Relock on the Release PR branch, so it goes green and merge-on-green merges it.
+      - if: steps.release.outputs.pr
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          token: ${{ steps.app-token.outputs.token }}
+      - if: steps.release.outputs.pr
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - if: steps.release.outputs.pr
+        working-directory: workers/graph
+        run: |
+          uv lock
+          git diff --quiet uv.lock && exit 0
+          git config user.name "c-hub-autopilot[bot]"
+          git config user.email "c-hub-autopilot[bot]@users.noreply.github.com"
+          git commit -qm "chore: relock uv.lock for the release" uv.lock
+          git push

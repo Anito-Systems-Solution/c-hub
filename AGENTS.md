@@ -8,7 +8,7 @@ Where things are:
 - **Domain words:** `GLOSSARY.md`. **Decisions:** `docs/adr/`. **Requirements:** `docs/requirements.md`. Don't reopen them inside a Ticket.
 - **Modules and test seams:** `docs/agents/architecture.md`.
 - **Where files go:** `docs/agents/folder-structure.md` (`pnpm layout`, `pnpm new <kind>`).
-- **Project Scripts:** the Ticket scripts above, `scripts/layout.mjs` (`pnpm layout`, `pnpm check:layout`) and `scripts/new.mjs` (`pnpm new <kind>`), which share `scripts/layout-rules.mjs`. Also `scripts/check-pr-title.mjs` (`pnpm check:pr-title "<title>"`), the PR title gate. And `scripts/check-lifted.mjs` (`pnpm check:lifted`), the LIFTED.md and NOTICE gate. And `scripts/check-migrations.mjs` (`pnpm check:migrations --base <ref>`), the migrations expand/contract gate.
+- **Project Scripts:** the Ticket scripts above, `scripts/layout.mjs` (`pnpm layout`, `pnpm check:layout`) and `scripts/new.mjs` (`pnpm new <kind>`), which share `scripts/layout-rules.mjs`. Also `scripts/check-pr-title.mjs` (`pnpm check:pr-title "<title>"`), the PR title gate. And `scripts/check-lifted.mjs` (`pnpm check:lifted`), the LIFTED.md and NOTICE gate. And `scripts/check-migrations.mjs` (`pnpm check:migrations --base <ref>`), the migrations expand/contract gate. And `scripts/merge-on-green.mjs`, which merges every green PR to `main` and hands the rest to a person.
 - **How "done" is proven, and how to log:** `docs/agents/verification.md`. Never call work done without a green CI run.
 - **Coding standards:** `CODING_STANDARDS.md`. The reviewer and CI apply it, and failing checks tell you what you broke.
 - **Lifted code:** in `lifted/` folders, recorded in `LIFTED.md`.

@@ -1,0 +1,71 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+import { parse } from "yaml";
+import { repoRoot } from "./repo-fixture.js";
+
+interface Check {
+  name: string;
+  workflowName: string;
+  status: string;
+  conclusion: string;
+  attempt?: number;
+  startedAt?: string;
+}
+
+const script = join(repoRoot, "scripts/merge-on-green.mjs");
+const run = (args: string[], input?: string) =>
+  execFileSync("node", [script, ...args], { cwd: repoRoot, encoding: "utf8", input });
+
+const pr = { isDraft: false, mergeable: "MERGEABLE", labels: [] as string[] };
+const green = (name: string, workflowName = name): Check => ({
+  name,
+  workflowName,
+  status: "COMPLETED",
+  conclusion: "SUCCESS",
+});
+const failed = (attempt = 1): Check => ({ ...green("lint", "quality"), conclusion: "FAILURE", attempt });
+
+/** The step merge-on-green takes for a PR whose required workflows are quality and test. */
+function step(overrides: { pr?: typeof pr; checks?: Check[]; behindBy?: number } = {}): string {
+  const input = { pr, checks: [green("lint", "quality"), green("test")], workflows: ["quality", "test"], behindBy: 0 };
+  return (JSON.parse(run(["decide"], JSON.stringify({ ...input, ...overrides }))) as { action: string }).action;
+}
+
+describe("merge-on-green: no PR waits silently", () => {
+  test("a green, up-to-date PR merges; a PR behind main or missing a workflow run is updated", () => {
+    expect(step()).toBe("merge");
+    expect(step({ behindBy: 3 })).toBe("update");
+    expect(step({ checks: [green("test")] })).toBe("update");
+  });
+
+  test("running checks wait", () => {
+    const running = { ...green("test"), status: "IN_PROGRESS", conclusion: "" };
+    expect(step({ checks: [running, green("lint", "quality")] })).toBe("wait");
+  });
+
+  test("a first failure is rerun, a second goes to a person, and a green rerun replaces the failure", () => {
+    expect(step({ checks: [failed(), green("test")] })).toBe("rerun");
+    expect(step({ checks: [failed(2), green("test")] })).toBe("escalate");
+    const rerun = { ...green("lint", "quality"), startedAt: "2026-01-01T00:05:00Z" };
+    const first = { ...failed(), startedAt: "2026-01-01T00:00:00Z" };
+    expect(step({ checks: [first, rerun, green("test")] })).toBe("merge");
+  });
+
+  test("conflicts and one-way doors go to a person; drafts are skipped", () => {
+    expect(step({ pr: { ...pr, mergeable: "CONFLICTING" } })).toBe("escalate");
+    expect(step({ pr: { ...pr, labels: ["one-way-door"] } })).toBe("escalate");
+    expect(step({ pr: { ...pr, isDraft: true } })).toBe("skip");
+  });
+
+  test("every PR workflow on main is required, and merge-on-green wakes up after each one", () => {
+    const required = JSON.parse(run(["workflows"])) as string[];
+    expect(required).toEqual(expect.arrayContaining(["acceptance", "pr-title", "quality", "test"]));
+    expect(required).not.toContain("merge-on-green");
+    const self = parse(readFileSync(join(repoRoot, ".github/workflows/merge-on-green.yml"), "utf8")) as {
+      on: { workflow_run: { workflows: string[] } };
+    };
+    expect([...self.on.workflow_run.workflows].sort()).toEqual(required);
+  });
+});
