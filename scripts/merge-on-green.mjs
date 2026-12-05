@@ -26,12 +26,19 @@ const write = (level) => (event, fields) =>
   console.log(JSON.stringify({ time: new Date().toISOString(), level, module: "scripts", event, ...fields }));
 const logger = { info: write("info"), error: write("error") };
 
-/** Names of the workflows that run on pull_request, read from the workflow files on main. */
+/** Whether a workflow checks open PRs: one that only wakes on `pull_request: closed` (the dispatcher) never does. */
+function checksPullRequests(on) {
+  if (!("pull_request" in Object(on))) return false;
+  const types = on.pull_request?.types;
+  return !Array.isArray(types) || types.some((type) => type !== "closed");
+}
+
+/** Names of the workflows that check pull requests, read from the workflow files on main. */
 function prWorkflows(dir, self = "merge-on-green") {
   return readdirSync(dir)
     .filter((file) => /\.ya?ml$/.test(file))
     .map((file) => parse(readFileSync(join(dir, file), "utf8")))
-    .filter((workflow) => workflow?.name !== self && "pull_request" in Object(workflow?.on))
+    .filter((workflow) => workflow?.name !== self && checksPullRequests(workflow?.on))
     .map((workflow) => workflow.name)
     .sort();
 }
