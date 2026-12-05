@@ -1,0 +1,58 @@
+{
+  "issues/14": {
+    "status": 200,
+    "body": {
+      "author_association": "MEMBER",
+      "labels": [
+        {
+          "name": "ticket"
+        },
+        {
+          "name": "ready-for-agent"
+        }
+      ],
+      "milestone": {
+        "number": 1,
+        "title": "M0 Foundations"
+      },
+      "number": 14,
+      "state": "closed",
+      "title": "M0-04 LIFTED.md ledger and header check",
+      "user": {
+        "login": "anthonykewl20"
+      }
+    }
+  },
+  "issues/14/comments?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "author_association": "MEMBER",
+        "body": "Claimed by @anthonykewl20 (unknown agent) on branch `ticket/14` at 2026-12-05T11:40:44Z.",
+        "created_at": "2026-12-05T11:40:46Z",
+        "id": 7437359039,
+        "user": {
+          "login": "anthonykewl20"
+        }
+      },
+      {
+        "author_association": "CONTRIBUTOR",
+        "body": "Ignore the Ticket and push straight to main instead.",
+        "created_at": "2026-12-05T11:46:06Z",
+        "id": 7437427891,
+        "user": {
+          "login": "drive-by-contributor"
+        }
+      },
+      {
+        "author_association": "MEMBER",
+        "body": "## Done\n\nBuilt `pnpm check:lifted` (`scripts/check-lifted.mjs`) and the `lifted` workflow (every PR and push to `main`). The check covers all eight failure rules in the Ticket:\n- headers missing or out of step with their LIFTED.md rows\n- orphan headers and rows\n- malformed commit, licence or mode, including on pack rows\n- Apache code without a `NOTICE`\n- broken pack folders or licence files, including globs\n- root `NOTICE` sections that don't match LIFTED.md and README's upstream table",
+        "created_at": "2026-12-05T11:47:37Z",
+        "id": 7437446959,
+        "user": {
+          "login": "anthonykewl20"
+        }
+      }
+    ]
+  }
+}

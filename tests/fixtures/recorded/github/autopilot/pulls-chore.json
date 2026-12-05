@@ -1,0 +1,19 @@
+{
+  "commits/64830d75d756e9b7ea8bc02c48c5b900d3e79561/pulls": {
+    "status": 200,
+    "body": [
+      {
+        "base": {
+          "ref": "main"
+        },
+        "head": {
+          "ref": "chore/x"
+        },
+        "merge_commit_sha": "64830d75d756e9b7ea8bc02c48c5b900d3e79561",
+        "merged_at": "2026-12-05T13:29:45Z",
+        "number": 207,
+        "state": "closed"
+      }
+    ]
+  }
+}

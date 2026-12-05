@@ -1,0 +1,42 @@
+name: required
+
+# The one status check the rulesets require (scripts/autopilot-protect.sh, ADR 0013). It waits for every other check
+# run on the commit to finish and fails if any failed, so a gate added later is required without editing a ruleset.
+on:
+  pull_request:
+  push:
+    branches: [main, "milestone/**"]
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  all-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Other workflows can register their check runs a little after this one starts, so `success` must hold on two
+      # polls in a row. The job's timeout stops a check that never finishes.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          streak=0
+          while true; do
+            verdict=$(node scripts/autopilot.mjs checks-verdict --sha "$SHA" --self all-checks) || { echo "$verdict"; exit 1; }
+            if [[ "$verdict" == success ]]; then streak=$((streak + 1)); else streak=0; fi
+            if (( streak >= 2 )); then echo "All other checks passed."; exit 0; fi
+            echo "Waiting: $verdict"
+            sleep 30
+          done

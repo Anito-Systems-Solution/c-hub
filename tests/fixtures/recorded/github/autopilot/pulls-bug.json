@@ -1,0 +1,19 @@
+{
+  "commits/d4fa5cb69a22b4c26be0ae0fe2be045c544f040e/pulls": {
+    "status": 200,
+    "body": [
+      {
+        "base": {
+          "ref": "main"
+        },
+        "head": {
+          "ref": "bug/57-claim-button-does-nothing"
+        },
+        "merge_commit_sha": "d4fa5cb69a22b4c26be0ae0fe2be045c544f040e",
+        "merged_at": "2026-12-05T13:33:42Z",
+        "number": 205,
+        "state": "closed"
+      }
+    ]
+  }
+}

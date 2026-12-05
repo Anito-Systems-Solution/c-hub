@@ -1,0 +1,11 @@
+{
+  "actions/variables/CHUB_AUTOPILOT_ENABLED": {
+    "status": 200,
+    "body": {
+      "name": "CHUB_AUTOPILOT_ENABLED",
+      "value": "true",
+      "created_at": "2026-12-05T09:47:02Z",
+      "updated_at": "2026-12-05T09:47:02Z"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "commits/e332dfe58e0a776088ebcc734b2fc2fff34f3872/pulls": {
+    "status": 200,
+    "body": [
+      {
+        "base": {
+          "ref": "main"
+        },
+        "head": {
+          "ref": "ticket/41-record-fixtures-workflow"
+        },
+        "merge_commit_sha": "e332dfe58e0a776088ebcc734b2fc2fff34f3872",
+        "merged_at": "2026-12-05T14:09:39Z",
+        "number": 212,
+        "state": "closed"
+      }
+    ]
+  }
+}
