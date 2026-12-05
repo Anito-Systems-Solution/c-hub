@@ -53,7 +53,9 @@ Re-recording is a script (`scripts/record-fixtures.sh <suite>`). Recordings are 
 
 ## 4. Logging and errors
 
-**Structured logs everywhere.** JSON lines: pino in TypeScript, the standard `logging` module with a JSON formatter in Python. Every line carries:
+This section is for the product modules (`apps/`, `packages/`, `workers/`). Project Scripts in `scripts/` follow their own, lighter rule in `CODING_STANDARDS.md` §3.
+
+**Structured logs in every product module.** JSON lines: pino in TypeScript, the standard `logging` module with a JSON formatter in Python. Every line carries:
 - `time`, `level`, `module`, `feature`, `event` (dotted name such as `claim.granted`)
 - `correlation_id`
 - `workspace_id`, `project_id` and `session_id` when known
