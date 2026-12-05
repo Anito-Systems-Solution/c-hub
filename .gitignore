@@ -1,0 +1,8 @@
+# Upstream clones: re-create with reference/README.md
+reference/*/
+.DS_Store
+node_modules/
+__pycache__/
+.venv/
+target/
+.scratch/

@@ -1,0 +1,492 @@
+<title>Unified System Design</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering design document read by its owner, then their team
+   IDEA an architect's monograph: one exact drawing of the building, then the specification
+   PICTURE the runtime drawing: one Rust daemon, its modules, two worker processes, its stores
+   COLOUR white, black, concrete planes, one safety-yellow mark on the decision
+   TYPE Hanken Grotesk 500 display + Hanken Grotesk text, JetBrains Mono for code
+   LAYOUT laptop: title + verdict across the top, drawing full width beneath; phone: title, verdict, drawing stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5b5b58,#a5a5a0);--con:light-dark(#d8d8d4,#3a3a37);--con2:light-dark(#efefec,#242423);--line:light-dark(#111111,#ececea);--hair:light-dark(#cfcfca,#4a4a46);--yel:#ffe600;--red:light-dark(#b3261e,#ff8a80);--grn:light-dark(#1e6b3a,#7fd69b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:500;font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 18px;max-width:20ch}
+h2{font-weight:600;font-size:clamp(23px,2.4vw,30px);line-height:1.12;letter-spacing:-.015em;margin:0 0 14px;max-width:34ch}
+h3{font-weight:600;font-size:18px;margin:22px 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px}
+code{background:var(--con2);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--con2);padding:14px 16px;border-left:3px solid var(--line);overflow-x:auto;line-height:1.5;margin:10px 0 16px}
+.lede{font-size:19px;line-height:1.5;max-width:66ch}
+.mark{background:var(--yel);color:#111;padding:0 4px}
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:end}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));border-top:2px solid var(--line)}
+.figs div{padding:12px 14px 4px 0;border-bottom:1px solid var(--hair)}
+.figs b{display:block;font-size:clamp(24px,2.6vw,32px);font-weight:500;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.figs span{font-size:13.5px;color:var(--mute)}
+/* drawing */
+.draw{margin-top:30px;border:2px solid var(--line);padding:16px;background:var(--bg)}
+.row{display:grid;gap:10px}
+.r3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.box{border:1px solid var(--line);padding:9px 11px;font-size:14px;line-height:1.35;background:var(--bg)}
+.box b{display:block;font-size:14.5px}
+.box small{display:block;color:var(--mute);font-size:13px}
+.wire{font:13px/1.3 "JetBrains Mono",monospace;color:var(--mute);text-align:center;padding:7px 0}
+.wire::before{content:"↕ "}
+.daemon{border:2px solid var(--line);background:var(--con2);padding:12px}
+.dh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin-bottom:10px;font-size:14px}
+.dh b{font-size:17px}
+.layer{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;margin-top:8px;align-items:stretch}
+.lab{font-size:13px;font-weight:600;padding-top:9px;border-top:2px solid var(--line)}
+.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.new{background:var(--con)}
+.new b::after{content:" · new";font-weight:500;color:var(--mute);font-size:12.5px}
+.precious{outline:3px solid var(--yel);outline-offset:-3px}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:12px;margin-top:0}
+.workers{display:grid;gap:10px;align-content:start}
+.worker{border:1px dashed var(--line);padding:9px 11px;font-size:14px;background:var(--bg)}
+.worker b{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:12px;font-size:13.5px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:12px;border:1px solid var(--line);vertical-align:-1px;margin-right:6px}
+/* tables */
+.scroll{overflow-x:auto;margin:10px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--line);padding:8px 10px 6px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--hair);padding:8px 10px 8px 0;vertical-align:top}
+td:first-child{white-space:nowrap}
+.sev{font-weight:700}
+.sev.b{color:var(--red)}
+.alt{background:var(--con2)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.card{border-top:2px solid var(--line);padding-top:10px}
+.card h3{margin-top:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+ul,ol{padding-left:20px;margin:0 0 12px;max-width:74ch}
+li{margin-bottom:5px}
+/* phases */
+.ph{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1.1fr);gap:16px;border-top:1px solid var(--hair);padding:14px 0}
+.ph .n{font-size:30px;font-weight:500;letter-spacing:-.02em;line-height:1}
+.ph .n small{display:block;font-size:12.5px;color:var(--mute);letter-spacing:0;margin-top:6px}
+.ph h3{margin:0 0 4px}
+.ph .exit{font-size:14.5px;border-left:3px solid var(--line);padding-left:12px}
+.ph .exit b{display:block;font-size:13px}
+.ph.gate{background:linear-gradient(90deg,var(--yel) 0 6px,transparent 6px)}
+.ph.gate .n{padding-left:14px}
+.law{border-top:1px solid var(--hair);padding:10px 0;display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:16px}
+.law b{font-weight:600}
+.ok{color:var(--grn);font-weight:600}
+.bad{color:var(--red);font-weight:600}
+.note{font-size:14px;color:var(--mute)}
+hr{border:0;border-top:2px solid var(--line);margin:0}
+@media(max-width:900px){.top,.two{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:minmax(0,1fr)}.workers{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}}
+@media(max-width:600px){.r3{grid-template-columns:minmax(0,1fr)}.layer{grid-template-columns:minmax(0,1fr);gap:4px}.lab{padding-top:6px}.ph{grid-template-columns:minmax(0,1fr);gap:8px}.law{grid-template-columns:minmax(0,1fr);gap:2px}table{font-size:13px}th,td{padding:6px 6px 6px 0}td:first-child{white-space:normal}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--hair)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--mute);font-weight:600}}
+</style>
+
+<header class="band">
+<div class="wrap">
+<div class="top">
+<div>
+<h1>One product from ai-memory, Graphify and Floorplan</h1>
+<p class="lede"><span class="mark">Build the product on a fork of ai-memory.</span> ai-memory makes up three-quarters of the combined code. It already contains most of the core the old map was planning to build: one process, a store with a single writer, an MCP server, a web UI, auth, hooks for 30+ agents and clients for 11 LLM providers. Graphify and Floorplan run as pinned child processes of that Rust daemon, on a frozen copy of the code, and their results go into one code store.</p>
+</div>
+<div class="figs">
+<div><b>~720k</b><span>lines of Rust · ai-memory</span></div>
+<div><b>~119k</b><span>lines of Python · Graphify</span></div>
+<div><b>~16k</b><span>lines of JS · Floorplan</span></div>
+<div><b>11</b><span>blocking errors in the old map</span></div>
+</div>
+</div>
+
+<div class="draw" role="img" aria-label="Runtime architecture: coding agents, browser and CLI talk to one Rust daemon. Inside it are surfaces, memory modules from ai-memory, new code-intelligence modules, and two stores. Graphify and Floorplan run as worker processes outside it.">
+<div class="row r3">
+<div class="box"><b>Coding agents</b><small>Claude Code, Codex, OpenCode and 30+ more</small></div>
+<div class="box"><b>Browser</b><small>one web app: memory, map, graph</small></div>
+<div class="box"><b>CLI and CI</b><small><code>sys</code> commands, PR checks</small></div>
+</div>
+<div class="row r3">
+<div class="wire">hooks → /hook · MCP → /mcp</div>
+<div class="wire">/web · /api/v1 · SSE</div>
+<div class="wire">HTTP to the daemon</div>
+</div>
+<div class="side">
+<div class="daemon">
+<div class="dh"><b>sysd: one Rust process</b><span>forked from ai-memory 3.7.2 · 127.0.0.1:49374 · one per data dir</span></div>
+<div class="layer"><div class="lab">Surfaces</div><div class="cells">
+<div class="box"><b>MCP server</b><small>27 memory tools + a second tool router for graph, map and trace</small></div>
+<div class="box"><b>Web + /api/v1</b><small>memory views + the Floorplan viewer, its /api/* served by Rust</small></div>
+<div class="box new"><b>LLM gateway</b><small>/llm/v1, OpenAI-compatible, for workers</small></div>
+<div class="box"><b>Auth</b><small>users, API keys, project grants</small></div>
+</div></div>
+<div class="layer"><div class="lab">Memory<br><span class="note">existing crates</span></div><div class="cells">
+<div class="box"><b>hooks</b><small>sessions, observations, handoffs</small></div>
+<div class="box"><b>wiki</b><small>git markdown, the only page write path</small></div>
+<div class="box"><b>consolidate</b><small>LLM rewrite, lint, auto-improve</small></div>
+<div class="box"><b>llm</b><small>11 providers, local embeddings</small></div>
+</div></div>
+<div class="layer"><div class="lab">Code intelligence<br><span class="note">new crates</span></div><div class="cells">
+<div class="box new"><b>repo registry + watcher</b><small>checkouts on disk, freezes each snapshot's tree</small></div>
+<div class="box new"><b>engine-host</b><small>process pool, jobs, timeouts, publishing snapshots</small></div>
+<div class="box new"><b>ingest</b><small>graph.json and scan.json → staging tables</small></div>
+<div class="box new"><b>identity + linker</b><small>file, symbol, route, part, community, session keys</small></div>
+<div class="box new"><b>codegraph</b><small>query, paths, affected, communities</small></div>
+<div class="box new"><b>appmap</b><small>parts, routes, screens, health, LLM job driver</small></div>
+</div></div>
+<div class="layer"><div class="lab">Storage</div><div class="cells">
+<div class="box precious"><b>memory.sqlite + wiki/</b><small>can't be rebuilt · ai-memory's single writer</small></div>
+<div class="box precious new"><b>authored map files</b><small>architecture.json, descriptions, flows, dismissals</small></div>
+<div class="box new"><b>code.sqlite</b><small>derived and disposable · its own writer, migrations and read pool</small></div>
+<div class="box new"><b>engine caches</b><small>Graphify AST and semantic caches, scan.json output</small></div>
+</div></div>
+</div>
+<div class="workers">
+<div class="wire" style="text-align:left">↔ child processes in their own process groups</div>
+<div class="worker"><b>graphify-worker</b><small>Python 3.13 · vendored Graphify @32836e2 · one process per project · JSON lines on fd 3</small></div>
+<div class="worker"><b>floorplan runs</b><small>Node 20 · vendored Floorplan @94f81b4 · a fresh scan.mjs + build.mjs run per snapshot, <code>--json --out</code></small></div>
+<div class="wire" style="text-align:left">↑ read-only input</div>
+<div class="box"><b>Frozen snapshot tree</b><small>one git tree hash, materialized once, read by both engines</small></div>
+</div>
+</div>
+<div class="legend"><span><i></i>exists in ai-memory today</span><span><i style="background:var(--con)"></i>new code you write</span><span><i style="border-style:dashed"></i>vendored upstream code, out of process</span><span><i style="outline:3px solid var(--yel);outline-offset:-3px"></i>can't be rebuilt, so back it up</span></div>
+</div>
+</div>
+</header>
+
+<hr>
+<section class="band"><div class="wrap">
+<h2>The old map gets the components right but the foundation wrong</h2>
+<p>I checked the old <code>architecture-map.html</code> against the source of all three repos at their current commits. It invents a Python core, then rebuilds most of ai-memory inside that core next to the real thing. Its 37 tests only check that the drawing obeys rules the same agents wrote. None of them compare it with the code, which is why everything passed while the problems below went unnoticed.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>#</th><th>The old map says</th><th>What the code shows</th><th>Fix in this design</th></tr></thead>
+<tbody>
+<tr><td data-l="#"><span class="sev b">1</span></td><td data-l="Old map">A Python core owns the store, pipeline and MCP. ai-memory is a small Rust "worklog sidecar".</td><td data-l="Code">ai-memory is ~720k lines across 11 crates: a long-running daemon, SQLite with a single writer, MCP, a web UI, auth, and hooks or plugins for 30+ agents. It is the biggest and most complete part.</td><td data-l="Fix">The core is a fork of ai-memory. The other two become its workers.</td></tr>
+<tr><td data-l="#"><span class="sev b">2</span></td><td data-l="Old map">Writing into ai-memory is an unproven spike, drawn as a red dashed line.</td><td data-l="Code">The write path is proven and tested: <code>memory_write_pages_batch</code>, <code>memory_resolve_write_target</code>, <code>POST /admin/write-page</code>, and an end-to-end HTTP MCP test. Companion tools already use it.</td><td data-l="Fix">No spike needed. In the fork, the linker calls the <code>Wiki</code> API directly, in the same process.</td></tr>
+<tr><td data-l="#"><span class="sev b">3</span></td><td data-l="Old map">Its own store, single writer, MCP facade, viewer, team server and governance boxes.</td><td data-l="Code">ai-memory already has each of these: a writer actor, rmcp with tool profiles, an askama UI plus <code>/api/v1</code> (including a graph endpoint), users and grants, a sanitizer and admission webhooks. Two things it doesn't have: an LLM gateway that other processes can call, and a watcher for code repos (its watcher only watches the wiki).</td><td data-l="Fix">Reuse what exists. New code covers code intelligence, the gateway and the repo watcher.</td></tr>
+<tr><td data-l="#"><span class="sev b">4</span></td><td data-l="Old map">"Store is disposable: rebuild from authored sources and caches."</td><td data-l="Code"><code>reindex</code> rebuilds pages only. Sessions, observations, handoffs, feedback, workstreams and users exist only in the DB.</td><td data-l="Fix">Two databases: <code>memory.sqlite</code> must be backed up; <code>code.sqlite</code> really is disposable.</td></tr>
+<tr><td data-l="#"><span class="sev b">5</span></td><td data-l="Old map">No process or deployment model.</td><td data-l="Code">One daemon on :49374 with <code>.serve.lock</code>, run by LaunchAgent or systemd. Graphify needs Python ≥3.11.5 with 25 native grammar wheels; Floorplan needs Node 18+ and git.</td><td data-l="Fix">The runtime drawing above, plus a packaging phase that ships pinned runtimes.</td></tr>
+<tr><td data-l="#"><span class="sev b">6</span></td><td data-l="Old map">Silent on overlaps.</td><td data-l="Code">There are 3 MCP surfaces, 3 web UIs, 3 hook installers (Graphify writes git hooks, agent hooks and an OpenCode plugin), 3 kinds of "memory" (Graphify <code>memory/</code> and <code>reflect</code>, Floorplan <code>recent-work.json</code>, ai-memory's wiki) and 3 LLM clients.</td><td data-l="Fix">The one-owner table below: each concern has exactly one owner, and the other two copies are switched off.</td></tr>
+<tr><td data-l="#"><span class="sev b">7</span></td><td data-l="Old map">Codegraph produces Leiden communities.</td><td data-l="Code">A default install runs Louvain. Leiden needs the <code>[leiden]</code> extra (graspologic). Stable community IDs also need <code>PYTHONHASHSEED=0</code> and the partition cache.</td><td data-l="Fix">Pin the <code>[leiden]</code> extra, set the seed in the worker, persist the partition cache.</td></tr>
+<tr><td data-l="#"><span class="sev b">8</span></td><td data-l="Old map">Generic "LLM jobs" box.</td><td data-l="Code">Floorplan ships no LLM driver. Its LLM work is five schema-checked jobs in <code>workflow.json</code> (architecture, plain_language, update_architecture, descriptions, recent_work) inside five procedures, and the host agent or your own code has to run the tool loop. Its build also fails without an <code>architecture.json</code>, which normally comes from the LLM.</td><td data-l="Fix">appmap includes a Rust workflow driver that calls ai-memory's llm crate, plus a deterministic first draft of the parts so a map can be built with no LLM.</td></tr>
+<tr><td data-l="#"><span class="sev b">9</span></td><td data-l="Old map">An Identity box with no specification.</td><td data-l="Code">Graphify IDs come from <code>normalize_id</code> on the path stem. Floorplan's <code>r:</code>/<code>s:</code> IDs are positional and unstable, and its route keys are kept exactly as each framework writes them. ai-memory keys projects by marker, then git remote, then folder name, under UUID directories.</td><td data-l="Fix">The identity key table below, with parity fixtures.</td></tr>
+<tr><td data-l="#"><span class="sev b">10</span></td><td data-l="Old map">"Authored files are never overwritten."</td><td data-l="Code">Floorplan's <code>refresh</code> deliberately rewrites <code>descriptions/*.json</code>: it re-keys, prunes and adds <code>review</code> flags.</td><td data-l="Fix">Rule: only the matching reconcile routine may edit an authored file, and it must mark every edit for review.</td></tr>
+<tr><td data-l="#"><span class="sev b">11</span></td><td data-l="Old map">Analyzers (Semgrep, CodeQL, jscpd, knip) are part of the core.</td><td data-l="Code">None of the three apps has these. Floorplan's Health already checks secrets, CORS, endpoint auth, database rules and unused files.</td><td data-l="Fix">Moved to an optional later phase so they don't block getting one working product.</td></tr>
+</tbody></table></div>
+<p><b>What still holds up from the old map:</b> engines don't talk to each other; human-authored facts outrank derived ones; every fact carries provenance and confidence; ambiguity is returned as alternatives, with a path's confidence equal to its weakest hop (Graphify already does this); one write path per store; and the screen → route → handler → part → community → commit → decision chain as the main test of whether the integration works.</p>
+</div></section>
+
+<hr>
+<section class="band"><div class="wrap">
+<h2>What each codebase actually is</h2>
+<p class="note">From reading the source at ai-memory <code>cceb659</code> (v3.7.2), Graphify <code>32836e2</code> (0.9.126) and Floorplan <code>94f81b4</code> (0.11.0). Each row is checked by <code>design-facts.test.mjs</code>.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>ai-memory</th><th>Graphify</th><th>Floorplan</th></tr></thead>
+<tbody>
+<tr><td data-l="">Language and license</td><td data-l="ai-memory">Rust 2024, MIT</td><td data-l="Graphify">Python ≥3.11.5 &lt;3.15, Apache-2.0 (NOTICE file)</td><td data-l="Floorplan">Node 18+, zero npm deps, MIT (vendors elkjs, which is EPL-2.0)</td></tr>
+<tr><td data-l="">How it runs</td><td data-l="ai-memory">A long-running HTTP daemon, plus a stdio MCP bridge</td><td data-l="Graphify">CLI, optional <code>watch</code>, MCP over stdio or HTTP</td><td data-l="Floorplan">Top-level CLI scripts run by an agent skill (they read argv and exit, so they can't be imported as a library), plus a local viewer server on :4378</td></tr>
+<tr><td data-l="">What it's for</td><td data-l="ai-memory">Agent memory: sessions, pages, handoffs, briefings, search</td><td data-l="Graphify">Code knowledge graph from tree-sitter over ~40 languages, plus docs and media</td><td data-l="Floorplan">Architecture map: parts, routes, requests and their matches, screens, health</td></tr>
+<tr><td data-l="">How it works</td><td data-l="ai-memory">SQLite with FTS5 and brute-force vectors combined (RRF); markdown in git</td><td data-l="Graphify">Tree-sitter ASTs, 36 cross-file resolvers, Louvain or Leiden</td><td data-l="Floorplan">Hand-written regexes per framework, by design approximate</td></tr>
+<tr><td data-l="">Main data it writes</td><td data-l="ai-memory"><code>db/memory.sqlite</code> (118 migrations), <code>wiki/&lt;ws&gt;/&lt;proj&gt;/*.md</code></td><td data-l="Graphify"><code>graphify-out/graph.json</code> (NetworkX node-link, schema 1), AST cache (schema 62)</td><td data-l="Floorplan"><code>floorplan/architecture.json</code> (authored), <code>graph.json</code> (graph@1, undocumented), <code>.cache/scan.json</code></td></tr>
+<tr><td data-l="">Interfaces</td><td data-l="ai-memory">27 MCP tools (an 8-tool core profile), <code>/hook</code>, about 70 <code>/admin</code> routes, <code>/api/v1</code>, about 75 CLI subcommands</td><td data-l="Graphify">13 MCP tools and 6 resources, about 45 CLI commands, a Python library API</td><td data-l="Floorplan"><code>--json</code> results, <code>workflow.json</code>, a viewer <code>/api/*</code> protected by a token, <code>query.mjs</code></td></tr>
+<tr><td data-l="">LLM use</td><td data-l="ai-memory">Generation is optional (11 providers). Local MiniLM embeddings are on by default.</td><td data-l="Graphify">Only for docs, PDFs and images, community labels and dedup. Code extraction uses no LLM.</td><td data-l="Floorplan">Five jobs that write JSON, run by the host agent</td></tr>
+<tr><td data-l="">Tests</td><td data-l="ai-memory">~9,000 Rust tests plus offline evals</td><td data-l="Graphify">9,416 test functions, fixtures in ~70 languages</td><td data-l="Floorplan">486 tests, 19 fixture projects, no golden snapshots</td></tr>
+<tr><td data-l="">Integration risks</td><td data-l="ai-memory">The CLI crate keeps all its setup code private. The router is built inside one 10k-line file and all MCP tools live in one 32k-line file. Only two tool profiles (Full, Core). Observation file paths are off by default.</td><td data-l="Graphify">Edge direction is stored in link order even though the file says <code>directed:false</code>. <code>GRAPHIFY_OUT</code> is fixed when the module is imported. It prints to stdout. It looks for LLM API keys in the environment on its own. It installs its own hooks.</td><td data-l="Floorplan">Route and symbol IDs depend on position. Full rescan on every refresh. Build needs an <code>architecture.json</code>. The Ask bar shells out to <code>claude</code> or <code>codex</code>.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<hr>
+<section class="band"><div class="wrap">
+<h2>Each concern gets exactly one owner</h2>
+<p>This table is what makes it one product rather than three. For each concern, the owner is the only implementation that runs. The copies in the other two codebases are switched off by config or by a small patch in the vendored code.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Concern</th><th>Owner</th><th>Switched off</th></tr></thead>
+<tbody>
+<tr><td data-l="Concern">Process</td><td data-l="Owner"><code>sysd</code> daemon (ai-memory <code>serve</code>)</td><td data-l="Off">Graphify <code>watch</code> and its MCP server, Floorplan <code>serve.mjs</code>/<code>open.mjs</code></td></tr>
+<tr><td data-l="Concern">Agent integration</td><td data-l="Owner">ai-memory hooks and plugins (35 agents)</td><td data-l="Off">Graphify <code>install</code>/<code>hook install</code> and its PreToolUse and OpenCode plugin; Floorplan's CLAUDE.local.md block</td></tr>
+<tr><td data-l="Concern">Change detection</td><td data-l="Owner">A new repo watcher in the daemon (same <code>notify</code> crate as ai-memory's wiki watcher) plus git-commit events</td><td data-l="Off">Graphify git hooks and merge driver, Graphify <code>watch</code></td></tr>
+<tr><td data-l="Concern">MCP</td><td data-l="Owner">ai-memory rmcp server, extended with <code>graph_*</code>, <code>map_*</code> and <code>trace</code> tools, all behind profiles</td><td data-l="Off"><code>graphify-mcp</code>, Floorplan <code>query.mjs</code> (its commands become MCP tools)</td></tr>
+<tr><td data-l="Concern">Web UI</td><td data-l="Owner">ai-memory web crate. The Floorplan viewer is served at <code>/web/map</code>, its <code>/api/*</code> calls reimplemented in Rust.</td><td data-l="Off">Floorplan's Ask bar (reconnected to the daemon's own Ask endpoint), Graphify HTML exporters</td></tr>
+<tr><td data-l="Concern">Notes and decisions</td><td data-l="Owner">ai-memory wiki pages</td><td data-l="Off">Graphify <code>memory/</code>, <code>save-result</code>, <code>reflect</code>; Floorplan <code>recent-work.json</code> moves into session pages</td></tr>
+<tr><td data-l="Concern">LLM calls</td><td data-l="Owner">ai-memory llm crate behind a new <code>/llm/v1</code> gateway</td><td data-l="Off">Graphify backends: workers get an allowlisted environment, a sandboxed <code>HOME</code>, an explicit <code>GRAPHIFY_BACKEND</code>, and <code>OPENAI_BASE_URL</code> pointing at the gateway. Floorplan's agent shell-outs are removed.</td></tr>
+<tr><td data-l="Concern">Project identity</td><td data-l="Owner">ai-memory <code>repository_identity</code> (marker → git remote → folder name)</td><td data-l="Off">Floorplan <code>rootName</code> and Graphify <code>.graphify_root</code>, which become inputs only</td></tr>
+<tr><td data-l="Concern">Code graph and query</td><td data-l="Owner"><code>codegraph</code> crate over <code>code.sqlite</code></td><td data-l="Off">Graphify <code>serve.py</code> query engine (ported); Floorplan <code>graph-query.js</code> (ported)</td></tr>
+<tr><td data-l="Concern">Extraction</td><td data-l="Owner">Graphify extract (Python worker); Floorplan scan (Node worker)</td><td data-l="Off">Nothing. These are the only copies, which is why they stay in their original languages.</td></tr>
+<tr><td data-l="Concern">Secret scrubbing</td><td data-l="Owner">ai-memory sanitizer, applied as data comes in</td><td data-l="Off">Floorplan <code>maskSecrets</code> runs only inside the worker, before text leaves it</td></tr>
+<tr><td data-l="Concern">Install and upgrades</td><td data-l="Owner">ai-memory <code>setup</code>, LaunchAgent and systemd units, extended to install the two runtimes</td><td data-l="Off">Graphify's 20 platform installers, Floorplan plugin manifests</td></tr>
+</tbody></table></div>
+</div></section>
+
+<hr>
+<section class="band"><div class="wrap">
+<h2>Rust is the core; Python and Node stay only where the parsing knowledge lives</h2>
+<div class="cols">
+<div class="card"><h3>Rust: everything that keeps state</h3><p>The daemon, both stores, identity, the linker, graph queries, MCP, web, auth, LLM and the job orchestration. This is the fork of ai-memory plus about six new crates. It's where the product runs.</p></div>
+<div class="card"><h3>Python: Graphify extraction only</h3><p>About 52% of Graphify is language-specific extraction and resolution, tuned issue by issue (the cache schema is at 62 and rising). Rewriting it is the slowest job in the whole project, so the worker calls it as a library and returns raw <code>graph.json</code>. Querying moves to Rust.</p></div>
+<div class="card"><h3>Node: Floorplan's scanner, for now</h3><p>About 7.9k of its 8.9k library lines are framework-specific regexes. Run the scripts unchanged first, the same way Floorplan's own <code>refresh.mjs</code> does: one subprocess per run. Floorplan is small enough to port to Rust later, using its 486 tests as the reference, and then Node can be removed.</p></div>
+</div>
+<div class="two" style="margin-top:12px">
+<div><h3>Why not a Python core, as the old map has it</h3><p>ai-memory would then stay a separate daemon, since its setup code is private to its CLI crate and its own docs say to integrate over HTTP. You'd end up with two cores, two stores and two writers. Forking makes that setup code yours, so there's only one.</p></div>
+<div><h3>Why not rewrite everything in Rust first</h3><p>That means rewriting about 62k lines of Graphify resolver heuristics and 8k of Floorplan regexes before anything works, while upstream keeps fixing those exact edge cases every week. Workers ship one product early, and each port can happen later when parity tests prove it.</p></div>
+</div>
+</div></section>
+
+<hr>
+<section class="band"><div class="wrap">
+<h2>Repository layout</h2>
+<div class="two">
+<pre>sys/                       (fork of ai-memory; upstream names kept)
+  crates/
+    ai-memory-core         unchanged
+    ai-memory-store        unchanged      memory.sqlite
+    ai-memory-wiki         unchanged
+    ai-memory-hooks        unchanged
+    ai-memory-llm          unchanged
+    ai-memory-consolidate  unchanged
+    ai-memory-workstream   unchanged
+    ai-memory-mcp          seam patch: extra tool router + profiles
+    ai-memory-web          unchanged
+    ai-memory-cli          seam patch: mount extension routers + tasks
+    ── new, your names ──
+    sys-ext          the one Extension trait both seams call
+    sys-codestore    code.sqlite: migrations, writer, read pool
+    sys-repos        repo registry, watcher, snapshot trees
+    sys-identity     key normalizers + parity fixtures
+    sys-ingest       graph.json / scan.json → snapshot rows
+    sys-linker       cross-engine joins
+    sys-codegraph    query, path, affected, communities
+    sys-appmap       parts bootstrap, LLM job driver, health
+    sys-enginehost   process pool, protocol, limits
+    sys-gateway      /llm/v1 OpenAI-compatible endpoint
+  workers/
+    graphify-worker/   worker.py + uv.lock (Python 3.13)
+  vendor/
+    graphify/   git subtree @32836e2 + patches/
+    floorplan/  git subtree @94f81b4 + patches/
+  web/map/      Floorplan viewer.html + ui/ (from vendor)
+  tests/
+    facts/      design-facts.test.mjs (upstream pins)
+    contracts/  golden schemas: graph.json, scan.json v1, graph@1
+    parity/     upstream suites run against vendor/
+    golden/     the end-to-end chain fixture
+  docs/adr/</pre>
+<div>
+<h3>Rules for the fork and the vendored code</h3>
+<ul>
+<li><b>Don't rename upstream crates.</b> 467 of ai-memory's 660 Rust files mention <code>ai_memory_</code>, so a rename would make every rebase conflict. It would also break the existing <code>.ai-memory.toml</code> markers and installed hooks. Rebrand only the binary, user-facing text and install paths, at packaging time.</li>
+<li><b>Keep the diff against ai-memory to two seams.</b> In <code>serve.rs</code> (router assembly, ~line 2027), mount the routers and background tasks returned by an <code>Extension</code> trait. In <code>server.rs</code>, combine a second rmcp tool router and make the closed <code>McpToolProfile</code> enum {Full, Core} data-driven. Offer both seams upstream; if they're accepted, the fork's diff shrinks to almost nothing.</li>
+<li><b>Migrations never share numbers.</b> ai-memory adds migrations often (V118 today). Your tables go in <code>code.sqlite</code> with their own migration list, so an upstream V119 can never collide with yours.</li>
+<li><b>Vendored code carries a short, named patch list.</b>
+<ul>
+<li><b>Floorplan:</b> keep raw per-file calls and imports in <code>scan.json</code>. No folder patch is needed, since <code>--out</code> already redirects output.</li>
+<li><b>Graphify:</b> a public incremental entry point around the private <code>watch._rebuild_code_inner</code>; a flag that skips writing GRAPH_REPORT.md and graph.html; a shrink-guard refusal returned as an error rather than printed as a warning. Each patch is pinned by a fact test.</li>
+</ul></li>
+<li><b>Upstream test suites run in CI</b> against <code>vendor/</code> on every bump: Graphify's pytest, Floorplan's <code>node --test</code>, ai-memory's <code>cargo test</code>.</li>
+<li><b>Licenses:</b>
+<ul>
+<li>Keep ai-memory's and Floorplan's MIT notices.</li>
+<li>Graphify is Apache-2.0 with some files under MIT: ship <code>LICENSE</code>, <code>LICENSE-MIT</code> and <code>NOTICE</code>. The NOTICE file names Graphify and must stay.</li>
+<li>Keep elkjs under EPL-2.0.</li>
+<li>Rebrand the product, but keep these attribution files.</li>
+</ul></li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<hr>
+<section class="band"><div class="wrap">
+<h2>Two databases and one set of keys</h2>
+<div class="two">
+<div>
+<h3>code.sqlite (new, derived)</h3>
+<p>Everything in it can be rebuilt from the repos, the authored map files and the engine caches. It has its own writer actor (the same pattern as ai-memory's) and its own read pool. Anything that combines it with memory data is joined in Rust, through ai-memory's <code>ReaderPool</code> API, so project grants still apply. Don't use SQL ATTACH: ai-memory's pool reuses its connections and keeps <code>open_read_only</code> private.</p>
+<ul>
+<li><code>repos</code>: the registry (path on disk, worktrees, which project it belongs to). One Floorplan root can hold several repos, each with its own ai-memory project, so this is a 1-to-N mapping.</li>
+<li><code>snapshots</code>: project, git tree hash (including uncommitted changes), engine versions, status, and one pointer row per project to the snapshot that's live</li>
+<li><code>files</code>, <code>nodes</code>, <code>edges</code>: a confidence label and score on each, <code>also_seen</code> as JSON, edge direction preserved from link order</li>
+<li><code>hyperedges</code>, <code>communities</code> (each with a stable ID across snapshots)</li>
+<li><code>parts</code> (stored as rules: parent, globs, exclude, packages, hosts), <code>part_files</code></li>
+<li><code>routes</code>, <code>http_calls</code>, <code>screens</code>, <code>health_issues</code></li>
+<li><code>xrefs</code>: the linker's output, each with a join method, confidence and alternatives</li>
+</ul>
+<p><b>Rows are never changed after they're written.</b> Every row carries a <code>snapshot_id</code>, and unchanged files reuse rows by content hash. Publishing a snapshot means updating the one pointer row, so a query never sees half a refresh. Old snapshots are deleted in the background.</p>
+<p><b>Both engines read exactly the same files.</b> The watcher freezes the working tree with <code>git write-tree</code> through a temporary index, then materializes that tree once. Graphify and Floorplan both read that copy, so their line numbers agree. Joins by line are allowed only within one tree hash.</p>
+</div>
+<div>
+<h3>Identity keys, used by all three</h3>
+<div class="scroll"><table>
+<thead><tr><th>Thing</th><th>Key</th></tr></thead>
+<tbody>
+<tr><td>Project</td><td>ai-memory identity (marker → git remote → folder name), UUID</td></tr>
+<tr><td>File</td><td>(project, repo, POSIX path relative to the repo). Floorplan's repo-folder prefix and Graphify's scan-root paths both convert to this.</td></tr>
+<tr><td>Symbol</td><td>Graphify <code>normalize_id</code> ID within a snapshot. Across systems, match on (file, line range) first, then on name ignoring case, because Graphify IDs are case-folded and Floorplan handler names are often missing.</td></tr>
+<tr><td>Route</td><td><code>METHOD path</code> as written, plus a normalized form for joining (<code>:id</code>, <code>{id}</code>, <code>&lt;id&gt;</code>, <code>[id]</code> all become <code>*</code>)</td></tr>
+<tr><td>Part</td><td>Floorplan node <code>id</code>, as written in <code>architecture.json</code></td></tr>
+<tr><td>Community</td><td>Remapped onto the previous snapshot's IDs by overlap (Graphify's <code>remap_communities_to_previous</code>)</td></tr>
+<tr><td>Screen</td><td>(file, URL). Never <code>s:path#index</code>, which depends on position.</td></tr>
+<tr><td>Session or page</td><td>ai-memory UUIDs and page paths</td></tr>
+</tbody></table></div>
+</div>
+</div>
+<h3>What the linker joins</h3>
+<pre>screen  (Floorplan screens[], keyed by file)
+  └ calls → route          http_calls: method + normalized path, scored by Floorplan's matcher
+     └ handled by → symbol route.file + line range → Graphify node (name only as a tiebreak)
+        ├ in part        part_files: glob assignment, deepest match wins (optional hop)
+        ├ in community   Graphify community of the symbol; part×community overlap is stored, never merged
+        ├ changed in     commits (git log), plus sessions whose observations touched the file
+        │                (V99 file_path: off upstream; the fork turns it on, behind consent)
+        ├ explained by   session pages and handoffs (files_touched) → decisions written in them;
+        │                wiki source_files (optional, at most 16) count only as weak evidence
+        └ flagged by     health_issues at file:line</pre>
+<p>Every join records how it was made and how confident it is. When a join is ambiguous, the linker stores the alternatives rather than picking one. Observations recorded before file paths were turned on have no path, and those sessions show as "files unknown" rather than being guessed.</p>
+</div></section>
+
+<hr>
+<section class="band"><div class="wrap">
+<h2>How the parts talk to each other</h2>
+<div class="two">
+<div>
+<h3>Worker protocol (Graphify)</h3>
+<p>The engine-host keeps a small pool of Python processes, at most one per project. They're reused, but the least recently used one is stopped when the pool is full. One process per project is needed because <code>GRAPHIFY_OUT</code> is fixed when the module is imported.</p>
+<ul>
+<li><b>Messages</b> are JSON, one per line, on <b>fd 3</b>. stdout is redirected to stderr, because Graphify's own <code>print()</code> calls and its worker-pool children would corrupt a stdout channel.</li>
+<li><b>Each process gets its own process group</b>, so cancelling a job kills its pool children too.</li>
+<li><b>Limits:</b> heartbeats, per-job timeouts, and memory caps (<code>GRAPHIFY_REBUILD_MEMORY_LIMIT_MB</code>, <code>GRAPHIFY_MAX_WORKERS</code>).</li>
+<li><b>Writes:</b> workers write only to the cache directory they're given.</li>
+</ul>
+<pre>→ {"id":7,"method":"extract",
+   "params":{"snapshot":"s_91","root":"/repo",
+             "cache":"…/cache/graphify/p_3",
+             "changed":["src/a.py"]}}
+← {"id":7,"progress":{"done":140,"total":512}}
+← {"id":7,"result":{"artifact":"…/graph.json",
+   "engine":"graphify@0.9.126+s62",
+   "stats":{"nodes":1886,"links":3876}}}
+← {"id":7,"error":{"code":"ambiguous_root", …}}</pre>
+<p>Methods: <code>hello</code> (versions, capabilities), <code>extract</code>, <code>update</code> (incremental, through the patched entry point), <code>cluster</code>, <code>cancel</code>, <code>shutdown</code>. Output is a file path rather than inline data, because a <code>graph.json</code> can be large.</p>
+<p><b>Floorplan needs no protocol.</b> Each snapshot runs <code>node scan.mjs &lt;tree&gt; --out … --json</code>, then <code>build.mjs</code> the same way, with <code>FLOORPLAN_UNATTENDED=1</code>. This is how Floorplan's own <code>refresh.mjs</code> calls them. Both runs have CPU and time limits, because every Floorplan run is a full scan.</p>
+</div>
+<div>
+<h3>Worker rules taken from the code</h3>
+<ul>
+<li><b>graphify-worker:</b>
+<ul>
+<li>imports <code>graphify</code> as a library</li>
+<li>always passes <code>root=</code></li>
+<li>is started with <code>PYTHONHASHSEED=0</code> and <code>GRAPHIFY_OUT</code> already set</li>
+<li>always sets <code>GRAPHIFY_BACKEND</code> explicitly (<code>none</code> for code), runs with a sandboxed <code>HOME</code>, and gets only allowlisted environment variables, so Graphify can't pick up an API key or <code>~/.graphify/providers.json</code> on its own</li>
+<li>uses Python 3.13, so the <code>[leiden]</code> extra installs only graspologic-native, not the whole scientific stack</li>
+<li>keeps the partition cache, so community IDs stay stable</li>
+<li>reads its output with <code>load_node_link_graph</code> semantics: link order is direction, and both <code>links</code> and <code>edges</code> are accepted</li>
+</ul></li>
+<li><b>Floorplan runs:</b>
+<ul>
+<li>the tree is frozen, so <code>scan</code> and <code>build</code> see exactly the bytes Graphify saw</li>
+<li><code>r:</code>/<code>s:</code> IDs are never stored</li>
+<li>if there's no <code>architecture.json</code> yet, appmap writes a first draft first, with no LLM: one part per top-level source folder, refined by Graphify communities. It's marked <code>provenance: proposed</code>.</li>
+</ul></li>
+<li><b>LLM jobs:</b>
+<ul>
+<li>appmap runs Floorplan's five <code>workflow.json</code> jobs itself, following its procedures: read-only tools (<code>read_file</code>, <code>list_files</code>, <code>grep</code>), <code>submit</code>, schema checks, 2 retries, and the <code>onlyChange</code> limits</li>
+<li>Graphify's docs and media pass goes through <code>/llm/v1</code></li>
+<li>every call goes through the sanitizer and the consent settings, and is recorded in the audit log</li>
+</ul></li>
+</ul>
+</div>
+</div>
+<h3>Three flows to test against</h3>
+<ol>
+<li><b>Code changes.</b>
+<ol>
+<li>The watcher waits a few seconds after the last change, then freezes the tree.</li>
+<li>Graphify updates incrementally, using its per-file cache plus the files that import the changed ones. That gives a quick snapshot holding only Graphify's results; its map hops are marked stale.</li>
+<li>On a commit, or when idle, the same frozen tree also gets a Floorplan scan and build, which gives a complete snapshot.</li>
+<li>Ingest, then identity, then the linker.</li>
+<li>The pointer row is updated.</li>
+<li>Server-sent events refresh the map in the browser.</li>
+</ol></li>
+<li><b>An agent session.</b>
+<ol>
+<li>Hooks record observations with file paths. That setting is off upstream and on in the fork.</li>
+<li>When the session ends, the session page and the handoff are written.</li>
+<li>The linker adds the parts and communities that were touched. The next SessionStart briefing then says <em>which parts of the system</em> the last agent changed, not only which files.</li>
+</ol></li>
+<li><b>A question.</b> An agent calls <code>trace("POST /orders")</code> over MCP. It gets back one response with the full chain (screen, route, handler, part, community, commits, decisions, issues), confidence for each hop, and the alternatives where a hop was ambiguous.</li>
+</ol>
+</div></section>
+
+<hr>
+<section class="band"><div class="wrap">
+<h2>Build order, from skeleton to finished product</h2>
+<p>Each phase finishes with a test that runs in CI. A phase is done when its test passes, not when it looks done. The yellow-marked phases are gates: if one fails, the design changes before more is built on top of it.</p>
+<div id="phases"></div>
+</div></section>
+
+<hr>
+<section class="band"><div class="wrap">
+<h2>Laws, checked against the code</h2>
+<div id="laws"></div>
+</div></section>
+
+<hr>
+<section class="band alt"><div class="wrap">
+<h2>Risks, and the decisions that are yours</h2>
+<div class="two">
+<div>
+<h3>Risks</h3>
+<ul>
+<li><b>Keeping up with three fast-moving upstreams.</b> On Dec 3 Graphify published a release bundling 20 community PRs, and ai-memory released 3.7.2 on Dec 4. Budget a regular rebase day. Keeping the fork's diff to two seams is what keeps that day short. The fact tests and parity suites tell you what broke.</li>
+<li><b>Few links from memory to code at first.</b> Observations recorded before file paths were turned on have no path, and page <code>source_files</code> is optional. Expect the session → part links to fill in over the first weeks of use.</li>
+<li><b>Floorplan rescans everything on each refresh.</b> On large monorepos that's slow, so run it on commit or idle, never on every save.</li>
+<li><b>Size of the install.</b> Python plus 25 grammar wheels, Node, and candle embeddings. Leave out Graphify's video and Postgres extras, and use Python 3.13 so Leiden comes from graspologic-native only.</li>
+<li><b>Two kinds of graph that don't match.</b> Graphify's communities and Floorplan's parts disagree by design. Keep both, and show where they overlap. Don't force them into one.</li>
+</ul>
+</div>
+<div>
+<h3>Your decisions (my recommendation first)</h3>
+<ol>
+<li><b>Fork ai-memory as the base</b> (keeping its crate names and adding two seams), or depend on its crates from a new core. The fork wins, because its setup code is private to its CLI crate.</li>
+<li><b>End state for languages.</b> Rust plus a permanent Python worker (recommended), or commit to porting Graphify extraction one language at a time.</li>
+<li><b>Where authored map files live:</b> in the data dir (default, nothing written into user repos), or in the repo under <code>.sys/</code> so a team can commit them.</li>
+<li><b>Product name</b> to replace the working name <code>sys</code>.</li>
+</ol>
+</div>
+</div>
+<p class="note" style="margin-top:14px"><b>How this design was checked:</b> three agents read each upstream repo in full, citing files, and I spot-checked the facts the design depends on myself. A fourth reviewer then audited the first draft of this page against the source, with no access to my reasoning. It verified 31 claims, found 14 that were wrong or only partly true, and found 9 design flaws. Every one of those is fixed in this version and listed in its own section below.</p>
+<p class="note">Companion file: <code>design-facts.test.mjs</code> checks the upstream facts this design depends on and passes against the pinned commits. Run it on every upstream bump: <code>node design-facts.test.mjs &lt;dir with the three repos&gt;</code>.</p>
+</div></section>
+
+<script>
+{
+const PH=[
+["P0","Fork and skeleton","S",false,"Fork ai-memory and keep the upstream crate names. Add the two seam patches and an empty sys-ext extension. Vendor Graphify and Floorplan as pinned subtrees. CI runs all three upstream test suites, design-facts.test.mjs and the contract schemas. Write the ADRs for this design.","All ai-memory tests still pass with the seams in place, and a dummy extension tool shows up over MCP. The Graphify and Floorplan suites pass against vendor/. The fact tests pass. A test rebase onto a newer ai-memory commit touches only the two seam files."],
+["P1","Repos, snapshots and workers","M",true,"sys-repos (registry, watcher, frozen trees through a temporary index). sys-enginehost: process groups, fd-3 protocol, LRU pool, limits. graphify-worker and its three patches. Floorplan subprocess runs. Pinned runtimes in development builds.","On Graphify's tests/fixtures and Floorplan's 19 fixture projects, the outputs match upstream run directly, once timestamps, absolute roots and commit fields are normalized. Killing a worker mid-run leaves no orphan processes and the daemon stays up. Two projects run in parallel without mixing their output."],
+["P2","Code store and codegraph","L",false,"code.sqlite: migrations, writer, read pool, rows that are never changed after writing, the pointer flip, background clean-up. Ingest keeps edge direction, also_seen and hyperedges. A Rust port of Graphify's query core: get_node, neighbors, shortest_path with weakest-hop confidence, affected, god_nodes.","On the fixtures, the Rust query results match graphify-mcp's for the same graph, checked with a diff. Rebuilding from the caches and authored files gives an identical code.sqlite. A one-file update writes only that file's rows."],
+["P3","Identity, linker and first parts","L",true,"sys-identity normalizers, with ai-memory's remote_identity_cases.json as one parity fixture. The no-LLM first draft of architecture.json. Joins: route to handler by line range, part and community overlap, session observations to files (file paths on in the fork), handoffs and session pages to decisions.","The golden chain test: a fixture app with a frontend screen calling a FastAPI route, plus a hand-written architecture.json. trace() returns the full chain with confidence on each hop. Ambiguous joins come back as alternatives. With no architecture.json, the part hop is missing but the rest of the chain still returns."],
+["P4","One set of surfaces","M",false,"MCP graph_*, map_* and trace tools in the extension's tool router, with new profiles. The Floorplan viewer at /web/map, its /api/* reimplemented in Rust. A graph view. CLI subcommands. Project grants applied to every code endpoint. Graphify MCP and Floorplan serve switched off.","An agent connected only to sysd can answer each of the questions graphify-mcp and query.mjs answer today. The map loads with no Node server running. A user without a grant on a project can't read its code data."],
+["P5","Live updates","M",false,"Watcher → frozen tree → quick snapshot with Graphify only, then a complete snapshot on commit or idle. Git-commit events. Floorplan refresh reconcile, with review flags. SSE to the UI.","After editing one file, the quick snapshot is live in under N seconds on the reference repo. Moving a described file keeps its description and adds a review flag. Stale map hops are labelled as stale, not hidden."],
+["P6","LLM features","M",false,"The /llm/v1 gateway. The Rust driver for Floorplan's five workflow jobs. Graphify's docs pass through the gateway. Community labels. Optionally, generated wiki summary pages per part, marked generated. The descriptions themselves stay files, because build.mjs reads them from disk.","A first map is built end to end with any configured provider, with no claude or codex CLI installed. Every LLM call appears in the audit log, already sanitized. Workers with no gateway access make no network calls."],
+["P7","Package and ship","M",true,"One installer for macOS, Linux and Windows: the daemon, Python 3.13 with a locked venv, Node, the service units, doctor checks for both engines, and OS sandboxing for the workers (sandbox-exec, bwrap). The backup set is memory.sqlite, the wiki git repo and the authored map files. Update path for the bundled runtimes and grammar wheels.","A clean machine goes from install to first map plus memory in one command. Restoring from a backup brings back memory and maps. Uninstall removes everything. An existing ai-memory install upgrades in place."],
+["P8","Ongoing ports","L",false,"Port Floorplan to Rust one module at a time (generic code first, then each framework), using its 486 tests as the reference. Port Graphify languages only where tree-sitter Rust plus the fixtures prove parity. Add the optional analyzers.","Each port lands only once its upstream tests produce the same outputs. When Floorplan's port reaches parity, Node is removed from the install."]
+];
+document.getElementById("phases").innerHTML=PH.map(([n,t,s,g,d,e])=>`<div class="ph${g?" gate":""}"><div class="n">${n}<small>size ${s}${g?" · gate":""}</small></div><div><h3>${t}</h3><p style="margin:0">${d}</p></div><div class="exit"><b>Exit test</b>${e}</div></div>`).join("");
+const LAWS=[
+["One process owns the state","ai-memory already enforces this with .serve.lock. Workers never open a database.","ok","kept, now real"],
+["One writer per database","memory.sqlite uses ai-memory's writer actor. code.sqlite gets its own writer. Pages are written only through Wiki. Data from the two databases is combined in Rust, never through SQL ATTACH.","ok","corrected: two databases"],
+["Back up what can't be rebuilt","That's memory.sqlite, the wiki git repo and the authored map files. reindex can't rebuild sessions, handoffs, feedback or users. code.sqlite can always be rebuilt.","bad","replaces 'store is disposable'"],
+["One frozen tree per snapshot","Both engines read the same git tree hash. Joins by line are allowed only within one tree.","bad","new"],
+["Authored beats derived","Human facts are never overwritten. Only the matching reconcile routine may edit an authored file, and every edit it makes is marked for review. Machine drafts are marked proposed until a person accepts them.","ok","refined for Floorplan refresh"],
+["Every fact has evidence","Label and score, engine version, snapshot, file:line. Graphify's also_seen is kept.","ok","kept"],
+["Ambiguity is data","Alternatives are returned, never a guess. A path's confidence is its weakest hop. This matches Graphify's exit code 3 and serve.py.","ok","kept, matches the code"],
+["Engines are sandboxed","Workers read only the frozen tree, write only to their own cache dir, and talk only to the engine-host. An allowlisted environment, a sandboxed HOME and OS sandboxing enforce this.","ok","kept, now enforced"],
+["Positional IDs never persist","Floorplan's r:/s: indices are converted to stable keys before they reach storage.","bad","new"],
+["One owner per concern","For each concern, the other two copies are off (see the table).","bad","new"],
+["Every LLM call goes through the gateway","Sanitized, under consent settings, recorded in the audit log. No direct calls from the workers.","bad","new"]
+];
+document.getElementById("laws").innerHTML=LAWS.map(([a,b,c,d])=>`<div class="law"><div><b>${a}</b><br><span class="${c}">${d}</span></div><div>${b}</div></div>`).join("");
+}
+</script>
