@@ -1,0 +1,74 @@
+// The composition root (folder-structure.md): the one place infra adapters are created and handed to features.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { ChubError, createLogger, type Logger } from "@chub/core";
+import { createDatabase, type Database } from "./shared/database.pg.js";
+import { healthzRoute } from "./shared/healthz.route.js";
+import { createHttpServer } from "./shared/http-server.js";
+import { loadServerConfig, type ServerConfig } from "./shared/server-config.js";
+import { migrateToLatest } from "./shared/sql-migrator.pg.js";
+
+const migrationsFolder = fileURLToPath(new URL("../migrations/", import.meta.url));
+const rootManifest = new URL("../../../package.json", import.meta.url);
+
+function releaseVersion(): string {
+  const manifest = JSON.parse(readFileSync(rootManifest, "utf8")) as { version: string };
+  return manifest.version;
+}
+
+function readConfig(logger: Logger): ServerConfig | undefined {
+  try {
+    return loadServerConfig(process.env);
+  } catch (err) {
+    const details = err instanceof ChubError ? err.details : undefined;
+    logger.error("config.invalid", err, { details });
+    return undefined;
+  }
+}
+
+async function serve(config: ServerConfig, db: Database, logger: Logger): Promise<void> {
+  await migrateToLatest(db, migrationsFolder, logger);
+  const version = releaseVersion();
+  const server = createHttpServer({
+    logger,
+    now: () => performance.now(),
+    routes: [healthzRoute({ db, logger, version })],
+  });
+  const shutdown = (): void => {
+    void server
+      .close()
+      .then(() => db.destroy())
+      .then(
+        () => {
+          logger.info("server.stopped");
+        },
+        (err: unknown) => {
+          logger.error("server.stop_failed", err);
+          process.exitCode = 1;
+        },
+      );
+  };
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
+  await server.listen({ host: "0.0.0.0", port: config.port });
+  logger.info("server.started", { port: config.port, version });
+}
+
+async function main(): Promise<void> {
+  const logger = createLogger({ module: "server" });
+  const config = readConfig(logger);
+  if (config === undefined) {
+    process.exitCode = 1;
+    return;
+  }
+  const db = createDatabase(config.databaseUrl, logger);
+  try {
+    await serve(config, db, logger);
+  } catch (err) {
+    logger.error("server.start_failed", err);
+    await db.destroy();
+    process.exitCode = 1;
+  }
+}
+
+await main();

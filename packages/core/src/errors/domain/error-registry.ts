@@ -16,6 +16,21 @@ export const errorRegistry = {
     message: "The request isn't valid.",
     hint: "Fix the request as the message says, then send it again.",
   },
+  CHUB_E_NOT_FOUND: {
+    httpStatus: 404,
+    message: "There's nothing at this address.",
+    hint: "Check the method and path of the request.",
+  },
+  CHUB_E_CONFIG_INVALID: {
+    httpStatus: 500,
+    message: "The server's configuration isn't valid.",
+    hint: "Fix the variables named in details.variables (see README.md §Commands), then start the server again.",
+  },
+  CHUB_E_DB_UNAVAILABLE: {
+    httpStatus: 503,
+    message: "chub can't reach its database.",
+    hint: "Check that Postgres is running and that DATABASE_URL points at it, then try again.",
+  },
 } as const satisfies Record<string, ErrorEntry>;
 
 export type ChubErrorCode = keyof typeof errorRegistry;
