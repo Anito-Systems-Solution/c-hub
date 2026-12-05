@@ -57,20 +57,34 @@ async function fromDeliveryLog(session: ProxySession, options: DeliveryOptions):
   const since = options.since ?? session.startedAt;
   const installationId = options.installationOnly === true ? await installationIdOf(session, jwt) : undefined;
   const summaries = await githubGet<DeliverySummary[]>("/app/hook/deliveries?per_page=100", jwt);
-  const chosen = summaries
+  const candidates = summaries
     .filter((delivery) => new Date(delivery.delivered_at) >= since)
-    .filter((delivery) => options.events?.includes(delivery.event) ?? true)
-    .filter((delivery) => installationId === undefined || delivery.installation_id === installationId)
-    .slice(0, options.limit);
+    .filter((delivery) => options.events?.includes(delivery.event) ?? true);
   const webhooks: RecordedWebhook[] = [];
-  // Oldest first, the order GitHub sent them in.
-  for (const { id } of chosen.reverse()) {
+  const limit = options.limit ?? Infinity;
+  // Newest first, as GitHub lists them; an `installation` delivery may list no installation_id, so match its payload.
+  for (const { id } of candidates) {
+    if (webhooks.length === limit) break;
     const detail = await githubGet<DeliveryDetail>(`/app/hook/deliveries/${String(id)}`, jwt);
-    const payload = JSON.parse(session.placeholders.toPlaceholder(JSON.stringify(detail.request.payload))) as unknown;
-    webhooks.push({ event: detail.event, ...(detail.action ? { action: detail.action } : {}), payload });
+    if (installationId !== undefined && installationOf(detail) !== installationId) continue;
+    webhooks.unshift(recorded(session, detail));
   }
+  if (webhooks.length === 0 && options.events !== undefined) throw noDelivery(options.events, summaries);
   return webhooks;
 }
+
+function noDelivery(events: string[], summaries: DeliverySummary[]): Error {
+  const seen = summaries.map((delivery) => `${delivery.event}@${delivery.delivered_at}`).join(", ");
+  return new Error(`webhook.none: no ${events.join("/")} delivery in the App's log (it has: ${seen || "none"})`);
+}
+
+function recorded(session: ProxySession, detail: DeliveryDetail): RecordedWebhook {
+  const payload = JSON.parse(session.placeholders.toPlaceholder(JSON.stringify(detail.request.payload))) as unknown;
+  return { event: detail.event, ...(detail.action ? { action: detail.action } : {}), payload };
+}
+
+const installationOf = (detail: DeliveryDetail) =>
+  (detail.request.payload as { installation?: { id?: number } } | null)?.installation?.id;
 
 function fromCassette(session: ProxySession, options: DeliveryOptions): RecordedWebhook[] {
   const matching = session.cassette.webhooks.filter((webhook) => options.events?.includes(webhook.event) ?? true);
