@@ -42,7 +42,13 @@ function initGit(dir: string): void {
 /** A temporary git repo with only the layout gate and the given committed files. */
 export function gateOnlyRepo(files: string[]): string {
   const dir = mkdtempSync(join(tmpdir(), "chub-layout-"));
-  for (const path of ["package.json", "layout.config.json", "scripts/layout.mjs", "scripts/layout-rules.mjs"]) {
+  for (const path of [
+    "package.json",
+    "layout.config.json",
+    "scripts/layout.mjs",
+    "scripts/layout-rules.mjs",
+    "scripts/log.mjs",
+  ]) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     cpSync(join(repoRoot, path), join(dir, path));
   }

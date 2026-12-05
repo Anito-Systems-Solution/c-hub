@@ -73,7 +73,7 @@ function notice(upstreams: string[]): string {
 /** A temporary git repo with the gate, the real README (its planned upstreams), and the given files. */
 function liftedRepo(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), "chub-lifted-"));
-  for (const path of ["package.json", "README.md", "scripts/check-lifted.mjs"]) {
+  for (const path of ["package.json", "README.md", "scripts/check-lifted.mjs", "scripts/log.mjs"]) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     cpSync(join(repoRoot, path), join(dir, path));
   }

@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { type CommandResult, jsonLines, repoRoot } from "./repo-fixture.js";
@@ -147,4 +148,40 @@ test("M0-12/AC6 the worker logs the same fields with the inherited correlation i
     error: { code: "CHUB_E_INTERNAL", message: "extract failed", cause: [{ message: "disk gone" }] },
   });
   expect((lines[1]?.error as { cause: unknown[] }).cause).toHaveLength(1);
+});
+
+/** Matches a script building its own JSON log line instead of importing `scripts/log.mjs`. */
+const OWN_LOG_LINE = /time:\s*new Date\(\)\.toISOString\(\)/;
+
+test("M0-12/AC7 Project Scripts write their JSON log lines through one shared helper", () => {
+  const prTitle = spawnSync("node", ["scripts/check-pr-title.mjs", "feat(server): sign in"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  });
+  const autopilot = spawnSync("node", ["scripts/autopilot.mjs", "enabled", "--value", "true"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: { ...process.env, CHUB_CORRELATION_ID: "01JHTESTCORRELATION0000000" },
+  });
+  const [prTitleLine] = jsonLines(prTitle.stdout);
+  const [autopilotLine] = jsonLines(autopilot.stderr);
+
+  expect(prTitle.status, prTitle.stdout + prTitle.stderr).toBe(0);
+  expect(new Date(prTitleLine?.time as string).toISOString()).toBe(prTitleLine?.time);
+  expect(prTitleLine).toMatchObject({ level: "info", module: "scripts", event: "pr_title.checked", valid: true });
+  expect(autopilot.status, autopilot.stderr).toBe(0);
+  expect(autopilot.stdout).toBe("");
+  expect(autopilotLine).toMatchObject({
+    level: "info",
+    module: "scripts",
+    feature: "autopilot",
+    event: "autopilot.enabled",
+    correlation_id: "01JHTESTCORRELATION0000000",
+  });
+
+  const scripts = join(repoRoot, "scripts");
+  const ownLoggers = readdirSync(scripts)
+    .filter((file) => file.endsWith(".mjs") && file !== "log.mjs")
+    .filter((file) => OWN_LOG_LINE.test(readFileSync(join(scripts, file), "utf8")));
+  expect(ownLoggers, 'import { log } from "./log.mjs" instead of building log lines').toEqual([]);
 });

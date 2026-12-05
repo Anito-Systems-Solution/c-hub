@@ -62,6 +62,8 @@ This section is for the product modules (`apps/`, `packages/`, `workers/`). Proj
 - `duration_ms` for finished operations
 - for errors, `error.code`, `error.message`, `error.stack` and the `cause` chain
 
+**Project Scripts** (`scripts/*.mjs`) write their JSON lines through `scripts/log.mjs`. A script that runs once per CI step leaves out `feature` and `duration_ms`: the CI step names the feature and the run times it.
+
 **One correlation id per action, end to end.** The CLI creates it and sends it as a header. The server, jobs, the Python worker and GitHub write-queue entries all log it. Every error a person sees shows it:
 
 ```

@@ -19,6 +19,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { createLog } from "./log.mjs";
 
 const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const GREEN = new Set(["success", "skipped", "neutral"]);
@@ -29,21 +30,7 @@ const PAGE_SIZE = 100;
 const MAX_COMMENT_PAGES = 10;
 
 const correlationId = process.env.CHUB_CORRELATION_ID ?? process.env.GITHUB_RUN_ID ?? randomUUID();
-const write =
-  (level) =>
-  (event, fields = {}) =>
-    console.error(
-      JSON.stringify({
-        time: new Date().toISOString(),
-        level,
-        module: "scripts",
-        feature: "autopilot",
-        event,
-        correlation_id: correlationId,
-        ...fields,
-      }),
-    );
-const log = { info: write("info"), warn: write("warn"), error: write("error") };
+const log = createLog({ write: console.error, feature: "autopilot", correlation_id: correlationId });
 
 /** A reader of `repos/{owner}/{repo}/<path>` returning `{ status, body }`, from a recording or from `gh api`. */
 function githubReader(from) {
@@ -201,7 +188,7 @@ function checks(options, read) {
   const sha = required(options, "sha");
   const path = `commits/${sha}/check-runs?per_page=100`;
   const result = checksVerdict(ok(read(path), path), required(options, "self"));
-  (result.verdict === "failure" ? log.error : log.info)("autopilot.checks.verdict", { sha, ...result });
+  log[result.verdict === "failure" ? "error" : "info"]("autopilot.checks.verdict", { sha, ...result });
   const failed = result.verdict === "failure";
   console.log(failed ? `failure: ${result.failed.map((run) => run.name).join(", ")}` : result.verdict);
   return failed ? 1 : 0;
