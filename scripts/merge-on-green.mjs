@@ -11,6 +11,7 @@
 //   GH_TOKEN   reads, labels, comments and reruns (the workflow's GITHUB_TOKEN)
 //   APP_TOKEN  merges and branch updates, as the autopilot App, so the push to main triggers CI and release-please
 //   OWNER      the login to notify on escalation (repo variable AUTOPILOT_OWNER)
+//   RELEASES_ENABLED  "true" lets it merge Release PRs (repo variable CHUB_RELEASES_ENABLED); otherwise it leaves them
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,6 +19,7 @@ import { pathToFileURL } from "node:url";
 import { parse } from "yaml";
 
 const HUMAN_LABEL = "ready-for-human";
+const RELEASE_LABEL = "autorelease: pending";
 const GREEN = new Set(["SUCCESS", "SKIPPED", "NEUTRAL"]);
 
 const write = (level) => (event, fields) =>
@@ -44,17 +46,28 @@ function latestChecks(checks) {
   return [...byName.values()];
 }
 
-/**
- * Decides the one step for a PR.
- * pr: { isDraft, mergeable, labels: string[] }, checks: latest check runs { name, workflowName, status, conclusion,
- * attempt }, workflows: required workflow names, behindBy: commits on main the branch lacks.
- */
-function decide({ pr, checks, workflows, behindBy }) {
+/** The steps that don't depend on checks: drafts, held Release PRs, one-way doors and conflicts. */
+function hold(pr, releasesEnabled) {
   if (pr.isDraft) return { action: "skip", reason: "draft" };
+  if (pr.labels.includes(RELEASE_LABEL) && !releasesEnabled) {
+    return { action: "skip", reason: "releases are off until the app is built (CHUB_RELEASES_ENABLED)" };
+  }
   if (pr.labels.includes("one-way-door")) {
     return { action: "escalate", reason: "one-way door: needs its automated gates before it merges (ADR 0013)" };
   }
   if (pr.mergeable === "CONFLICTING") return { action: "escalate", reason: "merge conflict with main" };
+  return null;
+}
+
+/**
+ * Decides the one step for a PR.
+ * pr: { isDraft, mergeable, labels: string[] }, checks: latest check runs { name, workflowName, status, conclusion,
+ * attempt }, workflows: required workflow names, behindBy: commits on main the branch lacks,
+ * releasesEnabled: whether Release PRs may merge.
+ */
+function decide({ pr, checks, workflows, behindBy, releasesEnabled = false }) {
+  const held = hold(pr, releasesEnabled);
+  if (held) return held;
   if (behindBy > 0) return { action: "update", reason: `${behindBy} commit(s) behind main` };
   const ran = new Set(checks.map((check) => check.workflowName));
   const missing = workflows.filter((workflow) => !ran.has(workflow));
@@ -102,12 +115,10 @@ function step(pr, workflows) {
     GREEN.has(check.conclusion) || check.status !== "COMPLETED" ? check : { ...check, ...runOf(check) },
   );
   const behindBy = ghJson(["api", `repos/${repo}/compare/main...${pr.headRefOid}`, "--jq", "{b:.behind_by}"]).b;
-  const decision = decide({ pr, checks, workflows, behindBy });
+  const releasesEnabled = process.env.RELEASES_ENABLED === "true";
+  const decision = decide({ pr, checks, workflows, behindBy, releasesEnabled });
   logger.info("merge_on_green.decided", { pr: pr.number, ...decision });
   const number = String(pr.number);
-  if (decision.action !== "escalate" && decision.action !== "skip" && pr.labels.includes(HUMAN_LABEL)) {
-    act(["pr", "edit", number, "--repo", repo, "--remove-label", HUMAN_LABEL]);
-  }
   if (decision.action === "merge") {
     const args = ["pr", "merge", number, "--repo", repo, "--squash", "--match-head-commit", pr.headRefOid];
     act(args, { token: process.env.APP_TOKEN });
@@ -122,7 +133,11 @@ function step(pr, workflows) {
     for (const runId of new Set(checks.filter((check) => check.runId && check.attempt < 2).map((c) => c.runId))) {
       act(["run", "rerun", runId, "--failed", "--repo", repo]);
     }
-  } else if (decision.action === "escalate") escalate(pr, decision.reason);
+  } else if (decision.action === "escalate") return escalate(pr, decision.reason);
+  // Only once the step has worked: if it throws, the label stays and the PR is still with a person.
+  if (decision.action !== "skip" && pr.labels.includes(HUMAN_LABEL)) {
+    act(["pr", "edit", number, "--repo", repo, "--remove-label", HUMAN_LABEL]);
+  }
 }
 
 function main() {
