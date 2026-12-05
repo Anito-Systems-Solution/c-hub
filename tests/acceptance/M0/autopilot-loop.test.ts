@@ -165,7 +165,7 @@ test("M0-15b/AC11 main is merged back into the integration branch", () => {
         type: "sync-pr",
         head: "main",
         base: "milestone/M0-foundations",
-        title: "Sync main into milestone/M0-foundations",
+        title: "chore(sync): main into milestone/M0-foundations",
         ahead_by: 3,
         auto_merge: true,
       },
