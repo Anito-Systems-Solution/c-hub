@@ -275,6 +275,7 @@ for (const x of tests) {
     x.fn();
     pass++;
     console.log(`  PASS  [${x.repo}] ${x.name}`);
+    // eslint-disable-next-line chub/silent-catch -- a failed check is reported as a FAIL line and fails the exit code
   } catch (e) {
     fail++;
     console.log(`  FAIL  [${x.repo}] ${x.name}\n        ${e.message}\n        re-check design ${x.dep}`);

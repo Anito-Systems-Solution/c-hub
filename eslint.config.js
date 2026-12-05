@@ -2,6 +2,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import glossaryWords from "./eslint-rules/glossary-words.js";
+import silentCatch from "./eslint-rules/silent-catch.js";
 import todoIssue from "./eslint-rules/todo-issue.js";
 
 const sizeAndStyle = {
@@ -23,7 +24,17 @@ export default tseslint.config(
   {
     files: ["**/*.ts"],
     extends: [tseslint.configs.strictTypeChecked],
-    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    languageOptions: {
+      parserOptions: {
+        // A module's test/ sits outside its own tsconfig (rootDir is src), so it is checked with the root tsconfig.
+        projectService: {
+          allowDefaultProject: ["{apps,packages}/*/test/*/*.test.ts"],
+          defaultProject: "tsconfig.json",
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 1000,
+        },
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
@@ -34,11 +45,17 @@ export default tseslint.config(
     languageOptions: { globals: { process: "readonly", console: "readonly", URL: "readonly" } },
   },
   {
-    plugins: { chub: { rules: { "glossary-words": glossaryWords, "todo-issue": todoIssue } } },
+    plugins: {
+      chub: { rules: { "glossary-words": glossaryWords, "silent-catch": silentCatch, "todo-issue": todoIssue } },
+    },
     rules: {
       ...sizeAndStyle,
       "chub/todo-issue": "error",
-      "chub/glossary-words": ["error", { exceptions: {} }],
+      "chub/silent-catch": "error",
+      "chub/glossary-words": [
+        "error",
+        { exceptions: { message: "`Error.message` is the JavaScript built-in, not a Prompt" } },
+      ],
     },
   },
   {

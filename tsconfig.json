@@ -5,7 +5,7 @@
     "declaration": false,
     "noEmit": true
   },
-  "include": ["tests/**/*.ts", "vitest.config.ts"],
+  "include": ["tests/**/*.ts", "{apps,packages}/*/test/**/*.ts", "vitest.config.ts"],
   "exclude": ["tests/fixtures/gates/layers", "tests/fixtures/gates/unused"],
   "references": [
     { "path": "packages/core" },

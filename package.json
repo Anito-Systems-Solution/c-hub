@@ -22,6 +22,7 @@
     "deps": "depcruise apps packages scripts tests eslint-rules",
     "py:lint": "uv run --locked --project workers/graph ruff format --check . && uv run --locked --project workers/graph ruff check .",
     "py:type": "uv run --locked --directory workers/graph mypy",
+    "py:test": "uv run --locked --directory workers/graph pytest",
     "check:pr-title": "node scripts/check-pr-title.mjs"
   },
   "devDependencies": {
