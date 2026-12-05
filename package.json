@@ -11,6 +11,7 @@
     "layout": "node scripts/layout.mjs print",
     "check:layout": "node scripts/layout.mjs check",
     "check:lifted": "node scripts/check-lifted.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
     "new": "node scripts/new.mjs",
     "test": "vitest run --project unit --project integration --passWithNoTests",
     "test:acceptance": "vitest run --project acceptance",

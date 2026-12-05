@@ -189,7 +189,18 @@ test("M0-02 CI runs each gate as its own job", () => {
   const workflow = parse(readFileSync(join(repoRoot, ".github/workflows/quality.yml"), "utf8")) as {
     jobs: Record<string, { steps: { run?: string }[] }>;
   };
-  const jobs = ["format", "lint", "typecheck", "duplicates", "unused", "dependencies", "python-lint", "python-types"];
+  // In gateScripts order; `migrations` (M0-05/AC8) comes last and is checked in migrations.test.ts.
+  const jobs = [
+    "format",
+    "lint",
+    "typecheck",
+    "duplicates",
+    "unused",
+    "dependencies",
+    "python-lint",
+    "python-types",
+    "migrations",
+  ];
   const runs = jobs.map((job) => workflow.jobs[job]?.steps.map((step) => step.run ?? "").join("\n") ?? "");
 
   expect(Object.keys(workflow.jobs).sort()).toEqual([...jobs].sort());

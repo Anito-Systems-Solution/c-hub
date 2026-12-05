@@ -33,4 +33,9 @@ The repo also includes engineering Skills by Matt Pocock (MIT), from [mattpocock
 scripts/dev-status.sh                 # milestone progress, work in progress, next Ticket
 scripts/next-ticket.sh                # the next Ticket to work on
 node scripts/verify-upstream-facts.mjs   # checks the upstream facts the design relies on (needs reference/)
+docker compose up -d --wait           # starts the server and Postgres (needs only Docker)
+curl localhost:8080/healthz           # {"status":"ok","version":"…","database":"ok"}, or a coded 503
+pnpm check:migrations --base main     # migrations stay append-only and expand/contract
 ```
+
+The server reads `DATABASE_URL`, `CHUB_PUBLIC_URL`, `CHUB_MASTER_KEY` (32 bytes, base64), and optionally `CHUB_PORT` (default 8080) and `CHUB_LOG_LEVEL` (default `info`). A bad value stops it with `CHUB_E_CONFIG_INVALID` naming the variables. `compose.yaml` sets dev-only values; never reuse its master key. Integration tests (`pnpm test`) need `DATABASE_URL` pointing at a Postgres 16 server with pgvector.
