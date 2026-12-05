@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.2](https://github.com/Anito-Systems-Solution/c-hub/compare/v0.0.1...v0.0.2) (2026-12-05)
+
+
+### Documentation
+
+* check the PR title and wait for PR checks before merging ([#186](https://github.com/Anito-Systems-Solution/c-hub/issues/186)) ([4fb0be5](https://github.com/Anito-Systems-Solution/c-hub/commit/4fb0be53a831a514b8fd425cae9dcb91698b586c))
+
 ## 0.0.1 (2026-12-05)
 
 
