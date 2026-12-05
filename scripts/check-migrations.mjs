@@ -6,6 +6,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
+import { log } from "./log.mjs";
 
 const args = process.argv.slice(2);
 const isJson = args.includes("--format=json");
@@ -31,9 +32,6 @@ const DESTRUCTIVE = [
   ["TRUNCATE", /\bTRUNCATE\b/i],
 ];
 const LEXEMES = /--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|"(?:[^"]|"")*"|\$(\w*)\$[\s\S]*?\$\1\$/g;
-
-const log = (level, event, fields) =>
-  console.log(JSON.stringify({ time: new Date().toISOString(), level, module: "scripts", event, ...fields }));
 
 const git = (gitArgs) => execFileSync("git", gitArgs, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
@@ -107,11 +105,11 @@ function describe(violation) {
 
 function report(violations, files) {
   for (const violation of violations) {
-    if (isJson) log("error", "migrations.violation", violation);
+    if (isJson) log.error("migrations.violation", violation);
     else console.log(describe(violation));
   }
   const summary = { files, violations: violations.length };
-  if (isJson) log(violations.length > 0 ? "error" : "info", "migrations.checked", summary);
+  if (isJson) log[violations.length > 0 ? "error" : "info"]("migrations.checked", summary);
   else console.log(`migrations: ${summary.files} files, ${summary.violations} violations`);
   return violations.length > 0 ? 1 : 0;
 }
@@ -120,7 +118,7 @@ function check() {
   const mergeBase = spawnSync("git", ["merge-base", base ?? "", "HEAD"], { encoding: "utf8" });
   if (mergeBase.status !== 0) {
     const fields = { reason: "unknown-base", base: base ?? null, error: mergeBase.stderr.trim() };
-    if (isJson) log("error", "migrations.failed", fields);
+    if (isJson) log.error("migrations.failed", fields);
     else console.log(`✖ unknown base ${String(base)}: pass --base <ref> (${fields.error})`);
     return 1;
   }

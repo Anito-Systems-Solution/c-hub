@@ -4,22 +4,20 @@
 // Usage: node scripts/check-pr-title.mjs "<title>"   (CI passes the title through an env var, never inline)
 import load from "@commitlint/load";
 import lint from "@commitlint/lint";
+import { log } from "./log.mjs";
 
 const example = "feat(server): sign in with GitHub";
-
-const log = (level, event, fields) =>
-  console.log(JSON.stringify({ time: new Date().toISOString(), level, module: "scripts", event, ...fields }));
 
 async function check(title) {
   const config = await load({}, { cwd: process.cwd() });
   const options = config.parserPreset ? { parserOpts: config.parserPreset.parserOpts } : {};
   const result = await lint(title, config.rules, options);
   if (result.valid) {
-    log("info", "pr_title.checked", { valid: true });
+    log.info("pr_title.checked", { valid: true });
     return 0;
   }
   const rules = result.errors.map((error) => error.name);
-  log("error", "pr_title.rejected", {
+  log.error("pr_title.rejected", {
     valid: false,
     title,
     rules,

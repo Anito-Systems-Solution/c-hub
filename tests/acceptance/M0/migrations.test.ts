@@ -21,7 +21,7 @@ const commit = (cwd: string, message: string) => {
  */
 function migrationsRepo(changes: Record<string, string | null>): string {
   const dir = mkdtempSync(join(tmpdir(), "chub-migrations-"));
-  for (const path of ["package.json", "scripts/check-migrations.mjs"]) {
+  for (const path of ["package.json", "scripts/check-migrations.mjs", "scripts/log.mjs"]) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     cpSync(join(repoRoot, path), join(dir, path));
   }

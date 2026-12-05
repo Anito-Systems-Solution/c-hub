@@ -17,14 +17,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse } from "yaml";
+import { log } from "./log.mjs";
 
 const HUMAN_LABEL = "ready-for-human";
 const RELEASE_LABEL = "autorelease: pending";
 const GREEN = new Set(["SUCCESS", "SKIPPED", "NEUTRAL"]);
-
-const write = (level) => (event, fields) =>
-  console.log(JSON.stringify({ time: new Date().toISOString(), level, module: "scripts", event, ...fields }));
-const logger = { info: write("info"), error: write("error") };
 
 /** Names of the workflows that run on pull_request, read from the workflow files on main. */
 function prWorkflows(dir, self = "merge-on-green") {
@@ -89,7 +86,7 @@ function gh(args, { token = process.env.GH_TOKEN, input } = {}) {
 const ghJson = (args, options) => JSON.parse(gh(args, options));
 
 function act(args, options) {
-  if (dryRun) return logger.info("merge_on_green.dry_run", { args });
+  if (dryRun) return log.info("merge_on_green.dry_run", { args });
   gh(args, options);
 }
 
@@ -117,7 +114,7 @@ function step(pr, workflows) {
   const behindBy = ghJson(["api", `repos/${repo}/compare/main...${pr.headRefOid}`, "--jq", "{b:.behind_by}"]).b;
   const releasesEnabled = process.env.RELEASES_ENABLED === "true";
   const decision = decide({ pr, checks, workflows, behindBy, releasesEnabled });
-  logger.info("merge_on_green.decided", { pr: pr.number, ...decision });
+  log.info("merge_on_green.decided", { pr: pr.number, ...decision });
   const number = String(pr.number);
   if (decision.action === "merge") {
     const args = ["pr", "merge", number, "--repo", repo, "--squash", "--match-head-commit", pr.headRefOid];
@@ -152,14 +149,14 @@ function main() {
     } catch (error) {
       // One PR's error never stops the sweep; it surfaces on the PR so nobody has to read the logs.
       failures += 1;
-      logger.error("merge_on_green.failed", { pr: pr.number, error: String(error.stderr || error.message) });
+      log.error("merge_on_green.failed", { pr: pr.number, error: String(error.stderr || error.message) });
       try {
         const first = String(error.stderr || error.message)
           .trim()
           .split("\n")[0];
         escalate(pr, `merge-on-green hit an error (${first})`);
       } catch (inner) {
-        logger.error("merge_on_green.escalate_failed", { pr: pr.number, error: String(inner.message) });
+        log.error("merge_on_green.escalate_failed", { pr: pr.number, error: String(inner.message) });
       }
     }
   }

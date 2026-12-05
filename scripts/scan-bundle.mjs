@@ -8,6 +8,7 @@ import { Buffer } from "node:buffer";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { unzipSync, zipSync } from "fflate";
+import { log } from "./log.mjs";
 
 const REDACTED = "REDACTED";
 // The job's secret environment. Values shorter than MIN_LENGTH ("true", "1") are too common to redact safely.
@@ -50,9 +51,6 @@ const TOKEN_PATTERNS = [
   /(?<=Cookie:[ \t]*)(?!REDACTED(?:[\s"\\]|$))[^\s"\\][^\r\n"\\]*/gi,
 ];
 const BINARY_EXTENSIONS = /\.(png|jpe?g|gif|webp|webm|mp4|ico|woff2?|ttf|pdf|gz|tgz|wasm)$/i;
-
-const log = (level, event, fields) =>
-  console.log(JSON.stringify({ time: new Date().toISOString(), level, module: "scripts", event, ...fields }));
 
 /** Known values, longest first, each also in its JSON-escaped form (traces store strings as JSON). */
 function knownValues() {
@@ -119,11 +117,11 @@ function listFiles(dir) {
 function main() {
   const dir = process.argv[2];
   if (!dir) {
-    log("error", "bundle.usage", { message: "Usage: node scripts/scan-bundle.mjs <dir>" });
+    log.error("bundle.usage", { message: "Usage: node scripts/scan-bundle.mjs <dir>" });
     return 1;
   }
   if (!existsSync(dir)) {
-    log("info", "bundle.empty", { dir, message: `Nothing to scan: ${dir} does not exist.` });
+    log.info("bundle.empty", { dir, message: `Nothing to scan: ${dir} does not exist.` });
     return 0;
   }
   const values = knownValues();
@@ -134,13 +132,13 @@ function main() {
   });
   const unredactable = scanned.flatMap((file) => file.unredactable);
   if (unredactable.length > 0) {
-    for (const file of unredactable) log("error", "bundle.unredactable", { file });
+    for (const file of unredactable) log.error("bundle.unredactable", { file });
     return 1;
   }
   for (const file of scanned.filter((each) => each.count > 0)) writeFileSync(file.path, file.bytes);
   const counts = Object.fromEntries(scanned.map((file) => [file.name, file.count]));
   const total = scanned.reduce((sum, file) => sum + file.count, 0);
-  log("info", "bundle.redacted", { dir, files: counts, total });
+  log.info("bundle.redacted", { dir, files: counts, total });
   return 0;
 }
 
