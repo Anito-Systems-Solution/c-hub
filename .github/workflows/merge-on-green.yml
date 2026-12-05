@@ -1,0 +1,54 @@
+name: merge-on-green
+
+# No PR to main waits silently (ADR 0013). After every PR check finishes, and every 15 minutes as a safety net, each
+# open PR gets one step: merge when green and up to date, update its branch, rerun a first failure, or hand it to a
+# person with `ready-for-human` and a comment. It runs from main and never checks out PR code.
+on:
+  workflow_run:
+    workflows: [acceptance, layout, lifted, pr-title, quality, test, test-python]
+    types: [completed]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+  checks: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  merge-on-green:
+    if: vars.CHUB_AUTOPILOT_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Merges and branch updates go through the App, so the push triggers CI and release-please (GITHUB_TOKEN
+      # pushes trigger nothing).
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AUTOPILOT_APP_ID }}
+          private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          OWNER: ${{ vars.AUTOPILOT_OWNER }}
+        run: node scripts/merge-on-green.mjs

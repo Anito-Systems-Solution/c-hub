@@ -42,7 +42,7 @@ Run these instead of hand-written `gh` queries, so every Agent reads status the 
    - **a missing term or decision** → GLOSSARY or an ADR, through grill-with-docs. This is the loop back to the start.
 
    Never fold retro changes into the Ticket's own PR.
-8. **Finish:** the definition of done (`CODING_STANDARDS.md` §6) is met. Merge into the integration branch (or `main`, for M0's attended Tickets), then run `scripts/close-ticket.sh`. The completion comment says:
+8. **Finish:** the definition of done (`CODING_STANDARDS.md` §6) is met. Run `pnpm check:pr-title "<title>"` before opening the PR, and wait for every PR check to pass before merging: until M0-15a adds required checks, `main` is unprotected and auto-merge merges at once. Merge into the integration branch (or `main`, for M0's attended Tickets), then run `scripts/close-ticket.sh`. The completion comment says:
    - what was built, in one paragraph
    - the commit SHA on the integration branch (or `main`)
    - the acceptance scenario IDs that now pass, and the link to the green CI run (added by the script)
@@ -92,7 +92,7 @@ The milestones run M0 … M10, then **M11 "Dogfood and v1"**, which starts once 
 Development runs unattended (ADR 0013). The **autopilot** is a set of GitHub Actions workflows that run Claude Code headless (`anthropics/claude-code-action`, pinned version), following exactly the lifecycle above:
 
 1. **Pick and build.** It runs from `main` (see milestone lifecycle step 0), hourly, whenever a Ticket closes or a PR merges, and on demand. Each run takes up to *N* frontier Tickets (default 3) and claims each one as `autopilot`. Each Ticket gets its own job and its own fresh context, which builds it and opens a PR into the integration branch.
-2. **Merge on evidence.** Branch protection requires every CI check, and the PR auto-merges when green. A post-merge job closes the Ticket with `close-ticket.sh` and the CI link.
+2. **Merge on evidence.** `merge-on-green` (`.github/workflows/merge-on-green.yml`, `scripts/merge-on-green.mjs`) runs after every PR check and every 15 minutes. A PR to `main` that is up to date and green on every PR workflow is squash-merged. A PR behind `main` gets its branch updated, a first failure is rerun once, and anything else (a second failure, a conflict, a one-way door) gets `ready-for-human` and a comment to the owner. No PR waits silently. A post-merge job closes the Ticket with `close-ticket.sh` and the CI link.
 3. **Retry, then step aside.** A failed attempt is retried once, starting from the failure bundle. Infrastructure failures (usage limits, 429/529 errors, outages) aren't attempts: the job is retried later. After 2 real failures the Ticket is labelled `ready-for-human`, unassigned, gets a comment saying why, and the owner is notified. The autopilot moves on to other frontier Tickets, so one stuck Ticket never stops the line, and it can be deferred to the next milestone.
 4. **Finish the milestone.** When a Spec's Tickets are all closed, it runs `/code-review`, fixes the findings, opens the milestone PR and runs the automated release gate (`verification.md` §7). If the gate passes, it closes the Spec and starts the next milestone. If it fails after the merge, it takes the released-with-fixes path (lifecycle step 7).
 5. **Bugs first.** Open `bug` issues labelled `ready-for-agent` are picked before Tickets.
