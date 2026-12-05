@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { unzipSync } from "fflate";
 import { beforeAll, expect, inject, test } from "vitest";
+import { inheritedRunVariable } from "../harness/global-setup.js";
 import { TEST_SECRETS } from "../harness/index.js";
 import { jsonLines, repoRoot } from "./repo-fixture.js";
 
@@ -22,7 +23,7 @@ function runFixture(name: FixtureName): Promise<ChildRun> {
   const bundles = join(repoRoot, "test-results", "fixture-runs", randomUUID(), "failure-bundles");
   const env = {
     ...process.env,
-    CHUB_ACCEPTANCE_RUN: JSON.stringify(inject("chubRun")),
+    [inheritedRunVariable]: JSON.stringify(inject("chubRun")),
     CHUB_FAILURE_BUNDLES: bundles,
   };
   const args = ["exec", "vitest", "run", "--config", `${fixtures}/vitest.config.ts`, `${fixtures}/${name}.test.ts`];

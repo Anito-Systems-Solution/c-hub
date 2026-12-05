@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, inject } from "vitest";
 import { linesFor, onFileEnd, onScenarioFailure, recordCorrelationId, repoRoot } from "./failure-bundle.js";
-import { docker, startPostgres, type ChubRun } from "./global-setup.js";
+import { docker, ensureRunStarted, startPostgres, type StartedRun } from "./run.js";
 import { collectLogs, type LogText } from "./secret-leak-check.js";
 import { secretEnvironment } from "./test-secrets.js";
 import { waitFor } from "./wait-for.js";
@@ -116,7 +116,7 @@ class ChubSystem implements Chub {
   private readonly envOverrides: Readonly<Record<string, string>>;
 
   constructor(
-    private readonly run: ChubRun,
+    private readonly run: StartedRun,
     slug: string,
     options: { postgres: PostgresHandle; env: Readonly<Record<string, string>> },
   ) {
@@ -214,7 +214,7 @@ class ChubSystem implements Chub {
 }
 
 async function startChub(options: ChubOptions): Promise<Chub> {
-  const run = inject("chubRun");
+  const run = await ensureRunStarted(inject("chubRun"));
   const slug = slugOfFile();
   const postgres = { container: run.postgres, isOwn: options.ownPostgres === true };
   if (postgres.isOwn) {
