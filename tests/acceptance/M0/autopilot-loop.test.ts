@@ -193,3 +193,12 @@ test("M0-15b/AC11 a merged sync PR isn't reopened while main has nothing new", (
   expect(stdoutOf(merged)).toEqual({ actions: [], paused: false });
   expect(event(merged.logs, "autopilot.sync_opened")).toBeUndefined();
 });
+
+test("M0-15b bugs without a milestone are built on bug/ branches in the current milestone", () => {
+  const result = autopilot(["names", "--issue", "188", "--from", recording("names-bug-no-milestone.json")]);
+  expect(result.status).toBe(0);
+  expect(stdoutOf(result)).toEqual({
+    integration: "milestone/M0-foundations",
+    branch: "bug/188-share-the-json-log-helper-across-project-scripts",
+  });
+});

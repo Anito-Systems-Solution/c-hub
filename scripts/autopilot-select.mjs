@@ -16,7 +16,7 @@ const namesAutopilot = (issue) => AUTOPILOT_FILE.test(whereTheCodeGoes(issue.bod
 const isRedBranchBug = (issue) => isLabelled(issue, "ready-for-agent") && RED_BRANCH.test(issue.title);
 
 /** The earliest open Spec (by milestone) that still has open sub-issues, and those sub-issues. */
-function frontier(read) {
+export function frontier(read) {
   const specs = allPages(read, SPECS)
     .filter((issue) => !issue.pull_request)
     .sort((a, b) => (a.milestone?.number ?? 9999) - (b.milestone?.number ?? 9999));
