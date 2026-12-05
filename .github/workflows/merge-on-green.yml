@@ -51,4 +51,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           APP_TOKEN: ${{ steps.app-token.outputs.token }}
           OWNER: ${{ vars.AUTOPILOT_OWNER }}
+          RELEASES_ENABLED: ${{ vars.CHUB_RELEASES_ENABLED }}
         run: node scripts/merge-on-green.mjs

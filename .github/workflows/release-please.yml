@@ -15,6 +15,9 @@ concurrency:
 
 jobs:
   release-please:
+    # No versions while the app is still being built: the owner turns releases on with the repo variable
+    # CHUB_RELEASES_ENABLED=true once development is finished.
+    if: vars.CHUB_RELEASES_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

@@ -28,7 +28,9 @@ const green = (name: string, workflowName = name): Check => ({
 const failed = (attempt = 1): Check => ({ ...green("lint", "quality"), conclusion: "FAILURE", attempt });
 
 /** The step merge-on-green takes for a PR whose required workflows are quality and test. */
-function step(overrides: { pr?: typeof pr; checks?: Check[]; behindBy?: number } = {}): string {
+function step(
+  overrides: { pr?: typeof pr; checks?: Check[]; behindBy?: number; releasesEnabled?: boolean } = {},
+): string {
   const input = { pr, checks: [green("lint", "quality"), green("test")], workflows: ["quality", "test"], behindBy: 0 };
   return (JSON.parse(run(["decide"], JSON.stringify({ ...input, ...overrides }))) as { action: string }).action;
 }
@@ -53,7 +55,10 @@ describe("merge-on-green: no PR waits silently", () => {
     expect(step({ checks: [first, rerun, green("test")] })).toBe("merge");
   });
 
-  test("conflicts and one-way doors go to a person; drafts are skipped", () => {
+  test("Release PRs are left alone until releases are turned on", () => {
+    const release = { ...pr, labels: ["autorelease: pending"] };
+    expect(step({ pr: release })).toBe("skip");
+    expect(step({ pr: release, releasesEnabled: true })).toBe("merge");
     expect(step({ pr: { ...pr, mergeable: "CONFLICTING" } })).toBe("escalate");
     expect(step({ pr: { ...pr, labels: ["one-way-door"] } })).toBe("escalate");
     expect(step({ pr: { ...pr, isDraft: true } })).toBe("skip");
