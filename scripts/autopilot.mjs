@@ -6,7 +6,8 @@
 //   checks-verdict --sha <sha> --self <name>    stdout `pending` | `success` (exit 0) | `failure: <names>` (exit 1)
 //   pr-for-commit  --sha <sha>                  stdout {"issue":<n>,"pr":<n>} | {"skip":"<reason>"}
 //   cost           --execution-file <file>      stdout the run's total_cost_usd, or 0 when it can't be read (exit 0)
-//   enabled                                     exit 0 only when CHUB_AUTOPILOT_ENABLED is `true`; fails closed
+//   enabled        [--value <v>]                exit 0 only when CHUB_AUTOPILOT_ENABLED is `true`; fails closed.
+//                                               --value: decide on the `vars` value, for a job with no token for it
 //   trusted        --issue <n>                  exit 0 and stdout {"comments":[...],"dropped":<n>} when the author
 //                                               is trusted (ADR 0024); exit 1 when not
 //
@@ -22,6 +23,10 @@ import { parseArgs } from "node:util";
 const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const GREEN = new Set(["success", "skipped", "neutral"]);
 const GITHUB_TIMEOUT_MS = 30_000;
+const GITHUB_ATTEMPTS = 3;
+const GITHUB_BACKOFF_MS = 2000;
+const PAGE_SIZE = 100;
+const MAX_COMMENT_PAGES = 10;
 
 const correlationId = process.env.CHUB_CORRELATION_ID ?? process.env.GITHUB_RUN_ID ?? randomUUID();
 const write =
@@ -55,7 +60,7 @@ function githubReader(from) {
       encoding: "utf8",
       timeout: GITHUB_TIMEOUT_MS,
     }).trim();
-  return (path) => {
+  const once = (path) => {
     // --include keeps the status line, so a 404 can be told apart from a 500 or no answer at all (status 0).
     const result = spawnSync("gh", ["api", "--include", `repos/${repo}/${path}`], {
       encoding: "utf8",
@@ -64,9 +69,21 @@ function githubReader(from) {
     const [head = "", ...rest] = (result.stdout ?? "").split(/\r?\n\r?\n/);
     const status = Number(/^HTTP\/\S+ (\d{3})/.exec(head)?.[1] ?? 0);
     const text = rest.join("\n\n").trim();
-    return { status, body: text ? JSON.parse(text) : null };
+    // A 5xx can carry an HTML page: its body is dropped and the status alone decides.
+    return { status, body: text && status < 500 ? JSON.parse(text) : null };
+  };
+  // Tried up to 3 times on no answer (status 0) or a 5xx; a 4xx is GitHub's final word.
+  return (path) => {
+    for (let attempt = 1; ; attempt += 1) {
+      const response = once(path);
+      if ((response.status !== 0 && response.status < 500) || attempt === GITHUB_ATTEMPTS) return response;
+      log.warn("autopilot.github.retry", { path, status: response.status, attempt });
+      sleep(GITHUB_BACKOFF_MS * attempt);
+    }
   };
 }
+
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 /** The body of a 200 response; anything else is an unexpected error. */
 function ok(response, path) {
@@ -185,12 +202,9 @@ function checks(options, read) {
   const path = `commits/${sha}/check-runs?per_page=100`;
   const result = checksVerdict(ok(read(path), path), required(options, "self"));
   (result.verdict === "failure" ? log.error : log.info)("autopilot.checks.verdict", { sha, ...result });
-  if (result.verdict !== "failure") {
-    console.log(result.verdict);
-    return 0;
-  }
-  console.log(`failure: ${result.failed.map((run) => run.name).join(", ")}`);
-  return 1;
+  const failed = result.verdict === "failure";
+  console.log(failed ? `failure: ${result.failed.map((run) => run.name).join(", ")}` : result.verdict);
+  return failed ? 1 : 0;
 }
 
 function pullRequest(options, read) {
@@ -218,16 +232,15 @@ function cost(options) {
 }
 
 function enabled(options, read) {
-  const response = read("actions/variables/CHUB_AUTOPILOT_ENABLED");
+  const response =
+    options.value === undefined
+      ? read("actions/variables/CHUB_AUTOPILOT_ENABLED")
+      : { status: options.value === "" ? 404 : 200, body: { value: options.value } };
   const result = killSwitch(response);
-  if (result.isEnabled) {
-    log.info("autopilot.enabled");
-    return 0;
-  }
-  if (result.unavailable) {
-    log.error("autopilot.guard_unavailable", { status: result.status });
-  } else log.warn("autopilot.disabled", { reason: result.reason, value: result.value });
-  return 1;
+  if (result.isEnabled) log.info("autopilot.enabled", { source: options.value === undefined ? "api" : "vars" });
+  else if (result.unavailable) log.error("autopilot.guard_unavailable", { status: result.status });
+  else log.warn("autopilot.disabled", { reason: result.reason, value: result.value });
+  return result.isEnabled ? 0 : 1;
 }
 
 function trusted(options, read) {
@@ -235,9 +248,7 @@ function trusted(options, read) {
   const issue = ok(read(`issues/${number}`), `issues/${number}`);
   const fields = { issue: number, author: issue.user.login, association: issue.author_association };
   // Read comments only for a trusted author: an untrusted issue never gets further than this.
-  const comments = TRUSTED.has(issue.author_association)
-    ? ok(read(`issues/${number}/comments?per_page=100`), `issues/${number}/comments`)
-    : [];
+  const comments = TRUSTED.has(issue.author_association) ? allComments(number, read) : [];
   const result = trustedInput(issue, comments);
   if (!result.isTrusted) {
     log.warn("autopilot.untrusted_author", fields);
@@ -249,6 +260,18 @@ function trusted(options, read) {
   return 0;
 }
 
+/** Every comment, page by page: a dropped page would silently drop trusted instructions, so too many fails. */
+function allComments(number, read) {
+  const comments = [];
+  for (let page = 1; page <= MAX_COMMENT_PAGES; page += 1) {
+    const path = `issues/${number}/comments?per_page=${PAGE_SIZE}${page === 1 ? "" : `&page=${page}`}`;
+    const batch = ok(read(path), path);
+    comments.push(...batch);
+    if (batch.length < PAGE_SIZE) return comments;
+  }
+  throw new Error(`#${number} has more than ${MAX_COMMENT_PAGES * PAGE_SIZE} comments, not all read`);
+}
+
 const COMMANDS = { names, "checks-verdict": checks, "pr-for-commit": pullRequest, cost, enabled, trusted };
 
 function main(argv) {
@@ -258,10 +281,11 @@ function main(argv) {
     const { values } = parseArgs({
       args: argv.slice(1),
       options: Object.fromEntries(
-        ["issue", "sha", "self", "from", "execution-file"].map((name) => [name, { type: "string" }]),
+        ["issue", "sha", "self", "from", "execution-file", "value"].map((name) => [name, { type: "string" }]),
       ),
     });
-    return command(values, command === cost ? null : githubReader(values.from));
+    const offline = command === cost || (command === enabled && values.value !== undefined);
+    return command(values, offline ? null : githubReader(values.from));
   } catch (error) {
     // The kill switch fails closed with its own event; everything else is an unexpected error.
     if (command === enabled) {

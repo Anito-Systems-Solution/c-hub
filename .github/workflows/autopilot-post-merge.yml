@@ -2,8 +2,10 @@ name: autopilot-post-merge
 
 # Closes a Ticket on evidence (ADR 0013): when `required` passes on a push to an integration branch, the merged PR's
 # Ticket gets its retro (on the build's session transcript) and is closed by close-ticket.sh with the CI links.
-# A missing transcript or a failed retro is logged and never blocks the close. Kill switch: `autopilot.mjs enabled` is
-# the first command and runs again, with the App token, right before the retro and before the close.
+# A missing transcript or a failed retro is logged and never blocks the close. Kill switch: the job's `if:` checks it,
+# `autopilot.mjs enabled` is the first command and runs again, live, right before the retro and before the close.
+# create-github-app-token can't request the repository-variables permission, so the token the switch reads with
+# (guard-token) carries the installation's own permissions and is only ever handed to the trusted `enabled` command.
 on:
   workflow_run:
     workflows: [required]
@@ -19,30 +21,39 @@ concurrency:
   group: autopilot-post-merge-${{ github.event.workflow_run.head_sha }}
   cancel-in-progress: false
 
+env:
+  CHUB_CORRELATION_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+
 jobs:
   close:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: >-
+      vars.CHUB_AUTOPILOT_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       SHA: ${{ github.event.workflow_run.head_sha }}
-      CORRELATION_ID: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           persist-credentials: false
-      # No permission-* inputs: the kill switch reads a repository variable, which create-github-app-token can't
-      # request by name, so the token carries the App installation's own permissions.
-      - id: app-token
+      - id: guard-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ secrets.AUTOPILOT_APP_ID }}
           private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
       - name: Kill switch
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
         run: node scripts/autopilot.mjs enabled
+      # Only what posting the retro comment needs; the close runs as the machine user.
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AUTOPILOT_APP_ID }}
+          private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
+          permission-issues: write
       # Only merges from ticket/<n>-* and bug/<n>-* branches go further.
       - id: pr
         env:
@@ -60,7 +71,9 @@ jobs:
           cache: pnpm
       - if: steps.pr.outputs.issue != ''
         run: pnpm install --frozen-lockfile
-      # The build run's transcript, uploaded as session-<n> by autopilot-ticket (kept 7 days).
+      # The build run's transcript, uploaded as session-<n> by autopilot-ticket (kept 7 days). Any workflow can upload
+      # an artifact by that name, so only a run of autopilot-ticket.yml (dispatched, or called by a workflow) from
+      # main in this repo counts; a pull_request run or a run from another branch is never trusted.
       - id: find-session
         if: steps.pr.outputs.issue != ''
         continue-on-error: true
@@ -68,8 +81,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ steps.pr.outputs.issue }}
         run: |
-          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=session-$ISSUE" \
-            --jq '[.artifacts[] | select(.expired | not)][0].workflow_run.id // empty')
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=session-$ISSUE&per_page=100" \
+            --jq '.artifacts[] | select(.expired | not) | .workflow_run.id')
+          run_id=""
+          for id in $ids; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" | jq -e --arg repo "$GITHUB_REPOSITORY" \
+              --arg workflow ".github/workflows/autopilot-ticket.yml" '
+                .head_branch == "main" and .head_repository.full_name == $repo
+                and (.event | IN("workflow_dispatch", "schedule", "workflow_run"))
+                and (.path == $workflow
+                  or any(.referenced_workflows[]?; .path | startswith("\($repo)/\($workflow)@")))' >/dev/null; then
+              run_id=$id; break
+            fi
+          done
           echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
       - id: download
         if: steps.find-session.outputs.run-id != ''
@@ -83,7 +107,7 @@ jobs:
       - name: Kill switch
         if: steps.download.outcome == 'success'
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
         run: node scripts/autopilot.mjs enabled
       # The Ticket retro (lifecycle step 7) on the build's own session: read-only tools, findings as structured output.
       - id: retro
@@ -123,6 +147,11 @@ jobs:
       - id: scan-cost
         if: steps.retro.outcome != 'skipped'
         continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BOT_GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          AUTOPILOT_APP_PRIVATE_KEY: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
         run: node scripts/scan-bundle.mjs "$RUNNER_TEMP/autopilot-cost"
       - if: steps.scan-cost.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -143,7 +172,7 @@ jobs:
         run: |
           log() {
             jq -nc --arg level "$1" --arg event "$2" --argjson extra "$3" '{time: (now | todate), level: $level,
-              module: "autopilot", feature: "retro", event: $event, correlation_id: env.CORRELATION_ID} + $extra' >&2
+              module: "autopilot", feature: "retro", event: $event, correlation_id: env.CHUB_CORRELATION_ID} + $extra' >&2
           }
           issue=$(jq -n 'env.ISSUE | tonumber')
           if [[ "$DOWNLOAD" != success ]]; then
@@ -167,7 +196,7 @@ jobs:
       - name: Kill switch
         if: steps.pr.outputs.issue != ''
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
         run: node scripts/autopilot.mjs enabled
       # As the machine user; close-ticket.sh skips this still-running run when it checks CI on the commit.
       - name: Close the Ticket

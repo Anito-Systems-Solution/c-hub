@@ -7,8 +7,14 @@ set -euo pipefail
 
 repo=${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}
 
-log() { printf '{"time":"%s","level":"%s","module":"scripts","feature":"autopilot","event":"%s","ruleset":"%s"}\n' \
-  "$(date -u +%FT%TZ)" "$1" "$2" "$3" >&2; }
+# One correlation id per action: the workflow sets CHUB_CORRELATION_ID; a run by hand gets its own.
+correlation_id=${CHUB_CORRELATION_ID:-local-$(date -u +%Y%m%dT%H%M%SZ)-$$}
+
+log() {
+  jq -nc --arg level "$1" --arg event "$2" --arg ruleset "$3" --arg correlation_id "$correlation_id" \
+    '{time: (now | todate), level: $level, module: "scripts", feature: "autopilot", event: $event,
+      correlation_id: $correlation_id, ruleset: $ruleset}' >&2
+}
 
 # GitHub names a check run after the job, so job `all-checks` in workflow `required` reports the context `all-checks`
 # (the UI shows it as `required / all-checks`). integration_id 15368 is GitHub Actions: only Actions can satisfy it.
