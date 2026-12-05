@@ -1,0 +1,272 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "body_hash": null,
+        "method": "GET",
+        "path": "/repos/sandbox-owner/sandbox-repo/installation",
+        "query": ""
+      },
+      "response": {
+        "body": {
+          "access_tokens_url": "https://api.github.com/app/installations/189323763/access_tokens",
+          "account": {
+            "avatar_url": "https://avatars.githubusercontent.com/u/169960195?v=4",
+            "events_url": "https://api.github.com/users/sandbox-owner/events{/privacy}",
+            "followers_url": "https://api.github.com/users/sandbox-owner/followers",
+            "following_url": "https://api.github.com/users/sandbox-owner/following{/other_user}",
+            "gists_url": "https://api.github.com/users/sandbox-owner/gists{/gist_id}",
+            "gravatar_id": "",
+            "html_url": "https://github.com/sandbox-owner",
+            "id": 169960195,
+            "login": "sandbox-owner",
+            "node_id": "O_kgDOCiFjAw",
+            "organizations_url": "https://api.github.com/users/sandbox-owner/orgs",
+            "received_events_url": "https://api.github.com/users/sandbox-owner/received_events",
+            "repos_url": "https://api.github.com/users/sandbox-owner/repos",
+            "site_admin": false,
+            "starred_url": "https://api.github.com/users/sandbox-owner/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/sandbox-owner/subscriptions",
+            "type": "Organization",
+            "url": "https://api.github.com/users/sandbox-owner",
+            "user_view_type": "public"
+          },
+          "app_id": 6071319,
+          "app_slug": "c-hub-test",
+          "client_id": "Iv23liMLAAp1Khxuxx05",
+          "created_at": "2026-12-05T10:44:46.000Z",
+          "events": [
+            "check_run",
+            "check_suite",
+            "issues",
+            "issue_comment",
+            "issue_dependencies",
+            "label",
+            "member",
+            "organization",
+            "pull_request",
+            "push",
+            "release",
+            "sub_issues"
+          ],
+          "has_multiple_single_files": false,
+          "html_url": "https://github.com/organizations/sandbox-owner/settings/installations/189323763",
+          "id": 189323763,
+          "permissions": {
+            "actions": "write",
+            "actions_variables": "read",
+            "checks": "write",
+            "contents": "write",
+            "issue_fields": "write",
+            "issue_types": "write",
+            "issues": "write",
+            "members": "read",
+            "metadata": "read",
+            "organization_projects": "write",
+            "pull_requests": "write"
+          },
+          "repositories_url": "https://api.github.com/installation/repositories",
+          "repository_selection": "selected",
+          "single_file_name": null,
+          "single_file_paths": [],
+          "suspended_at": null,
+          "suspended_by": null,
+          "target_id": 169960195,
+          "target_type": "Organization",
+          "updated_at": "2026-12-05T16:35:41.000Z"
+        },
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-github-media-type": "github.v3; format=json"
+        },
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body_hash": null,
+        "method": "POST",
+        "path": "/app/installations/189323763/access_tokens",
+        "query": ""
+      },
+      "response": {
+        "body": {
+          "expires_at": "2026-12-05T19:33:06Z",
+          "permissions": {
+            "actions": "write",
+            "actions_variables": "read",
+            "checks": "write",
+            "contents": "write",
+            "issue_fields": "write",
+            "issue_types": "write",
+            "issues": "write",
+            "members": "read",
+            "metadata": "read",
+            "organization_projects": "write",
+            "pull_requests": "write"
+          },
+          "repository_selection": "selected",
+          "token": "REDACTED-8"
+        },
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-github-media-type": "github.v3; format=json"
+        },
+        "status": 201
+      }
+    },
+    {
+      "request": {
+        "body_hash": null,
+        "method": "GET",
+        "path": "/orgs/sandbox-owner",
+        "query": ""
+      },
+      "response": {
+        "body": {
+          "archived_at": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/169960195?v=4",
+          "billing_email": null,
+          "blog": "https://anito.ai",
+          "collaborators": null,
+          "company": null,
+          "created_at": "2024-05-16T01:40:05Z",
+          "default_repository_branch": "main",
+          "default_repository_permission": null,
+          "deploy_keys_enabled_for_repositories": false,
+          "description": "",
+          "disk_usage": null,
+          "display_commenter_full_name_setting_enabled": false,
+          "email": null,
+          "events_url": "https://api.github.com/orgs/sandbox-owner/events",
+          "followers": 2,
+          "following": 0,
+          "has_organization_projects": true,
+          "has_repository_projects": true,
+          "hooks_url": "https://api.github.com/orgs/sandbox-owner/hooks",
+          "html_url": "https://github.com/sandbox-owner",
+          "id": 169960195,
+          "is_verified": false,
+          "issues_url": "https://api.github.com/orgs/sandbox-owner/issues",
+          "location": null,
+          "login": "sandbox-owner",
+          "members_allowed_repository_creation_type": "all",
+          "members_can_change_repo_visibility": true,
+          "members_can_create_internal_repositories": false,
+          "members_can_create_pages": true,
+          "members_can_create_private_pages": true,
+          "members_can_create_private_repositories": true,
+          "members_can_create_public_pages": true,
+          "members_can_create_public_repositories": true,
+          "members_can_create_repositories": true,
+          "members_can_create_teams": true,
+          "members_can_delete_issues": false,
+          "members_can_delete_repositories": true,
+          "members_can_fork_private_repositories": false,
+          "members_can_invite_outside_collaborators": true,
+          "members_can_view_dependency_insights": true,
+          "members_url": "https://api.github.com/orgs/sandbox-owner/members{/member}",
+          "name": "Anito Systems",
+          "node_id": "O_kgDOCiFjAw",
+          "owned_private_repos": 19,
+          "plan": {
+            "filled_seats": 9,
+            "name": "free",
+            "private_repos": 10000,
+            "seats": 7,
+            "space": 976562499
+          },
+          "private_gists": null,
+          "public_gists": 0,
+          "public_members_url": "https://api.github.com/orgs/sandbox-owner/public_members{/member}",
+          "public_repos": 1,
+          "readers_can_create_discussions": true,
+          "repos_url": "https://api.github.com/orgs/sandbox-owner/repos",
+          "total_private_repos": 19,
+          "twitter_username": null,
+          "two_factor_requirement_enabled": null,
+          "type": "Organization",
+          "updated_at": "2025-10-29T18:29:32Z",
+          "url": "https://api.github.com/orgs/sandbox-owner",
+          "web_commit_signoff_required": false
+        },
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-github-media-type": "github.v3; format=json"
+        },
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body_hash": null,
+        "method": "GET",
+        "path": "/orgs/sandbox-owner/issue-types",
+        "query": ""
+      },
+      "response": {
+        "body": [
+          {
+            "color": "yellow",
+            "created_at": "2024-05-16T01:40:09Z",
+            "description": "A specific piece of work",
+            "id": 22307347,
+            "is_enabled": true,
+            "name": "Task",
+            "node_id": "IT_kwDOCiFjA84BVGIT",
+            "updated_at": "2024-07-26T15:53:29Z"
+          },
+          {
+            "color": "red",
+            "created_at": "2024-05-16T01:40:09Z",
+            "description": "An unexpected problem or behavior",
+            "id": 22307348,
+            "is_enabled": true,
+            "name": "Bug",
+            "node_id": "IT_kwDOCiFjA84BVGIU",
+            "updated_at": "2024-07-26T15:53:29Z"
+          },
+          {
+            "color": "blue",
+            "created_at": "2024-05-16T01:40:09Z",
+            "description": "A request, idea, or new functionality",
+            "id": 22307349,
+            "is_enabled": true,
+            "name": "Feature",
+            "node_id": "IT_kwDOCiFjA84BVGIV",
+            "updated_at": "2024-10-08T23:21:52Z"
+          },
+          {
+            "color": "gray",
+            "created_at": "2026-12-05T09:49:44Z",
+            "description": "One per milestone: what the milestone delivers",
+            "id": 960067954,
+            "is_enabled": true,
+            "name": "Spec",
+            "node_id": "IT_kwDOCiFjA845OXly",
+            "updated_at": "2026-12-05T09:49:44Z"
+          },
+          {
+            "color": "gray",
+            "created_at": "2026-12-05T09:49:45Z",
+            "description": "One agent-sized piece of a Spec",
+            "id": 960067967,
+            "is_enabled": true,
+            "name": "Ticket",
+            "node_id": "IT_kwDOCiFjA845OXl_",
+            "updated_at": "2026-12-05T09:49:45Z"
+          }
+        ],
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "x-github-media-type": "github.v3; format=json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "recorded_at": "2026-12-05T18:33:06.241Z",
+  "sandbox_kind": "org",
+  "sandbox_repo": "sandbox-owner/sandbox-repo",
+  "webhooks": []
+}
