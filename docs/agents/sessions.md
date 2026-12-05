@@ -11,6 +11,13 @@ Every Agent session on chub has a hard cap of about **150k tokens** of context (
    - **In flight:** anything half-done, and how to finish or undo it.
    - **Next:** the remaining steps, in order, each small enough for one slice.
    - **Gotchas:** decisions made, surprises, and things not to redo.
+
+   The next session reads the latest one with:
+
+   ```sh
+   gh issue view N --repo Anito-Systems-Solution/c-hub --json comments \
+     --jq '[.comments[] | select(.body | startswith("## Handoff"))] | last | .body'
+   ```
 4. **Launch the next session yourself.** In T3 Code, call `t3_thread_launch` with this project and a short prompt: "Continue issue #N in Anito-Systems-Solution/c-hub. Read AGENTS.md and docs/agents/sessions.md, then the latest `## Handoff` comment on #N. Stay under 150k tokens." Outside T3 Code, tell the owner the exact prompt to paste into a fresh session.
 5. **Stop.** Do no more work in the old session after launching the new one.
 
