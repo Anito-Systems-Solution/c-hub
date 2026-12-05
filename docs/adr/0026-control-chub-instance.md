@@ -7,15 +7,15 @@ So there is a separate **control chub instance**:
 - It has its **own GitHub App**, installed on c-hub. The staging App stays installed only on the sandbox repos.
 - It is upgraded **only after staging passes** the release gate (`verification.md` §7) for that release. It never runs a release that staging hasn't proven.
 - If an upgrade fails its health checks, it is redeployed on the **previous release**, and the autopilot carries on against that release.
-- If the control instance is down, the autopilot falls back to the Project Scripts. GitHub stays the work list (ADR 0003), so no Ticket is lost.
+- If the control instance is down, the autopilot waits for it to come back and posts one `ready-for-human` notice. GitHub stays the work list (ADR 0003), so no Ticket is lost. (Before the M11 cut-over, M11-02c #152, it falls back to the Project Scripts instead; #152 deletes them.)
 
-**Until the control instance exists, chub's repo stays on the Project Scripts** (`scripts/next-ticket.sh`, `claim-ticket.sh`, `close-ticket.sh`). No Ticket may assume that `chub next` or `chub claim` works on c-hub before then.
+**The control instance arrives in M11-01 (#157). Until then, chub's repo stays on the Project Scripts** (`scripts/next-ticket.sh`, `claim-ticket.sh`, `close-ticket.sh`). No Ticket may assume that `chub next` or `chub claim` works on c-hub before then.
 
 ## Considered Options
 
 - **Use staging for chub's own work:** rejected. Staging is redeployed and rolled back by every gate.
 - **Stay on the scripts until v1:** rejected. chub would ship features its own team never used day to day.
-- **Production as the control instance:** rejected for now. There is no production deployment before M11, and the control instance has to exist earlier.
+- **Production as the control instance:** rejected for now. There is no production deployment before M11, and chub's repo needs the control instance from M11-01 (#157), before production is ready.
 
 ## Consequences
 

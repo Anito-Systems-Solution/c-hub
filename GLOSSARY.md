@@ -62,7 +62,7 @@ _Avoid_: history, blame, lineage
 
 **Milestone**:
 One numbered stage of a **Project**'s plan (chub's own run M0 … M11), shown as a GitHub Milestone plus one **Spec**. It's done when its release passes the staging gate.
-_Avoid_: phase, sprint, release
+_Avoid_: phase, sprint
 
 **Integration branch**:
 The branch `milestone/<Mx>-<slug>` that a **Milestone**'s **Tickets** merge into. It merges to `main` as one milestone PR. M0's attended Tickets skip it and merge straight to `main` (ADR 0013).
@@ -136,7 +136,7 @@ _Avoid_: classifier, analyser
 
 **Evidence**:
 One record a **Detector** produced, pointing at the **Sessions**, tool calls, Prompts or **Signals** behind it. Evidence with the same fingerprint is grouped into one **Opportunity**.
-_Avoid_: proof, sample
+_Avoid_: sample
 
 **Proof Gate**:
 The check a **Proposal** must pass to be kept: it beats the **Baseline** on held-out cases by a margin, regresses no case and passes the guard scan. Ties keep the current version (ADR 0007).
@@ -155,7 +155,7 @@ A change to an **Improvement Target** that the learning loop drafted from eviden
 _Avoid_: suggestion, auto-improvement, patch
 
 **Opportunity**:
-A detected weakness or improvement idea, with its evidence and score, waiting for a person to choose it. It comes from the evolution loop (product code) or the learning loop (Skills, Project Scripts). A regression is never an Opportunity: it's a bug. A finding a machine could check (a new CI rule) is never an Opportunity either: it becomes a `ready-for-agent` **Ticket** automatically (ADR 0013, ADR 0018).
+A detected weakness or improvement idea, with its evidence and score. It comes from the evolution loop (product code), where it waits for a person to choose it, or from the learning loop (Skills, Project Scripts). A regression is never an Opportunity: it's a bug. A finding a machine could check (a new CI rule) is never an Opportunity either: it becomes a `ready-for-agent` **Ticket** automatically (ADR 0013, ADR 0018).
 _Avoid_: idea, suggestion, recommendation
 
 **Signal**:

@@ -20,3 +20,9 @@ chub also uses these labels, which aren't triage roles:
 | `ticket` | a Ticket, a sub-issue of a Spec |
 | `in-progress` | claimed and being worked on (set by `claim-ticket.sh`) |
 | `bug` | a defect; picked before Tickets once it's `ready-for-agent` |
+| `released-with-fixes` | a Spec whose milestone PR merged but whose staging gate then failed; it stays open until the fixes reach `main` (ADR 0013). Used by the autopilot's staging gate (M0-16b #31) and milestone status (M0-16a #30) |
+| `two-way-door` | a PR that is easy to undo; no extra gates. Set by the merge-danger classifier (M0-17a #108) |
+| `one-way-door` | a PR that is hard to undo; it needs the gates the classifier lists, such as a security review. Set by the merge-danger classifier (M0-17a #108) |
+| `opportunity` | an Opportunity issue, opened by the evolution loop (M9-10 #123) |
+| `stale` | an Opportunity closed because 20 higher-ranked ones are open; removed if it reopens (M9-10 #123) |
+| `approved` | added by a person with write access to choose an `opportunity` issue; anyone else's is removed (M9-11 #124) |
