@@ -1,6 +1,6 @@
-// `select`: what the dispatcher builds next (ADR 0013, working-on-tickets.md §The autopilot, M0-15b item 2).
-// Ready bugs first (oldest first), then the frontier Tickets of the earliest open Spec that still has open
-// sub-issues, in sub-issue order. Comments (attempt markers) are read only for items that pass every other check.
+// `select`: what the dispatcher builds next (ADR 0013, ADR 0031, working-on-tickets.md §The autopilot).
+// A red integration branch's bug first (it blocks its milestone), then the frontier Tickets of the earliest open Spec
+// that still has open sub-issues, in sub-issue order, then the other ready bugs (oldest first) in the slots left. Comments (attempt markers) are read only for items that pass every other check.
 import { allComments, allPages, log, nowOf, TRUSTED } from "./autopilot-github.mjs";
 import { attemptState } from "./autopilot-attempts.mjs";
 
@@ -28,7 +28,10 @@ export function frontier(read) {
   return { spec: null, tickets: [] };
 }
 
-/** Bugs, then the frontier's Tickets, each with its kind and milestone (a bug without one: the current one). */
+/**
+ * Red-branch bugs, the frontier's Tickets, then the other bugs, each with its kind and milestone (a bug without one:
+ * the current one).
+ */
 function candidatesOf(read) {
   const bugs = allPages(read, BUGS).filter((issue) => !issue.pull_request);
   const { spec, tickets } = frontier(read);
@@ -38,8 +41,9 @@ function candidatesOf(read) {
   return {
     spec,
     candidates: [
-      ...bugs.map(candidate("bug")),
+      ...bugs.filter(isRedBranchBug).map(candidate("bug")),
       ...tickets.filter((issue) => !seen.has(issue.number)).map(candidate("ticket")),
+      ...bugs.filter((issue) => !isRedBranchBug(issue)).map(candidate("bug")),
     ],
   };
 }

@@ -21,16 +21,17 @@ const stdoutOf = (result: { status: number | null; stdout: string }) => {
   expect(result.status).toBe(0);
   return JSON.parse(result.stdout) as unknown;
 };
-const select = (name: string) => autopilot(["select", "--max", "3", "--now", NOW, "--from", recording(name)]);
+const select = (name: string, max = "3") =>
+  autopilot(["select", "--max", max, "--now", NOW, "--from", recording(name)]);
 const caps = (name: string, env: Record<string, string> = {}) =>
   autopilot(["caps", "--now", NOW, "--from", recording(name)], env);
 
-test("M0-15b/AC1 bugs come first, then the frontier in Spec order", () => {
+test("M0-15b/AC1 the frontier comes first in Spec order; bugs fill the slots left (ADR 0031)", () => {
   const result = select("select-frontier.json");
   expect(stdoutOf(result)).toEqual([
-    { issue: 219, kind: "bug", next: "build", pr: null, effort: "medium" },
     { issue: 20, kind: "ticket", next: "build", pr: null, effort: "medium" },
     { issue: 21, kind: "ticket", next: "build", pr: null, effort: "medium" },
+    { issue: 219, kind: "bug", next: "build", pr: null, effort: "medium" },
   ]);
   const selected = event(result.logs, "autopilot.selected");
   expect(selected).toMatchObject({ count: 3 });
@@ -42,6 +43,28 @@ test("M0-15b/AC1 bugs come first, then the frontier in Spec order", () => {
       { issue: 29, reason: "assigned" },
     ]),
   );
+  // With no slot left after the frontier, the bug waits.
+  const full = select("select-frontier.json", "2");
+  expect(stdoutOf(full)).toEqual([expect.objectContaining({ issue: 20 }), expect.objectContaining({ issue: 21 })]);
+  expect(event(full.logs, "autopilot.selected")?.skipped).toContainEqual({ issue: 219, reason: "max-reached" });
+});
+
+test("M0-15b/AC1 a red integration branch's bug still comes first (ADR 0031)", () => {
+  // #226 is the sweep's red-branch bug for M0, filed after #219, a ready bug in M1.
+  const one = select("select-red-branch.json", "1");
+  expect(stdoutOf(one)).toEqual([{ issue: 226, kind: "bug", next: "build", pr: null, effort: "medium" }]);
+  expect(event(one.logs, "autopilot.selected")?.skipped).toEqual(
+    expect.arrayContaining([
+      { issue: 20, reason: "integration-red" },
+      { issue: 21, reason: "integration-red" },
+      { issue: 219, reason: "max-reached" },
+    ]),
+  );
+  // The red milestone's Tickets wait; a bug in another milestone takes a slot left.
+  expect(stdoutOf(select("select-red-branch.json"))).toEqual([
+    expect.objectContaining({ issue: 226 }),
+    expect.objectContaining({ issue: 219 }),
+  ]);
 });
 
 test("M0-15b/AC2 the run cap stops the dispatcher (sad path)", () => {
