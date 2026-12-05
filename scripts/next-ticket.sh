@@ -5,7 +5,7 @@ set -euo pipefail
 
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 spec=$(gh issue list --repo "$repo" --label spec --state open --json number,milestone \
-  --jq 'sort_by(.milestone.title) | .[0].number // empty')
+  --jq 'sort_by(.milestone.number) | .[0].number // empty')
 
 if [[ -z "$spec" ]]; then
   echo "No open milestone Spec: all milestones are done."

@@ -5,7 +5,7 @@ set -euo pipefail
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 
 echo "Milestones (closed / total issues):"
-gh api --paginate "repos/$repo/milestones?state=all&sort=title" --jq '.[]
+gh api --paginate "repos/$repo/milestones?state=all" --jq 'sort_by(.number) | .[]
   | "  \(.title): \(.closed_issues) / \(.open_issues + .closed_issues)\(if .state == "closed" then "  ✓ released" else "" end)"'
 
 echo
