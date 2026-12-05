@@ -1,0 +1,9 @@
+{
+  "total_count": 4,
+  "jobs": [
+    { "name": "lint", "started_at": "2026-12-05T10:00:00Z", "completed_at": "2026-12-05T10:02:00Z" },
+    { "name": "unit", "started_at": "2026-12-05T10:00:10Z", "completed_at": "2026-12-05T10:05:10Z" },
+    { "name": "acceptance", "started_at": "2026-12-05T10:00:20Z", "completed_at": "2026-12-05T10:09:20Z" },
+    { "name": "python", "started_at": "2026-12-05T10:00:30Z", "completed_at": "2026-12-05T10:01:30Z" }
+  ]
+}

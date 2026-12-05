@@ -13,9 +13,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  acceptance:
+  # Builds the production image once and hands it to every shard as an artifact (verification.md §2).
+  image:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    outputs:
+      shards: ${{ steps.shards.outputs.list }}
+      total: ${{ steps.shards.outputs.total }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: shards
+        env:
+          TOTAL: ${{ vars.ACCEPTANCE_SHARDS || 4 }}
+        run: |
+          echo "total=${TOTAL}" >> "$GITHUB_OUTPUT"
+          echo "list=$(seq -s, 1 "${TOTAL}" | sed 's/.*/[&]/')" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          tags: chub:acceptance
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          outputs: type=docker,dest=${{ runner.temp }}/chub-image.tar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chub-image
+          path: ${{ runner.temp }}/chub-image.tar
+          retention-days: 1
+
+  acceptance:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      # ADR 0024: stay inside the free runner limits.
+      max-parallel: 4
+      matrix:
+        shard: ${{ fromJSON(needs.image.outputs.shards) }}
+    env:
+      CHUB_IMAGE: chub:acceptance
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,4 +83,40 @@ jobs:
           echo "${SHA256}  actionlint.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/bin" && tar xzf actionlint.tar.gz -C "$RUNNER_TEMP/bin" actionlint
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - run: pnpm test:acceptance
+      - run: pnpm exec playwright install --with-deps chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: chub-image
+          path: ${{ runner.temp }}
+      - run: docker load --input "$RUNNER_TEMP/chub-image.tar"
+      - run: pnpm test:acceptance --shard=${{ matrix.shard }}/${{ needs.image.outputs.total }}
+      # The repo is public (ADR 0024): redact known Secrets before anything is uploaded; an unredactable hit skips the upload.
+      - name: Scan failure bundles
+        id: scan
+        if: failure()
+        run: node scripts/scan-bundle.mjs test-results/failure-bundles/
+      - if: failure() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failure-bundles-${{ matrix.shard }}
+          path: test-results/failure-bundles/
+          retention-days: 7
+
+  # The PR-check budget (ADR 0013): reports the run's wall time; over 15 minutes is a warning, never a failure.
+  budget:
+    needs: acceptance
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci-duration.mjs --run "${{ github.run_id }}"

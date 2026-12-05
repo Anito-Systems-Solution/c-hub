@@ -8,3 +8,5 @@ target/
 .scratch/
 dist/
 *.tsbuildinfo
+# Acceptance failure bundles and fixture runs (tests/acceptance/harness/)
+test-results/
