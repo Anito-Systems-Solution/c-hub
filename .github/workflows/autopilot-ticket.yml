@@ -83,6 +83,7 @@ jobs:
       integration: ${{ steps.names.outputs.integration }}
       branch: ${{ steps.retry.outputs.branch || steps.names.outputs.branch }}
       pr: ${{ steps.retry.outputs.pr }}
+      kind: ${{ steps.kind.outputs.kind }}
       app-slug: ${{ steps.app-token.outputs.app-slug }}
       app-email: ${{ steps.app-user.outputs.email }}
     steps:
@@ -106,6 +107,14 @@ jobs:
           names=$(node scripts/autopilot.mjs names --issue "$ISSUE")
           echo "integration=$(jq -r .integration <<<"$names")" >> "$GITHUB_OUTPUT"
           echo "branch=$(jq -r .branch <<<"$names")" >> "$GITHUB_OUTPUT"
+      # A `bug` is built by the bug-fixer agent (.claude/agents/bug-fixer.md): reproduce, root cause, regression test.
+      - id: kind
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kind=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" --jq 'if any(.labels[]; .name == "bug") then "bug" else "ticket" end')
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "Kind: $kind" >> "$GITHUB_STEP_SUMMARY"
       # An untrusted author (ADR 0024) stops the job here with autopilot.untrusted_author, before any write.
       - id: trusted
         env:
@@ -265,6 +274,16 @@ jobs:
           if [[ -n "$RETRY_PR" ]]; then git switch "$BRANCH"; else git switch -c "$BRANCH"; fi
           git config user.name "${APP_SLUG}[bot]"
           git config user.email "$APP_EMAIL"
+      # The agent comes from this workflow's own commit on main, like scripts/: the integration branch can lag it.
+      # Hidden from git, so Claude never commits it.
+      - name: Bring the bug-fixer agent
+        if: needs.prepare.outputs.kind == 'bug'
+        run: |
+          agent=.claude/agents/bug-fixer.md
+          mkdir -p .claude/agents
+          git show "$GITHUB_SHA:$agent" > "$agent"
+          if git ls-files --error-unmatch "$agent" >/dev/null 2>&1; then git update-index --skip-worktree "$agent"
+          else echo "$agent" >> .git/info/exclude; fi
       # CLAUDE_CODE_OAUTH_TOKEN, else ANTHROPIC_API_KEY. --effort is a Claude Code CLI flag (v2.1.336+), passed through.
       - id: claude
         uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
@@ -277,6 +296,7 @@ jobs:
           allowed_bots: ${{ needs.prepare.outputs.app-slug }}
           claude_args: >-
             --model claude-opus-5-5 --effort ${{ inputs.effort }}
+            ${{ needs.prepare.outputs.kind == 'bug' && '--agent bug-fixer' || '' }}
             --add-dir ${{ runner.temp }}
             --allowedTools Bash,Read,Write,Edit,MultiEdit,Glob,Grep,Skill,Task,TodoWrite
           prompt: |
@@ -288,15 +308,14 @@ jobs:
             1. Read AGENTS.md.
             2. Read the Ticket in ${{ runner.temp }}/ticket/ticket.md: its body plus the comments of trusted authors.
                Don't read the Ticket's comments any other way.
-            3. Follow docs/agents/working-on-tickets.md steps 4 and 5 for Ticket #${{ inputs.issue }}: build it with
-               the `tdd` skill at the named seam, touch only what the Ticket lists, and file out-of-scope discoveries
-               as new `needs-triage` issues.
+            3. ${{ needs.prepare.outputs.kind == 'bug' && format('#{0} is a bug. Fix it as your bug-fixer instructions say: reproduce it with a red loop, find the root cause, fix it behind a regression test, and file out-of-scope discoveries as new `needs-triage` issues. If there is nothing to fix, write the one-line verdict to {1}/bug-verdict.md and make no commits.', inputs.issue, runner.temp) || format('Follow docs/agents/working-on-tickets.md steps 4 and 5 for Ticket #{0}: build it with the `tdd` skill at the named seam, touch only what the Ticket lists, and file out-of-scope discoveries as new `needs-triage` issues.', inputs.issue) }}
             4. Run the gate commands from docs/agents/verification.md and CODING_STANDARDS.md until they pass.
             5. Run `/code-review` against ${{ needs.prepare.outputs.integration }} and fix its findings.
             6. Commit your work on this branch.
             7. Write the PR title to ${{ runner.temp }}/pr-title.txt: one line, Conventional Commits, scope from the
                module, checked with `pnpm check:pr-title "<title>"`. Write the PR body to ${{ runner.temp }}/pr-body.md:
                a short summary, the scenario IDs the change proves, and the line `Part of #${{ inputs.issue }}`.
+               ${{ needs.prepare.outputs.kind == 'bug' && 'For a bug, the body also carries the root cause analysis, in the template your instructions give.' || '' }}
       # Claude could have edited scripts/; every later step runs this workflow's own commit's copy, since an
       # integration branch can lag main's fixes (an old scan-bundle.mjs skips --refuse-secrets: run 47535712817).
       - name: Restore trusted scripts
@@ -354,7 +373,11 @@ jobs:
           base="origin/$INTEGRATION"
           if [[ -n "$RETRY_PR" ]]; then base="origin/$BRANCH"; fi # a retry exports only its new commits
           count=$(git rev-list --count "$base..HEAD")
-          if (( count == 0 )); then echo "Claude produced no commits." > "$RUNNER_TEMP/failure-reason"; exit 1; fi
+          if (( count == 0 )); then
+            if [[ -s "$RUNNER_TEMP/bug-verdict.md" ]]; then echo "Bug verdict: $(head -n1 "$RUNNER_TEMP/bug-verdict.md" | cut -c1-300)" > "$RUNNER_TEMP/failure-reason"
+            else echo "Claude produced no commits." > "$RUNNER_TEMP/failure-reason"; fi
+            exit 1
+          fi
           mkdir -p "$RUNNER_TEMP/patch"
           for file in pr-title.txt pr-body.md; do
             [[ -s "$RUNNER_TEMP/$file" ]] || { echo "Claude didn't write $file." > "$RUNNER_TEMP/failure-reason"; exit 1; }
