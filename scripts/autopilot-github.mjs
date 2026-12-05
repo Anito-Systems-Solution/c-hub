@@ -155,9 +155,11 @@ export function integrationBranch(milestoneTitle) {
   return match ? `milestone/${match[1]}-${slug(match[2])}` : null;
 }
 
-/** A Ticket's branch, from its title without the `M0-07a` prefix. */
-export const ticketBranch = (ticket) =>
-  `ticket/${ticket.number}-${slug(ticket.title.replace(/^M\d+-\d+[a-z]?\s+/i, ""))}`;
+/** A Ticket's branch (`bug/` for a bug), from its title without the `M0-07a` prefix. */
+export function ticketBranch(ticket) {
+  const kind = (ticket.labels ?? []).some((label) => label.name === "bug") ? "bug" : "ticket";
+  return `${kind}/${ticket.number}-${slug(ticket.title.replace(/^M\d+-\d+[a-z]?\s+/i, ""))}`;
+}
 
 export const issueNumber = (options) => {
   const number = Number(options.issue);

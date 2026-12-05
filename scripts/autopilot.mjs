@@ -40,7 +40,7 @@ import {
 } from "./autopilot-github.mjs";
 import { attempts } from "./autopilot-attempts.mjs";
 import { caps } from "./autopilot-caps.mjs";
-import { select } from "./autopilot-select.mjs";
+import { frontier, select } from "./autopilot-select.mjs";
 import { classifyFailure } from "./autopilot-classify.mjs";
 import { sweep } from "./autopilot-sweep.mjs";
 
@@ -122,11 +122,14 @@ function trustedInput(issue, comments) {
   return { isTrusted: true, comments: kept, dropped: comments.length - kept.length };
 }
 
+/** A bug with no milestone and no Spec is built in the current milestone (the earliest open Spec with open work). */
+const homeless = (ticket, read) => (ticket.milestone ? null : frontier(read).spec);
+
 function names(options, read) {
   const number = issueNumber(options);
   const ticket = ok(read(`issues/${number}`), `issues/${number}`);
   const parent = read(`issues/${number}/parent`);
-  const spec = parent.status === 404 ? null : ok(parent, `issues/${number}/parent`);
+  const spec = parent.status === 404 ? homeless(ticket, read) : ok(parent, `issues/${number}/parent`);
   const result = branchNames(ticket, spec);
   if (result.error) throw new Error(result.error);
   log.info("autopilot.names.resolved", { issue: number, spec: spec?.number ?? null, ...result });

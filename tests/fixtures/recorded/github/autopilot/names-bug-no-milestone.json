@@ -1,0 +1,121 @@
+{
+  "issues/188": {
+    "status": 200,
+    "body": {
+      "number": 188,
+      "title": "Share the JSON log helper across Project Scripts",
+      "state": "open",
+      "labels": [
+        {
+          "name": "bug"
+        },
+        {
+          "name": "ready-for-agent"
+        }
+      ],
+      "milestone": null,
+      "author_association": "MEMBER"
+    }
+  },
+  "issues/188/parent": {
+    "status": 404,
+    "body": {
+      "message": "Not Found",
+      "status": "404"
+    }
+  },
+  "issues?state=open&labels=spec&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 1,
+        "title": "M0 Foundations: Spec",
+        "state": "open",
+        "labels": [
+          {
+            "name": "spec"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER"
+      },
+      {
+        "number": 2,
+        "title": "M1 Activity record: Spec",
+        "state": "open",
+        "labels": [
+          {
+            "name": "spec"
+          }
+        ],
+        "milestone": {
+          "number": 2,
+          "title": "M1 Activity record"
+        },
+        "author_association": "MEMBER"
+      }
+    ]
+  },
+  "issues/1/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 19,
+        "title": "M0-14 GitHub sandbox and record/replay",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER"
+      },
+      {
+        "number": 20,
+        "title": "M0-07a Sign in with GitHub",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER"
+      },
+      {
+        "number": 21,
+        "title": "M0-07b Web shell with sign-in and sign-out",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER"
+      }
+    ]
+  }
+}
