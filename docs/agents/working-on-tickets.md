@@ -126,7 +126,7 @@ People can still claim and build any Ticket by hand with the same scripts. The a
 - A claim with no live `autopilot-ticket` run is released, and the ended run is marked `infra` or `failed`.
 - A green autopilot PR that has been behind or conflicting for over an hour gets its branch updated. If that conflicts, the PR is closed and the Ticket rebuilt (`conflict` marker).
 - A red integration branch gets one `bug` + `ready-for-agent` issue, `Integration branch <branch> is red`. While it's red, that bug is the only item picked for the milestone.
-- When `main` has commits the integration branch lacks, it opens one `Sync main into <branch>` PR with auto-merge. A conflicting sync PR gets `ready-for-human` and a comment to the owner.
+- When `main` has commits the integration branch lacks, it opens one sync PR, `chore(sync): main into <branch>` (head `main`), with auto-merge. A conflicting sync PR gets `ready-for-human` and a comment to the owner.
 - **Deferral.** A Ticket that has had `ready-for-human` for more than `AUTOPILOT_DEFER_AFTER_HOURS` with no owner action moves to the next milestone: off its Spec's sub-issues, first in the next Spec's, together with the open Tickets it blocks. The owner gets a comment. So a hand-off never stops the line or the release.
 
 **Handing a stepped-aside Ticket back.** Fix what's needed (or leave a comment for the Agent), then remove `ready-for-human`, unassign yourself, and delete the Ticket's `autopilot:attempt` comments. The next dispatcher run picks it up as a first build. To keep its PR, mark the PR ready for review again; otherwise close it.

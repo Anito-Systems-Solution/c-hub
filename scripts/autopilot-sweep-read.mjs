@@ -11,6 +11,8 @@ const SPECS = "issues?state=open&labels=spec&per_page=100";
 const TICKET_RUNS = "actions/workflows/autopilot-ticket.yml/runs";
 // Every status a run has before it ends.
 const LIVE = ["queued", "in_progress", "pending", "waiting", "requested"];
+/** A Conventional Commit title, so the sync PR passes the PR-title gate. Found by head `main`, never by title. */
+export const syncTitle = (base) => `chore(sync): main into ${base}`;
 export const DEFERRED_MARKER = "<!-- autopilot:deferred -->";
 const CLAIM = /^Claimed by @([\w-]+) \(autopilot\)/;
 const AUTOPILOT_BRANCH = /^(?:ticket|bug)\/(\d+)-/;
@@ -157,9 +159,9 @@ function redBranches(read) {
 }
 
 /** The `main` commit the last merged sync PR into `base` carried, or null when none has merged. */
-function lastSyncedSha(read, { base, title, owner }) {
+function lastSyncedSha(read, { base, owner }) {
   const path = `pulls?state=closed&base=${base}&head=${owner}:main&per_page=100`;
-  const merged = ok(read(path), path).filter((pull) => pull.title === title && pull.merged_at);
+  const merged = ok(read(path), path).filter((pull) => pull.merged_at);
   return merged.sort((a, b) => b.merged_at.localeCompare(a.merged_at))[0]?.head.sha ?? null;
 }
 
@@ -171,8 +173,7 @@ function lastSyncedSha(read, { base, title, owner }) {
 function syncState(read, { specs, pulls }) {
   const base = integrationBranch(specs[0]?.milestone.title);
   if (!base) return null;
-  const title = `Sync main into ${base}`;
-  const open = pulls.find((pull) => pull.title === title && pull.base.ref === base);
+  const open = pulls.find((pull) => pull.head.ref === "main" && pull.base.ref === base);
   if (open) {
     const detail = ok(read(`pulls/${open.number}`), `pulls/${open.number}`);
     const pr = {
@@ -183,7 +184,7 @@ function syncState(read, { specs, pulls }) {
     return { base, aheadBy: null, pr };
   }
   const owner = specs[0].repository_url.split("/").at(-2);
-  const path = `compare/${lastSyncedSha(read, { base, title, owner }) ?? base}...main`;
+  const path = `compare/${lastSyncedSha(read, { base, owner }) ?? base}...main`;
   const compare = read(path);
   if (compare.status === 404) return null;
   return { base, aheadBy: ok(compare, path).ahead_by, pr: null };

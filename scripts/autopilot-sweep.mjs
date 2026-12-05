@@ -17,7 +17,7 @@
 // hour: the dispatcher then stops until its next scheduled run (autopilot.infra_backoff).
 import { log, nowOf } from "./autopilot-github.mjs";
 import { attemptState, ownerOf } from "./autopilot-attempts.mjs";
-import { readSweepState } from "./autopilot-sweep-read.mjs";
+import { readSweepState, syncTitle } from "./autopilot-sweep-read.mjs";
 import { executeSweep } from "./autopilot-sweep-actions.mjs";
 
 const HOUR_MS = 3_600_000;
@@ -75,8 +75,16 @@ function syncActions(sync, owner) {
     return isConflicting ? [{ type: "flag-sync-conflict", pr: sync.pr.number, base: sync.base, notify: owner }] : [];
   }
   if (sync.aheadBy === 0) return [];
-  const title = `Sync main into ${sync.base}`;
-  return [{ type: "sync-pr", head: "main", base: sync.base, title, ahead_by: sync.aheadBy, auto_merge: true }];
+  return [
+    {
+      type: "sync-pr",
+      head: "main",
+      base: sync.base,
+      title: syncTitle(sync.base),
+      ahead_by: sync.aheadBy,
+      auto_merge: true,
+    },
+  ];
 }
 
 function deferAction(deferral, owner) {
