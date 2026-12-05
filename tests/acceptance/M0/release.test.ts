@@ -60,7 +60,7 @@ test("M0-03/AC3 one squash commit yields one changelog entry per Ticket", async 
 });
 
 test("M0-03/AC4 the first release is v0.0.1 and pre-1.0 bumps stay small", async () => {
-  const { manifest, strategy } = await rootStrategy("{}");
+  const { manifest, strategy } = await rootStrategy();
   const version = async (message: string, latest?: string): Promise<string> =>
     (await releasePullRequest(strategy, [commit(message)], latest)).version?.toString() ?? "";
 

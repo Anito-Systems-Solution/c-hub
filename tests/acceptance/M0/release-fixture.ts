@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Commit, Manifest as ManifestType, ReleasePullRequest, Strategy } from "release-please";
 import { Manifest } from "release-please";
+// Deep imports into release-please are safe only because package.json pins it exactly, at the version
+// release-please-action bundles (17.6.0 in v5.0.0). Bump both together.
 import { parseConventionalCommits } from "release-please/build/src/commit.js";
 import { buildStrategy } from "release-please/build/src/factory.js";
 import type { Scm } from "release-please/build/src/scm.js";
@@ -14,7 +16,8 @@ const branch = "main";
 /**
  * release-please's source-control interface, answered from the working tree instead of the GitHub API.
  * Only the read calls that config parsing and the Node strategy make are answered; anything else throws,
- * so a test can never reach GitHub.
+ * so a test can never reach GitHub. This is not a GitHub fake (verification.md §2): no GitHub exchange is under
+ * test, only how release-please reads this repo's own files, and those are the real files.
  */
 function workingTreeScm(root: string, overrides: Record<string, string>): Scm {
   const read = (path: string): string => overrides[path] ?? readFileSync(join(root, path), "utf8");
