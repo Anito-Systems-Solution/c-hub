@@ -62,3 +62,43 @@ describe("M0-01 vendored engineering Skills", () => {
     expect(readRepoFile("README.md")).toContain("includes engineering Skills by Matt Pocock (MIT)");
   });
 });
+
+describe("#194 user-only Skills in the steering files", () => {
+  // A Skill with `disable-model-invocation: true` can only be started by a person typing `/<name>`; the Skill tool
+  // refuses it. So the files Agents follow must not tell a session to run one as a slash command. The check matches the
+  // imperative phrasings (run, use, invoke, finish with …); a plain pointer such as "through `/to-tickets`" is allowed.
+  const steering = [
+    "AGENTS.md",
+    "CODING_STANDARDS.md",
+    ...readdirSync(join(repoRoot, "docs/agents")).map((file) => `docs/agents/${file}`),
+    ...readdirSync(join(repoRoot, ".claude/agents")).map((file) => `.claude/agents/${file}`),
+  ];
+  const userOnly = vendored.filter((skill) =>
+    /^disable-model-invocation: true$/m.test(readRepoFile(`.agents/skills/${skill}/SKILL.md`)),
+  );
+
+  test("#194/AC1 no steering file tells a session to run a user-only Skill as a slash command", () => {
+    expect(userOnly).toContain("retro");
+    const offences = steering.flatMap((path) =>
+      userOnly.flatMap((skill) => {
+        const slashCommandPattern = `\`/${skill}(?:\\s[^\`]*)?\``;
+        const invokesPattern = new RegExp(
+          `\\b(?:run|runs|running|use|uses|invoke|call|finish with|ends with)\\s+${slashCommandPattern}|${slashCommandPattern}\\s+(?:has been|is) run`,
+          "i",
+        );
+        return readRepoFile(path)
+          .split("\n")
+          .flatMap((line, index) => (invokesPattern.test(line) ? [`${path}:${String(index + 1)} /${skill}`] : []));
+      }),
+    );
+    expect(offences).toEqual([]);
+  });
+
+  test("#194/AC2 the Ticket retro is read from its SKILL.md, and with no person present its findings go to the Ticket", () => {
+    const retroStep =
+      /^7\. \*\*Retro:\*\*[\s\S]*?(?=^8\. )/m.exec(readRepoFile("docs/agents/working-on-tickets.md"))?.[0] ?? "";
+    expect(retroStep).toContain("`.agents/skills/retro/SKILL.md`");
+    expect(retroStep).toContain("Post the findings as a comment on the Ticket.");
+    expect(retroStep).toMatch(/no person is present[^.]*\bcomment\b[^.]*"present these candidates to the user"/i);
+  });
+});
