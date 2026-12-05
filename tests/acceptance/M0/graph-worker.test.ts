@@ -11,14 +11,23 @@ const schemaPath = join(repoRoot, "packages/core/schemas/graph-json-v1.schema.js
 const correlationId = "01JHTESTCORR00000000000000";
 const fixedSha = "9701b0d38fe99b23cd8c7b3aba1732f3a5327038";
 
-/** Runs the worker through `uv run`, exactly as the server will in M3-06. */
-function extract(repo: string, out: string): CommandResult {
-  const result = spawnSync("uv", ["run", "--locked", "chub-graph", "extract", repo, "--out", out], {
+/** Runs the worker through `uv run`, exactly as the server will in M3-06, with git's default config. */
+function chubGraph(args: string[]): CommandResult {
+  const result = spawnSync("uv", ["run", "--locked", "chub-graph", ...args], {
     cwd: worker,
-    env: { ...process.env, CHUB_CORRELATION_ID: correlationId },
+    env: {
+      ...process.env,
+      CHUB_CORRELATION_ID: correlationId,
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_SYSTEM: "/dev/null",
+    },
     encoding: "utf8",
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+function extract(repo: string, out: string): CommandResult {
+  return chubGraph(["extract", repo, "--out", out]);
 }
 
 /** A git repo with `a.py` and `b.ts` and fixed author, committer and dates, so its HEAD SHA is fixed. */
@@ -98,6 +107,44 @@ test("M0-06/AC3 a path that isn't a git repo fails with a code", () => {
   expect(errors[0]).toMatchObject({
     event: "graph.extract.failed",
     error: { code: "CHUB_E_GRAPH_REPO_NOT_FOUND", message: expect.stringContaining(dir) as unknown },
+  });
+}, 120_000);
+
+test("M0-06/AC7 a bare repo fails with CHUB_E_GRAPH_REPO_NOT_FOUND", () => {
+  const bare = join(mkdtempSync(join(tmpdir(), "chub-graph-bare-")), "repo.git");
+  execFileSync("git", ["clone", "-q", "--bare", fixedRepo(), bare], {
+    env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" },
+  });
+  const out = join(mkdtempSync(join(tmpdir(), "chub-graph-out-")), "graph.json");
+
+  const result = extract(bare, out);
+
+  expect(result.status, result.stderr).toBe(2);
+  expect(existsSync(out)).toBe(false);
+  const errors = jsonLines(result.stderr).filter((line) => line.level === "error");
+  expect(errors).toHaveLength(1);
+  expect(errors[0]).toMatchObject({
+    event: "graph.extract.failed",
+    error: { code: "CHUB_E_GRAPH_REPO_NOT_FOUND", message: expect.stringContaining(bare) as unknown },
+  });
+}, 120_000);
+
+test("M0-06/AC8 a usage error exits 64 with one JSON error line", () => {
+  const result = chubGraph(["extract", "."]);
+
+  expect(result.status, result.stderr).toBe(64);
+  expect(result.stdout).toBe("");
+  const lines = result.stderr.split("\n").filter(Boolean);
+  expect(
+    lines.every((line) => line.startsWith("{")),
+    result.stderr,
+  ).toBe(true);
+  const errors = jsonLines(result.stderr).filter((line) => line.level === "error");
+  expect(errors).toHaveLength(1);
+  expect(errors[0]).toMatchObject({
+    event: "graph.usage.invalid",
+    correlation_id: correlationId,
+    error: { code: "CHUB_E_GRAPH_USAGE", message: expect.stringContaining("--out") as unknown },
   });
 }, 120_000);
 

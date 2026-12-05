@@ -40,3 +40,12 @@ def fixed_repo(tmp_path: Path) -> tuple[Path, str]:
 def schema() -> dict[str, object]:
     loaded: dict[str, object] = json.loads(SCHEMA_PATH.read_text())
     return loaded
+
+
+@pytest.fixture
+def bare_repo(fixed_repo: tuple[Path, str], tmp_path: Path) -> Path:
+    """A bare clone of `fixed_repo`: HEAD resolves to a commit, but there is no working tree."""
+    repo, _ = fixed_repo
+    bare = tmp_path / "bare.git"
+    _git(tmp_path, "clone", "-q", "--bare", str(repo), str(bare))
+    return bare
