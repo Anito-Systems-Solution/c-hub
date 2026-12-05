@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Creates correctly placed skeletons, so nobody has to guess where a file goes (ADR 0010).
 // Usage: node scripts/new.mjs <kind> …   (run with no arguments for the list of kinds)
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { readConfig, writeConfig } from "./layout-rules.mjs";
+import { readConfig } from "./layout-rules.mjs";
 
 const root = process.cwd();
 const kebab = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const verbObject = /^[a-z0-9]+(_[a-z0-9]+)+$/;
+// Folder names a feature can't take: banned anywhere, or reserved for shared and lifted code.
+const reservedFeatures = ["utils", "lib", "misc", "common", "helpers", "shared", "lifted"];
 
 class UsageError extends Error {}
 
@@ -45,8 +47,14 @@ function requireModule(module) {
   return module;
 }
 
-function requireFeature(module, feature) {
+function requireFeatureName(feature) {
   requireName(feature, "feature");
+  if (reservedFeatures.includes(feature)) throw new UsageError(`"${feature}" can't be a feature name; pick a glossary term.`);
+  return feature;
+}
+
+function requireFeature(module, feature) {
+  requireFeatureName(feature);
   if (!existsSync(join(root, module, "src", feature, "index.ts"))) {
     throw new UsageError(`No feature "${feature}" in ${module}. Create it first: pnpm new feature ${module} ${feature}`);
   }
@@ -63,7 +71,23 @@ const transport = (suffix) => (module, feature, name) => {
 function nextMigrationNumber() {
   const dir = join(root, "apps/server/migrations");
   const numbers = existsSync(dir) ? readdirSync(dir).map((file) => Number.parseInt(file.slice(0, 4), 10)) : [];
-  return String(Math.max(0, ...numbers.filter(Number.isFinite)) + 1).padStart(4, "0");
+  const next = Math.max(0, ...numbers.filter(Number.isFinite)) + 1;
+  if (next > 9999) throw new UsageError("Migration numbers stop at 9999; this needs a layout change.");
+  return String(next).padStart(4, "0");
+}
+
+/** Appends a line to a JSON array kept one entry per line, without reformatting the rest of the file. */
+function appendToArray(file, arrayStart, entry) {
+  const text = readFileSync(join(root, file), "utf8");
+  const start = text.indexOf(arrayStart);
+  const end = text.indexOf("\n  ]", start);
+  if (start === -1 || end === -1) throw new Error(`${file}: can't find ${arrayStart}`);
+  writeFileSync(join(root, file), `${text.slice(0, end)},\n    ${entry}${text.slice(end)}`);
+}
+
+function addModule(path) {
+  appendToArray("layout.config.json", '"modules": [', JSON.stringify(path));
+  appendToArray("tsconfig.json", '"references": [', `{ "path": ${JSON.stringify(path)} }`);
 }
 
 const kinds = {
@@ -81,17 +105,15 @@ const kinds = {
       ];
     },
     after(path) {
-      const config = readConfig(root);
-      config.modules.push(path);
-      writeConfig(root, config);
-      return ["layout.config.json (module added; a new module also needs an ADR)"];
+      addModule(path);
+      return ["layout.config.json (module added; a new module also needs an ADR)", "tsconfig.json (reference added)"];
     },
   },
   feature: {
     usage: "feature <module> <feature>",
     plan(module, feature) {
       requireModule(module);
-      requireName(feature, "feature");
+      requireFeatureName(feature);
       return [[`${module}/src/${feature}/index.ts`, exportStub]];
     },
   },
@@ -108,7 +130,7 @@ const kinds = {
 };
 
 function main([kind, ...args]) {
-  if (!(kind in kinds)) {
+  if (!Object.hasOwn(kinds, kind ?? "")) {
     throw new UsageError(`Unknown kind "${kind ?? ""}". Kinds: ${Object.values(kinds).map((k) => k.usage).join(" | ")}`);
   }
   const files = kinds[kind].plan(...args);
@@ -127,5 +149,5 @@ try {
 } catch (error) {
   if (!(error instanceof UsageError)) throw error;
   console.error(`✖ ${error.message}`);
-  process.exit(1);
+  process.exitCode = 1;
 }

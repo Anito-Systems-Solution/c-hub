@@ -1,16 +1,12 @@
 // The layout gate's rules, shared by layout.mjs (check, print) and new.mjs (ADR 0010).
 import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const configFile = "layout.config.json";
 
 export function readConfig(root) {
   return JSON.parse(readFileSync(join(root, configFile), "utf8"));
-}
-
-export function writeConfig(root, config) {
-  writeFileSync(join(root, configFile), `${JSON.stringify(config, null, 2)}\n`);
 }
 
 const escapeRegex = (text) => text.replace(/[.+?^$()|[\]\\]/g, "\\$&");
@@ -41,6 +37,7 @@ function patternToRegex(pattern, vars) {
 export function compile(config) {
   const vars = { ...config.vars, module: config.modules.map(escapeRegex).join("|") };
   return {
+    modules: config.modules,
     patterns: config.patterns.map((entry) => ({ ...entry, regex: patternToRegex(entry.pattern, vars) })),
     naming: config.naming.map((rule) => ({
       ...rule,
@@ -88,7 +85,8 @@ export function checkPath(compiled, path) {
 
 /** The patterns whose literal start shares the longest prefix with the path. */
 export function nearestPatterns(compiled, path, count = 3) {
-  const module = path.split("/").slice(0, 2).join("/");
+  const prefix = path.split("/").slice(0, 2).join("/");
+  const module = compiled.modules.includes(prefix) ? prefix : "<module>";
   const shared = (pattern) => {
     const literal = pattern.replace("<module>", module);
     let length = 0;

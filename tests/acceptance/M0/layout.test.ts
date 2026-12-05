@@ -104,6 +104,7 @@ describe("M0-01 layout gate", () => {
 
     const check = pnpm(repo, ["check:layout"]);
     expect(check.status, check.stdout).toBe(0);
+    expect(readFileSync(join(repo, "tsconfig.json"), "utf8")).toContain('{ "path": "packages/example" }');
   });
 
   test("M0-01/AC6 pnpm new refuses bad input", () => {
@@ -112,6 +113,8 @@ describe("M0-01 layout gate", () => {
     for (const args of [
       ["feature", "apps/server", "Claims"],
       ["route", "apps/server", "no-such-feature", "x"],
+      ["feature", "apps/server", "utils"],
+      ["toString"],
     ]) {
       const result = pnpm(repo, ["new", ...args]);
       expect(result.status).toBe(1);
@@ -120,6 +123,7 @@ describe("M0-01 layout gate", () => {
     }
     expect(existsSync(join(repo, "apps/server/src/Claims"))).toBe(false);
     expect(existsSync(join(repo, "apps/server/src/no-such-feature"))).toBe(false);
+    expect(existsSync(join(repo, "apps/server/src/utils"))).toBe(false);
   });
 
   test("M0-01/AC8 CI runs the gate on every PR", () => {

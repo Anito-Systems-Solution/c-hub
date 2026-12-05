@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, lstatSync, mkdirSync, mkdtempSync, readlinkSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readlinkSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
@@ -52,7 +52,8 @@ export function repoCopy(): string {
     cwd: repoRoot,
     encoding: "utf8",
   });
-  for (const path of listed.split("\0").filter(Boolean)) {
+  // A tracked file deleted in the working tree is still listed; skip it, as the gate does.
+  for (const path of listed.split("\0").filter((path) => path && existsSync(join(repoRoot, path)))) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     const source = join(repoRoot, path);
     if (lstatSync(source).isSymbolicLink()) symlinkSync(readlinkSync(source), join(dir, path));

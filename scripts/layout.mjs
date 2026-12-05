@@ -49,8 +49,9 @@ function print() {
 }
 
 const commands = { check, print };
-if (!(command in commands)) {
+// exitCode rather than exit(), so stdout piped on macOS is flushed in full.
+if (Object.hasOwn(commands, command ?? "")) process.exitCode = commands[command]();
+else {
   console.error(`Unknown command "${command ?? ""}". Usage: layout.mjs check [--format=json] | print`);
-  process.exit(1);
+  process.exitCode = 1;
 }
-process.exit(commands[command]());
