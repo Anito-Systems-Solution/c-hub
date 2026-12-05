@@ -162,5 +162,11 @@
       "behind_by": 0,
       "total_commits": 5
     }
+  },
+  "commits/5a65862": {
+    "status": 200,
+    "body": {
+      "sha": "5a65862d1f0e3c6b9a7a4f2c8e1b0d9f7c6a5b43"
+    }
   }
 }
