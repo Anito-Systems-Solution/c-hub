@@ -1,0 +1,90 @@
+{
+  "issues/214": {
+    "status": 200,
+    "body": {
+      "number": 214,
+      "title": "M0-23 scan-bundle redacts tokens right after an escaped newline",
+      "state": "closed",
+      "user": {
+        "login": "anthonykewl20"
+      },
+      "author_association": "MEMBER",
+      "labels": [
+        {
+          "name": "bug"
+        },
+        {
+          "name": "ticket"
+        },
+        {
+          "name": "ready-for-agent"
+        }
+      ],
+      "assignees": [
+        {
+          "login": "oryznai-ai"
+        }
+      ],
+      "milestone": {
+        "number": 1,
+        "title": "M0 Foundations"
+      },
+      "created_at": "2026-12-05T14:34:29Z",
+      "issue_dependencies_summary": {
+        "blocked_by": 0
+      },
+      "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+      "body": "## Where the code goes\n\n`scripts/scan-bundle.mjs`, `tests/acceptance/M0/scan-bundle.test.ts`. Must not touch anything else."
+    }
+  },
+  "issues/214/comments?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "id": 7440173223,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:09:20Z",
+        "body": "Claimed by @oryznai-ai (autopilot) on branch `ticket/214-scan-bundle-redacts-tokens-right-after-an-escaped-newline` at 2026-12-05T15:09:19Z."
+      },
+      {
+        "id": 7440251214,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:14:52Z",
+        "body": "<!-- autopilot:attempt failed -->\nAutopilot attempt failed: Publishing the build (push, PR or auto-merge) failed.\n\nRun: https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47534509740\nPR: #215"
+      },
+      {
+        "id": 7440300001,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:18:00Z",
+        "body": "<!-- autopilot:attempt infra next=2026-12-05T16:18:00Z -->\nAutopilot hit an infrastructure failure (Anthropic usage limit); no attempt used.\n\nRun: https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47535000001"
+      },
+      {
+        "id": 7440349071,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:21:34Z",
+        "body": "Claimed by @oryznai-ai (autopilot) on branch `ticket/214-scan-bundle-redacts-tokens-right-after-an-escaped-newline` at 2026-12-05T15:21:33Z."
+      },
+      {
+        "id": 7440300003,
+        "user": {
+          "login": "someone-else"
+        },
+        "author_association": "NONE",
+        "created_at": "2026-12-05T15:26:00Z",
+        "body": "<!-- autopilot:attempt failed -->\nAutopilot attempt failed: fake.\nPR: #1"
+      }
+    ]
+  }
+}

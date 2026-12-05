@@ -1,4 +1,6 @@
 name: autopilot-ticket
+# The issue in the run title is how the sweep matches a claim to its live run.
+run-name: "autopilot-ticket #${{ inputs.issue }}"
 
 # Builds one Ticket with no person involved, following the Ticket lifecycle (ADR 0013, working-on-tickets.md
 # §The autopilot): claim as the machine user, build with Claude Code on ticket/<n>-<slug>, open a PR into the
@@ -13,6 +15,11 @@ name: autopilot-ticket
 # first command of each, and it runs again, live, right before every write. Only release still runs when it is off.
 # create-github-app-token can't request the repository-variables permission, so the token the switch reads with
 # (guard-token) carries the installation's own permissions and is only ever handed to the trusted `enabled` command.
+#
+# Retry (M0-15b): the dispatcher passes `retry: true` and the first attempt's PR. The build continues that PR's branch,
+# with the previous failure reason and the failed CI run's failure bundles in its brief, and publish pushes the new
+# commits onto the same PR. A failed attempt leaves a `<!-- autopilot:attempt failed -->` comment (Reason:, PR:, Run:);
+# on the second one (`autopilot.mjs attempts` says step-aside) release hands the Ticket to the owner.
 on:
   workflow_call:
     inputs:
@@ -22,6 +29,12 @@ on:
       effort:
         type: string
         default: medium
+      retry:
+        type: boolean
+        default: false
+      pr:
+        type: string
+        default: ""
   workflow_dispatch:
     inputs:
       issue:
@@ -33,6 +46,14 @@ on:
         type: choice
         options: [medium, high]
         default: medium
+      retry:
+        description: "Continue the previous attempt's PR"
+        type: boolean
+        default: false
+      pr:
+        description: "The previous attempt's PR number (with retry)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -44,6 +65,8 @@ concurrency:
 env:
   CHUB_CORRELATION_ID: ${{ github.run_id }}-${{ github.run_attempt }}
   ISSUE: ${{ inputs.issue }}
+  RETRY: ${{ inputs.retry }}
+  PR: ${{ inputs.pr }}
 
 jobs:
   # Everything up to and including the claim. Nothing is written before the author is known to be trusted.
@@ -54,10 +77,12 @@ jobs:
     permissions:
       contents: read
       issues: read
+      pull-requests: read
     outputs:
       claimed: ${{ steps.claim.outputs.claimed }}
       integration: ${{ steps.names.outputs.integration }}
-      branch: ${{ steps.names.outputs.branch }}
+      branch: ${{ steps.retry.outputs.branch || steps.names.outputs.branch }}
+      pr: ${{ steps.retry.outputs.pr }}
       app-slug: ${{ steps.app-token.outputs.app-slug }}
       app-email: ${{ steps.app-user.outputs.email }}
     steps:
@@ -103,6 +128,30 @@ jobs:
         run: |
           id=$(gh api "users/${APP_SLUG}%5Bbot%5D" --jq .id)
           echo "email=${id}+${APP_SLUG}[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
+      # A retry continues only an open PR the App opened from this Ticket's branch into the integration branch;
+      # anything else (no PR because the first attempt never published, or one the sweep closed after a conflict) is
+      # built fresh, still at the retry's high effort.
+      - id: retry
+        if: inputs.retry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          INTEGRATION: ${{ steps.names.outputs.integration }}
+        run: |
+          if ! [[ "$PR" =~ ^[0-9]+$ ]]; then
+            echo "Retry: the first attempt left no PR; building fresh." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          if jq -e --arg repo "$GITHUB_REPOSITORY" --arg base "$INTEGRATION" --arg bot "${APP_SLUG}[bot]" \
+            --arg prefix "^(ticket|bug)/${ISSUE}-" '.state == "open" and .head.repo.full_name == $repo
+              and .base.ref == $base and .user.login == $bot and (.head.ref | test($prefix))' <<<"$pr" >/dev/null; then
+            echo "branch=$(jq -r .head.ref <<<"$pr")" >> "$GITHUB_OUTPUT"
+            echo "pr=$PR" >> "$GITHUB_OUTPUT"
+            echo "Retry: continuing PR #$PR." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Retry: PR #$PR can't be continued; building fresh." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Kill switch
         env:
           GH_TOKEN: ${{ steps.guard-token.outputs.token }}
@@ -127,7 +176,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
           CHUB_AGENT: autopilot
-          BRANCH: ${{ steps.names.outputs.branch }}
+          BRANCH: ${{ steps.retry.outputs.branch || steps.names.outputs.branch }}
         run: |
           if scripts/claim-ticket.sh "$ISSUE" "$BRANCH"; then
             echo "claimed=true" >> "$GITHUB_OUTPUT"
@@ -147,16 +196,21 @@ jobs:
       contents: read
       # Claude files out-of-scope discoveries as needs-triage issues (working-on-tickets.md step 5).
       issues: write
+      # A retry reads its PR and downloads the failed CI run's failure bundles.
+      actions: read
+      pull-requests: read
     outputs:
       failure-reason: ${{ steps.reason.outputs.reason }}
     env:
       EFFORT: ${{ inputs.effort }}
       INTEGRATION: ${{ needs.prepare.outputs.integration }}
       BRANCH: ${{ needs.prepare.outputs.branch }}
+      RETRY_PR: ${{ needs.prepare.outputs.pr }}
     steps:
+      # A retry starts from its PR's branch; fetch-depth 0 brings the integration branch along.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare.outputs.integration }}
+          ref: ${{ needs.prepare.outputs.pr != '' && needs.prepare.outputs.branch || needs.prepare.outputs.integration }}
           fetch-depth: 0
           persist-credentials: false
       # No token here can read repository variables, so the switch decides on the value this job started with.
@@ -184,12 +238,31 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" > "$RUNNER_TEMP/ticket/issue.json"
           jq -r '"# #\(.number) \(.title)\n\n\(.body // "")"' "$RUNNER_TEMP/ticket/issue.json" > "$RUNNER_TEMP/ticket/ticket.md"
           jq -r '.comments[] | "\n## Comment by \(.author)\n\n\(.body)"' "$RUNNER_TEMP/ticket/trusted.json" >> "$RUNNER_TEMP/ticket/ticket.md"
+      # A retry's brief: the last failure marker (from trusted comments only) and the failure bundles of the PR's
+      # failed CI runs. Missing bundles never stop the retry.
+      - name: Bring the previous failure
+        if: needs.prepare.outputs.pr != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/retry/failure-bundles"
+          jq -r '[.comments[] | select(.body | startswith("<!-- autopilot:attempt failed -->"))] | last | .body // "Unknown."' \
+            "$RUNNER_TEMP/ticket/trusted.json" > "$RUNNER_TEMP/retry/previous-failure.md"
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$RETRY_PR" --jq .head.sha)
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&status=failure&event=pull_request&per_page=100" \
+            --jq '.workflow_runs[] | select(.head_repository.full_name == env.GITHUB_REPOSITORY) | .id')
+          for run in $runs; do
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --pattern 'failure-bundles-*' \
+              --dir "$RUNNER_TEMP/retry/failure-bundles/$run" || true
+          done
+          echo "Failure bundles: $(find "$RUNNER_TEMP/retry/failure-bundles" -type f | wc -l) files" >> "$GITHUB_STEP_SUMMARY"
       - name: Start the Ticket branch
         env:
           APP_SLUG: ${{ needs.prepare.outputs.app-slug }}
           APP_EMAIL: ${{ needs.prepare.outputs.app-email }}
         run: |
-          git switch -c "$BRANCH"
+          if [[ -n "$RETRY_PR" ]]; then git switch "$BRANCH"; else git switch -c "$BRANCH"; fi
           git config user.name "${APP_SLUG}[bot]"
           git config user.email "$APP_EMAIL"
       # CLAUDE_CODE_OAUTH_TOKEN, else ANTHROPIC_API_KEY. --effort is a Claude Code CLI flag (v2.1.336+), passed through.
@@ -208,8 +281,9 @@ jobs:
             --allowedTools Bash,Read,Write,Edit,MultiEdit,Glob,Grep,Skill,Task,TodoWrite
           prompt: |
             You are the chub autopilot building Ticket #${{ inputs.issue }} unattended. No person will answer questions.
-            You are on branch ${{ needs.prepare.outputs.branch }}, cut from ${{ needs.prepare.outputs.integration }}.
+            You are on branch ${{ needs.prepare.outputs.branch }}, which merges into ${{ needs.prepare.outputs.integration }}.
             The Ticket is already claimed for you; don't claim, push, open a PR or close anything.
+            ${{ needs.prepare.outputs.pr != '' && format('This is the second attempt. The branch already holds the first attempt''s commits, and PR #{0} is open for it. Read why it failed in {1}/retry/previous-failure.md and the CI failure bundles (if any) in {1}/retry/failure-bundles, fix the cause, and add new commits on top; don''t rewrite, squash or drop the existing ones.', needs.prepare.outputs.pr, runner.temp) || '' }}
 
             1. Read AGENTS.md.
             2. Read the Ticket in ${{ runner.temp }}/ticket/ticket.md: its body plus the comments of trusted authors.
@@ -277,14 +351,16 @@ jobs:
       # Claude's commits leave as text, with the PR title and body, for publish to apply on a fresh runner.
       - name: Export the commits
         run: |
-          count=$(git rev-list --count "origin/$INTEGRATION..HEAD")
+          base="origin/$INTEGRATION"
+          if [[ -n "$RETRY_PR" ]]; then base="origin/$BRANCH"; fi # a retry exports only its new commits
+          count=$(git rev-list --count "$base..HEAD")
           if (( count == 0 )); then echo "Claude produced no commits." > "$RUNNER_TEMP/failure-reason"; exit 1; fi
           mkdir -p "$RUNNER_TEMP/patch"
           for file in pr-title.txt pr-body.md; do
             [[ -s "$RUNNER_TEMP/$file" ]] || { echo "Claude didn't write $file." > "$RUNNER_TEMP/failure-reason"; exit 1; }
             cp "$RUNNER_TEMP/$file" "$RUNNER_TEMP/patch/"
           done
-          git format-patch --binary --output-directory "$RUNNER_TEMP/patch/commits" "origin/$INTEGRATION..HEAD"
+          git format-patch --binary --output-directory "$RUNNER_TEMP/patch/commits" "$base..HEAD"
       - id: scan-patch
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -317,9 +393,12 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      pr: ${{ steps.pr.outputs.number }}
     env:
       INTEGRATION: ${{ needs.prepare.outputs.integration }}
       BRANCH: ${{ needs.prepare.outputs.branch }}
+      RETRY_PR: ${{ needs.prepare.outputs.pr }}
       WORK: ${{ github.workspace }}/../work
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -340,6 +419,7 @@ jobs:
           name: patch-${{ inputs.issue }}
           path: ${{ runner.temp }}/patch
       # Hooks off: nothing from the patches runs. A commit-less or unappliable patch fails the job (and release runs).
+      # A retry applies its new commits on top of the PR's branch, so the push is a fast-forward.
       - name: Apply the commits
         env:
           APP_SLUG: ${{ needs.prepare.outputs.app-slug }}
@@ -348,10 +428,15 @@ jobs:
           shopt -s nullglob
           patches=("$RUNNER_TEMP"/patch/commits/*.patch)
           if (( ${#patches[@]} == 0 )); then echo "Claude produced no commits."; exit 1; fi
-          git worktree add -b "$BRANCH" "$WORK" HEAD
+          base=HEAD # the integration branch, not the worktree's HEAD
+          if [[ -n "$RETRY_PR" ]]; then
+            git fetch --no-tags --depth=1 origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+            base="origin/$BRANCH"
+          fi
+          git worktree add -b "$BRANCH" "$WORK" "$base"
           git -C "$WORK" -c core.hooksPath=/dev/null -c user.name="${APP_SLUG}[bot]" -c user.email="$APP_EMAIL" \
             am --quiet "${patches[@]}"
-          count=$(git rev-list --count "HEAD..$BRANCH") # HEAD here is the integration branch, not the worktree's
+          count=$(git rev-list --count "$base..$BRANCH")
           if (( count == 0 )); then echo "The patches carried no commits."; exit 1; fi
       # Contents and pull requests only, so the push triggers CI (GITHUB_TOKEN pushes trigger nothing). No workflows
       # permission: a Ticket that changes .github/workflows can't be pushed by the autopilot.
@@ -381,9 +466,14 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base "$INTEGRATION" --head "$BRANCH" \
-            --title "$(head -n1 "$RUNNER_TEMP/patch/pr-title.txt")" --body-file "$RUNNER_TEMP/patch/pr-body.md")
+          if [[ -n "$RETRY_PR" ]]; then
+            url=$(gh pr view "$RETRY_PR" --repo "$GITHUB_REPOSITORY" --json url --jq .url) # a retry reuses its PR
+          else
+            url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base "$INTEGRATION" --head "$BRANCH" \
+              --title "$(head -n1 "$RUNNER_TEMP/patch/pr-title.txt")" --body-file "$RUNNER_TEMP/patch/pr-body.md")
+          fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "number=${url##*/}" >> "$GITHUB_OUTPUT"
           echo "PR: $url" >> "$GITHUB_STEP_SUMMARY"
       - name: Kill switch
         env:
@@ -397,29 +487,99 @@ jobs:
 
   # Gives the claim back whenever prepare claimed and build or publish failed, was cancelled, timed out or was
   # skipped by the kill switch. The one write that runs even when the kill switch is off, so it has no switch.
+  # Only a real failure uses an attempt: the kill switch and a cancellation leave no marker, and a failure that
+  # classify-failure calls infrastructure (usage limit, 429/529, GitHub 5xx, lost runner) leaves an infra marker that
+  # only delays the next build. A timeout is the Agent's attempt. The second failed attempt also steps aside, the same
+  # way autopilot-pr-failed does.
   release:
     needs: [prepare, build, publish]
     if: always() && needs.prepare.outputs.claimed == 'true' && (needs.build.result != 'success' || needs.publish.result != 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
+      issues: read
+      # classify-failure reads this run's jobs, annotations, logs and session artifact.
+      actions: read
+      checks: read
+    env:
+      PR_NUMBER: ${{ needs.publish.outputs.pr || needs.prepare.outputs.pr }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # attempt, infra next=<ISO> or none. A classifier that can't read the run falls back to an attempt.
+      - id: verdict
+        name: Classify the failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ needs.build.result }}
+          PUBLISH: ${{ needs.publish.result }}
+        run: |
+          # Publish is skipped after a failed build too, so only a skip that followed a good build is the switch.
+          if [[ "$BUILD" == skipped || ("$BUILD" == success && "$PUBLISH" == skipped) ]]; then verdict=none # kill switch
+          else
+            verdict=$(node scripts/autopilot.mjs classify-failure --run "$GITHUB_RUN_ID" --issue "$ISSUE") || verdict=attempt
+            # A cancellation that wasn't a timeout uses nothing and waits for nothing.
+            if [[ "$BUILD" == cancelled || "$PUBLISH" == cancelled ]] && [[ "$verdict" != attempt ]]; then verdict=none; fi
+          fi
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+      # Always: the claim comes back even if classifying failed, and then the failure counts as an attempt.
       - name: Release the claim
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
           BUILD: ${{ needs.build.result }}
           PUBLISH: ${{ needs.publish.result }}
           BUILD_REASON: ${{ needs.build.outputs.failure-reason }}
+          VERDICT: ${{ steps.verdict.outputs.verdict }}
         run: |
           if [[ "$BUILD" == cancelled || "$PUBLISH" == cancelled ]]; then reason="The run was cancelled or timed out."
           elif [[ "$BUILD" == skipped ]]; then reason="The build didn't start (kill switch off)."
           elif [[ "$BUILD" != success ]]; then reason=${BUILD_REASON:-"The build failed."}
           elif [[ "$PUBLISH" == skipped ]]; then reason="Publishing didn't start (kill switch off)."
           else reason="Publishing the build (push, PR or auto-merge) failed."; fi
-          jq -nc --arg reason "$reason" --argjson issue "$ISSUE" '{time: (now | todate), level: "warn", module: "autopilot",
-            feature: "ticket", event: "autopilot.claim_released", correlation_id: env.CHUB_CORRELATION_ID,
-            issue: $issue, reason: $reason}' >&2
+          jq -nc --arg reason "$reason" --arg verdict "$VERDICT" --argjson issue "$ISSUE" '{time: (now | todate),
+            level: "warn", module: "autopilot", feature: "ticket", event: "autopilot.claim_released",
+            correlation_id: env.CHUB_CORRELATION_ID, issue: $issue, reason: $reason, verdict: $verdict}' >&2
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" \
-            --body "$(printf '<!-- autopilot:attempt failed -->\nAutopilot attempt failed: %s\n\nRun: %s\n' "$reason" "$run_url")"
+          pr_line=""
+          if [[ -n "$PR_NUMBER" ]]; then pr_line="PR: #$PR_NUMBER"$'\n'; fi
+          case "${VERDICT:-attempt}" in
+            "infra next="*)
+              gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$(printf \
+                '<!-- autopilot:attempt %s -->\nAutopilot hit an infrastructure failure; no attempt used.\n\nReason: %s\nRun: %s\n' \
+                "$VERDICT" "$reason" "$run_url")" ;;
+            attempt)
+              gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$(printf \
+                '<!-- autopilot:attempt failed -->\nAutopilot attempt failed.\n\nReason: %s\n%sRun: %s\n' \
+                "$reason" "$pr_line" "$run_url")" ;;
+          esac
           gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label in-progress --remove-assignee "@me"
+      - id: attempts
+        name: Count the attempts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTOPILOT_OWNER: ${{ vars.AUTOPILOT_OWNER || github.repository_owner }}
+        run: |
+          attempts=$(node scripts/autopilot.mjs attempts --issue "$ISSUE")
+          echo "next=$(jq -r .next <<<"$attempts")" >> "$GITHUB_OUTPUT"
+          jq -c . <<<"$attempts" > "$RUNNER_TEMP/attempts.json"
+      # Two real failures: the Ticket goes to the owner with both reasons, and the PR stops auto-merging as a draft.
+      - name: Step aside
+        if: steps.attempts.outputs.next == 'step-aside'
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+        run: |
+          owner=$(jq -r .notify "$RUNNER_TEMP/attempts.json")
+          jq -r --arg owner "$owner" --arg pr "$PR_NUMBER" '"@\($owner) the autopilot stepped aside on this Ticket after two failed attempts.\n\n"
+            + (.reasons | map("- " + (if type == "string" then . else tojson end)) | join("\n"))
+            + (if $pr == "" then "" else "\n\nPR: #\($pr) (now a draft)" end)
+            + "\n\nTo hand it back: remove `ready-for-human` and delete the `autopilot:attempt` comments."' \
+            "$RUNNER_TEMP/attempts.json" > "$RUNNER_TEMP/step-aside.md"
+          gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --add-label ready-for-human --add-assignee "$owner"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/step-aside.md"
+          if [[ -n "$PR_NUMBER" ]]; then gh pr ready "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --undo; fi
+          jq -nc --argjson issue "$ISSUE" --arg pr "$PR_NUMBER" --arg owner "$owner" '{time: (now | todate), level: "warn",
+            module: "autopilot", feature: "ticket", event: "autopilot.stepped_aside",
+            correlation_id: env.CHUB_CORRELATION_ID, issue: $issue, pr: $pr, notify: $owner}' >&2

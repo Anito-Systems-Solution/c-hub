@@ -1,0 +1,858 @@
+{
+  "issues?state=open&labels=spec&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 2,
+        "id": 6808558005,
+        "title": "M1 Activity record: Spec",
+        "labels": [
+          {
+            "name": "spec"
+          }
+        ],
+        "milestone": {
+          "number": 2,
+          "title": "M1 Activity record"
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      },
+      {
+        "number": 1,
+        "id": 6808557039,
+        "title": "M0 Foundations: Spec",
+        "labels": [
+          {
+            "name": "spec"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      }
+    ]
+  },
+  "issues?state=open&labels=in-progress&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 21,
+        "id": 6808580756,
+        "title": "M0-07b Web shell with sign-in and sign-out",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          },
+          {
+            "name": "in-progress"
+          }
+        ],
+        "assignees": [
+          {
+            "login": "oryznai-ai"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER",
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      },
+      {
+        "number": 29,
+        "id": 6808591728,
+        "title": "M0-15b Autopilot: scheduling, retries and caps",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          },
+          {
+            "name": "in-progress"
+          }
+        ],
+        "assignees": [
+          {
+            "login": "anthonykewl20"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER",
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      },
+      {
+        "number": 22,
+        "id": 6808580756,
+        "title": "Ticket 22",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          },
+          {
+            "name": "in-progress"
+          }
+        ],
+        "assignees": [
+          {
+            "login": "oryznai-ai"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER",
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      },
+      {
+        "number": 23,
+        "id": 6808580756,
+        "title": "Ticket 23",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          },
+          {
+            "name": "in-progress"
+          }
+        ],
+        "assignees": [
+          {
+            "login": "oryznai-ai"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER",
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      }
+    ]
+  },
+  "issues?state=open&labels=ready-for-human&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 19,
+        "id": 6808578146,
+        "title": "M0-14 GitHub sandbox and record/replay",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          },
+          {
+            "name": "ready-for-human"
+          }
+        ],
+        "assignees": [],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER",
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      }
+    ]
+  },
+  "actions/workflows/required.yml/runs?event=push&per_page=30": {
+    "status": 200,
+    "body": {
+      "total_count": 2,
+      "workflow_runs": [
+        {
+          "id": 47534531303,
+          "name": "required",
+          "path": ".github/workflows/required.yml",
+          "event": "push",
+          "status": "completed",
+          "conclusion": "failure",
+          "head_branch": "milestone/M0-foundations",
+          "created_at": "2026-12-05T15:09:16Z",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47534531303"
+        },
+        {
+          "id": 47536564711,
+          "name": "required",
+          "path": ".github/workflows/required.yml",
+          "event": "push",
+          "status": "completed",
+          "conclusion": "success",
+          "head_branch": "main",
+          "created_at": "2026-12-05T15:30:16Z",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47536564711"
+        }
+      ]
+    }
+  },
+  "compare/milestone/M0-foundations...main": {
+    "status": 200,
+    "body": {
+      "status": "ahead",
+      "ahead_by": 0,
+      "behind_by": 0,
+      "total_commits": 0
+    }
+  },
+  "issues/comments?since=2026-12-05T15:30:00.000Z&per_page=100": {
+    "status": 200,
+    "body": []
+  },
+  "issues/21/comments?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "id": 7440173221,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:09:19Z",
+        "body": "Claimed by @oryznai-ai (autopilot) on branch `ticket/21-web-shell-with-sign-in-and-sign-out` at 2026-12-05T15:09:19Z."
+      }
+    ]
+  },
+  "issues/29/comments?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "id": 7440100029,
+        "user": {
+          "login": "anthonykewl20"
+        },
+        "author_association": "MEMBER",
+        "created_at": "2026-12-05T14:01:19Z",
+        "body": "Claimed by @anthonykewl20 (claude) on branch `ticket/29-autopilot-scheduling-retries-and-caps` at 2026-12-05T14:01:18Z."
+      }
+    ]
+  },
+  "actions/workflows/autopilot-ticket.yml/runs?status=completed&per_page=30": {
+    "status": 200,
+    "body": {
+      "total_count": 3,
+      "workflow_runs": [
+        {
+          "id": 47535712817,
+          "name": "autopilot-ticket",
+          "display_title": "autopilot-ticket",
+          "path": ".github/workflows/autopilot-ticket.yml",
+          "event": "workflow_dispatch",
+          "status": "completed",
+          "head_branch": "main",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47535712817",
+          "conclusion": "failure",
+          "created_at": "2026-12-05T15:21:16Z"
+        },
+        {
+          "id": 47534509740,
+          "name": "autopilot-ticket",
+          "display_title": "autopilot-ticket",
+          "path": ".github/workflows/autopilot-ticket.yml",
+          "event": "workflow_dispatch",
+          "status": "completed",
+          "head_branch": "main",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47534509740",
+          "conclusion": "cancelled",
+          "created_at": "2026-12-05T15:09:03Z"
+        },
+        {
+          "id": 47542000023,
+          "name": "autopilot-ticket",
+          "display_title": "autopilot-ticket #23",
+          "path": ".github/workflows/autopilot-ticket.yml",
+          "event": "workflow_dispatch",
+          "status": "completed",
+          "head_branch": "main",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47542000023",
+          "conclusion": "success",
+          "created_at": "2026-12-05T14:00:00Z"
+        }
+      ]
+    }
+  },
+  "actions/runs/47534509740": {
+    "status": 200,
+    "body": {
+      "id": 47534509740,
+      "name": "autopilot-ticket",
+      "display_title": "autopilot-ticket",
+      "path": ".github/workflows/autopilot-ticket.yml",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "head_branch": "main",
+      "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47534509740",
+      "conclusion": "cancelled",
+      "created_at": "2026-12-05T15:09:03Z",
+      "updated_at": "2026-12-05T15:09:03Z"
+    }
+  },
+  "actions/runs/47534509740/jobs?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 3,
+      "jobs": [
+        {
+          "id": 145718840756,
+          "name": "prepare",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-05T15:09:06Z",
+          "completed_at": "2026-12-05T15:09:23Z"
+        },
+        {
+          "id": 145718935295,
+          "name": "build",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "started_at": "2026-12-05T15:09:24Z",
+          "completed_at": "2026-12-05T15:14:38Z"
+        },
+        {
+          "id": 145720568239,
+          "name": "release",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    }
+  },
+  "actions/runs/47534509740/artifacts?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 0,
+      "artifacts": []
+    }
+  },
+  "check-runs/145718935295/annotations": {
+    "status": 200,
+    "body": [
+      {
+        "path": ".github",
+        "start_line": 1,
+        "end_line": 1,
+        "annotation_level": "failure",
+        "title": "",
+        "message": "The runner has received a shutdown signal. This can happen when the runner service is stopped, or a manually started runner is canceled."
+      }
+    ]
+  },
+  "pulls?state=open&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 220,
+        "title": "fix(scripts): scan-bundle redacts tokens right after an escaped newline",
+        "state": "open",
+        "user": {
+          "login": "c-hub-autopilot[bot]",
+          "type": "Bot"
+        },
+        "head": {
+          "ref": "ticket/214-scan-bundle-redacts-tokens-right-after-an-escaped-newline",
+          "sha": "50c8ab0d6701839e794848c12f21b4889bee8701"
+        },
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "labels": [],
+        "draft": true
+      },
+      {
+        "number": 222,
+        "title": "feat(web): web shell",
+        "state": "open",
+        "user": {
+          "login": "c-hub-autopilot[bot]",
+          "type": "Bot"
+        },
+        "head": {
+          "ref": "ticket/21-web-shell-with-sign-in-and-sign-out",
+          "sha": "1111111111111111111111111111111111111111"
+        },
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "labels": [],
+        "draft": false
+      },
+      {
+        "number": 223,
+        "title": "feat(x): handed over",
+        "state": "open",
+        "user": {
+          "login": "c-hub-autopilot[bot]",
+          "type": "Bot"
+        },
+        "head": {
+          "ref": "ticket/19-handed-over",
+          "sha": "2222222222222222222222222222222222222222"
+        },
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "labels": [],
+        "draft": false
+      }
+    ]
+  },
+  "pulls/220": {
+    "status": 200,
+    "body": {
+      "number": 220,
+      "title": "fix(scripts): scan-bundle redacts tokens right after an escaped newline",
+      "state": "open",
+      "user": {
+        "login": "c-hub-autopilot[bot]",
+        "type": "Bot"
+      },
+      "head": {
+        "ref": "ticket/214-scan-bundle-redacts-tokens-right-after-an-escaped-newline",
+        "sha": "50c8ab0d6701839e794848c12f21b4889bee8701"
+      },
+      "base": {
+        "ref": "milestone/M0-foundations"
+      },
+      "labels": [],
+      "mergeable_state": "dirty",
+      "updated_at": "2026-12-05T14:31:00Z"
+    }
+  },
+  "commits/50c8ab0d6701839e794848c12f21b4889bee8701/check-runs?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 3,
+      "check_runs": [
+        {
+          "id": 145727587035,
+          "name": "budget",
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "2026-12-05T14:28:13Z"
+        },
+        {
+          "id": 145727038738,
+          "name": "acceptance (4)",
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "2026-12-05T14:27:20Z"
+        },
+        {
+          "id": 145727038901,
+          "name": "all-checks",
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "2026-12-05T14:29:30Z"
+        }
+      ]
+    }
+  },
+  "actions/runs/47534531303/jobs?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 1,
+      "jobs": [
+        {
+          "id": 145718903284,
+          "name": "all-checks",
+          "status": "completed",
+          "conclusion": "failure",
+          "started_at": "2026-12-05T15:09:20Z",
+          "completed_at": "2026-12-05T15:09:31Z"
+        }
+      ]
+    }
+  },
+  "milestones?state=open&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 1,
+        "title": "M0 Foundations"
+      },
+      {
+        "number": 2,
+        "title": "M1 Activity record"
+      }
+    ]
+  },
+  "issues?state=open&labels=bug&per_page=100": {
+    "status": 200,
+    "body": []
+  },
+  "issues/19/events?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "event": "labeled",
+        "label": {
+          "name": "ticket"
+        },
+        "actor": {
+          "login": "anthonykewl20"
+        },
+        "created_at": "2026-12-04T07:49:28Z"
+      },
+      {
+        "event": "labeled",
+        "label": {
+          "name": "in-progress"
+        },
+        "actor": {
+          "login": "anthonykewl20"
+        },
+        "created_at": "2026-12-04T09:01:14Z"
+      },
+      {
+        "event": "unlabeled",
+        "label": {
+          "name": "in-progress"
+        },
+        "actor": {
+          "login": "anthonykewl20"
+        },
+        "created_at": "2026-12-04T10:30:00Z"
+      },
+      {
+        "event": "labeled",
+        "label": {
+          "name": "ready-for-human"
+        },
+        "actor": {
+          "login": "anthonykewl20"
+        },
+        "created_at": "2026-12-04T10:30:00Z"
+      },
+      {
+        "event": "unassigned",
+        "label": null,
+        "actor": {
+          "login": "anthonykewl20"
+        },
+        "created_at": "2026-12-04T10:30:01Z"
+      }
+    ]
+  },
+  "issues/19/parent": {
+    "status": 200,
+    "body": {
+      "number": 1,
+      "id": 6808557039,
+      "title": "M0 Foundations: Spec",
+      "labels": [
+        {
+          "name": "spec"
+        }
+      ],
+      "milestone": {
+        "number": 1,
+        "title": "M0 Foundations"
+      },
+      "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+    }
+  },
+  "issues/1/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 19,
+        "id": 6808578146,
+        "title": "M0-14 GitHub sandbox and record/replay",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          },
+          {
+            "name": "ready-for-human"
+          }
+        ],
+        "assignees": [],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER",
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      },
+      {
+        "number": 20,
+        "id": 6808579315,
+        "title": "M0-07a Sign in with GitHub",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          }
+        ],
+        "assignees": [],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER",
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      },
+      {
+        "number": 21,
+        "id": 6808580756,
+        "title": "M0-07b Web shell with sign-in and sign-out",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          },
+          {
+            "name": "in-progress"
+          }
+        ],
+        "assignees": [
+          {
+            "login": "oryznai-ai"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER",
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      },
+      {
+        "number": 29,
+        "id": 6808591728,
+        "title": "M0-15b Autopilot: scheduling, retries and caps",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          },
+          {
+            "name": "in-progress"
+          }
+        ],
+        "assignees": [
+          {
+            "login": "anthonykewl20"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER",
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      }
+    ]
+  },
+  "issues/19/dependencies/blocking?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 20,
+        "id": 6808579315,
+        "title": "M0-07a Sign in with GitHub",
+        "state": "open",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          }
+        ],
+        "assignees": [],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "author_association": "MEMBER",
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      }
+    ]
+  },
+  "issues/2/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 32,
+        "id": 6808595661,
+        "title": "M1-01 Event protocol and ingest",
+        "state": "open"
+      },
+      {
+        "number": 33,
+        "id": 6808596728,
+        "title": "M1-02 Redaction port",
+        "state": "open"
+      }
+    ]
+  },
+  "actions/workflows/autopilot-ticket.yml/runs?status=queued&per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 0,
+      "workflow_runs": []
+    }
+  },
+  "actions/workflows/autopilot-ticket.yml/runs?status=in_progress&per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 0,
+      "workflow_runs": []
+    }
+  },
+  "actions/workflows/autopilot-ticket.yml/runs?status=pending&per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 1,
+      "workflow_runs": [
+        {
+          "id": 47542000022,
+          "name": "autopilot-ticket",
+          "display_title": "autopilot-ticket #22",
+          "path": ".github/workflows/autopilot-ticket.yml",
+          "event": "workflow_dispatch",
+          "status": "pending",
+          "head_branch": "main",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47542000022",
+          "conclusion": null,
+          "created_at": "2026-12-05T15:20:00Z"
+        }
+      ]
+    }
+  },
+  "actions/workflows/autopilot-ticket.yml/runs?status=waiting&per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 0,
+      "workflow_runs": []
+    }
+  },
+  "actions/workflows/autopilot-ticket.yml/runs?status=requested&per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 0,
+      "workflow_runs": []
+    }
+  },
+  "issues/19/comments?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T10:00:00Z",
+        "body": "<!-- autopilot:deferred -->\n@Anito-Systems-Solution this Ticket waited for a person for over a day, so the autopilot deferred it to the next milestone (Spec #2)."
+      }
+    ]
+  },
+  "issues?state=closed&labels=bug&since=2026-12-05T15:09:16Z&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 225,
+        "title": "Integration branch milestone/M0-foundations is red",
+        "state": "closed",
+        "labels": [
+          {
+            "name": "bug"
+          }
+        ],
+        "closed_at": "2026-12-05T15:40:00Z"
+      }
+    ]
+  },
+  "pulls?state=closed&base=milestone/M0-foundations&head=Anito-Systems-Solution:main&per_page=100": {
+    "status": 200,
+    "body": []
+  },
+  "issues/22/comments?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "id": 7440173221,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:20:10Z",
+        "body": "Claimed by @oryznai-ai (autopilot) on branch `ticket/22-x` at 2026-12-05T15:20:10Z."
+      }
+    ]
+  },
+  "issues/23/comments?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "id": 7440173221,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T14:00:10Z",
+        "body": "Claimed by @oryznai-ai (autopilot) on branch `ticket/23-x` at 2026-12-05T14:00:10Z."
+      }
+    ]
+  },
+  "pulls/222": {
+    "status": 200,
+    "body": {
+      "number": 222,
+      "title": "fix(scripts): scan-bundle redacts tokens right after an escaped newline",
+      "state": "open",
+      "user": {
+        "login": "c-hub-autopilot[bot]",
+        "type": "Bot"
+      },
+      "head": {
+        "ref": "ticket/21-web-shell-with-sign-in-and-sign-out",
+        "sha": "1111111111111111111111111111111111111111"
+      },
+      "base": {
+        "ref": "milestone/M0-foundations"
+      },
+      "labels": [],
+      "mergeable_state": "clean",
+      "updated_at": "2026-12-05T14:31:00Z",
+      "draft": false
+    }
+  }
+}

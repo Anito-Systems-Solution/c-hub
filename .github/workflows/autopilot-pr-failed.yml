@@ -1,0 +1,131 @@
+name: autopilot-pr-failed
+
+# Counts a red PR as a failed attempt (ADR 0013, working-on-tickets.md §The autopilot): when `required / all-checks`
+# fails on an autopilot PR from ticket/<n>-* or bug/<n>-*, the Ticket gets a `<!-- autopilot:attempt failed -->`
+# comment, loses `in-progress` and is unassigned, so the dispatcher retries it on the same PR. On the second failure
+# (`autopilot.mjs attempts` says step-aside) it gets `ready-for-human`, goes to the owner and the PR becomes a draft.
+#
+# Kill switch (CHUB_AUTOPILOT_ENABLED): the job's `if:` checks it and `autopilot.mjs enabled` runs before any write.
+# create-github-app-token can't request the repository-variables permission, so the token the switch reads with
+# (guard-token) carries the installation's own permissions and is only ever handed to the trusted `enabled` command.
+on:
+  workflow_run:
+    workflows: [required]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autopilot-pr-failed-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+env:
+  CHUB_CORRELATION_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  mark:
+    if: >-
+      vars.CHUB_AUTOPILOT_ENABLED == 'true' && github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (startsWith(github.event.workflow_run.head_branch, 'ticket/') ||
+       startsWith(github.event.workflow_run.head_branch, 'bug/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    env:
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      FAILED_RUN: ${{ github.event.workflow_run.html_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - id: guard-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AUTOPILOT_APP_ID }}
+          private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
+      - id: enabled
+        name: Kill switch
+        env:
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
+        run: node scripts/autopilot.mjs enabled
+      # Only an open PR the App opened, for an issue the autopilot still holds (`in-progress`), counts: a rerun of an
+      # already-marked failure, or a person's PR on a ticket/ branch, is left alone.
+      - id: resolve
+        name: Find the Ticket and the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_SLUG: ${{ steps.guard-token.outputs.app-slug }}
+        run: |
+          [[ "$HEAD_BRANCH" =~ ^(ticket|bug)/([0-9]+)- ]] || { echo "Not a Ticket branch: $HEAD_BRANCH"; exit 0; }
+          issue=${BASH_REMATCH[2]}
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${HEAD_BRANCH}" \
+            | jq -r --arg bot "${APP_SLUG}[bot]" '[.[] | select(.user.login == $bot)][0].number // empty')
+          if [[ -z "$pr" ]]; then echo "No open autopilot PR from $HEAD_BRANCH." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          held=$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" \
+            --jq '.state == "open" and any(.labels[]; .name == "in-progress")')
+          if [[ "$held" != true ]]; then echo "#$issue isn't held by the autopilot; nothing to mark." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+      # The failure-marking steps run even when an earlier one failed, but never past a closed kill switch.
+      - name: Mark the attempt failed
+        if: always() && steps.enabled.outcome == 'success' && steps.resolve.outputs.issue != ''
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          ISSUE: ${{ steps.resolve.outputs.issue }}
+          PR: ${{ steps.resolve.outputs.pr }}
+        run: |
+          reason="required / all-checks failed on the PR."
+          jq -nc --arg reason "$reason" --argjson issue "$ISSUE" --argjson pr "$PR" '{time: (now | todate), level: "warn",
+            module: "autopilot", feature: "ticket", event: "autopilot.attempt_failed",
+            correlation_id: env.CHUB_CORRELATION_ID, issue: $issue, pr: $pr, reason: $reason}' >&2
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$(printf \
+            '<!-- autopilot:attempt failed -->\nAutopilot attempt failed.\n\nReason: %s\nPR: #%s\nRun: %s\n' \
+            "$reason" "$PR" "$FAILED_RUN")"
+      - name: Release the claim
+        if: always() && steps.enabled.outcome == 'success' && steps.resolve.outputs.issue != ''
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          ISSUE: ${{ steps.resolve.outputs.issue }}
+        run: gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label in-progress --remove-assignee "@me"
+      - id: attempts
+        name: Count the attempts
+        if: always() && steps.enabled.outcome == 'success' && steps.resolve.outputs.issue != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ steps.resolve.outputs.issue }}
+          AUTOPILOT_OWNER: ${{ vars.AUTOPILOT_OWNER || github.repository_owner }}
+        run: |
+          attempts=$(node scripts/autopilot.mjs attempts --issue "$ISSUE")
+          echo "next=$(jq -r .next <<<"$attempts")" >> "$GITHUB_OUTPUT"
+          jq -c . <<<"$attempts" > "$RUNNER_TEMP/attempts.json"
+      # Two real failures: the Ticket goes to the owner with both reasons, and the PR stops auto-merging as a draft.
+      - name: Kill switch
+        if: always() && steps.attempts.outputs.next == 'step-aside'
+        env:
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
+        run: node scripts/autopilot.mjs enabled
+      - name: Step aside
+        if: always() && steps.attempts.outputs.next == 'step-aside'
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          ISSUE: ${{ steps.resolve.outputs.issue }}
+          PR: ${{ steps.resolve.outputs.pr }}
+        run: |
+          owner=$(jq -r .notify "$RUNNER_TEMP/attempts.json")
+          jq -r --arg owner "$owner" --arg pr "$PR" '"@\($owner) the autopilot stepped aside on this Ticket after two failed attempts.\n\n"
+            + (.reasons | map("- " + (if type == "string" then . else tojson end)) | join("\n"))
+            + "\n\nPR: #\($pr) (now a draft)\n\nTo hand it back: remove `ready-for-human` and delete the `autopilot:attempt` comments."' \
+            "$RUNNER_TEMP/attempts.json" > "$RUNNER_TEMP/step-aside.md"
+          gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --add-label ready-for-human --add-assignee "$owner"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/step-aside.md"
+          gh pr ready "$PR" --repo "$GITHUB_REPOSITORY" --undo
+          jq -nc --argjson issue "$ISSUE" --argjson pr "$PR" --arg owner "$owner" '{time: (now | todate), level: "warn",
+            module: "autopilot", feature: "ticket", event: "autopilot.stepped_aside",
+            correlation_id: env.CHUB_CORRELATION_ID, issue: $issue, pr: $pr, notify: $owner}' >&2

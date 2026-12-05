@@ -121,7 +121,18 @@ test("M0-15a/AC6 The claim comes back whenever build or publish didn't succeed (
   const release = releaseJob?.steps.find((step) => step.name === "Release the claim");
   expect(release?.run).toContain("<!-- autopilot:attempt failed -->");
   expect(release?.run).toContain("--remove-label in-progress --remove-assignee");
+  expectOnlyRealFailuresMarked(releaseJob?.steps ?? []);
 });
+
+/** Only a real failure uses an attempt: infra gets its own marker; the kill switch and a cancellation none. */
+function expectOnlyRealFailuresMarked(releaseSteps: Step[]): void {
+  const release = releaseSteps.find((step) => step.name === "Release the claim");
+  const verdict = releaseSteps.find((step) => step.id === "verdict");
+  expect(release?.run).toContain("<!-- autopilot:attempt %s -->");
+  expect(release?.env?.["VERDICT"]).toBe("${{ steps.verdict.outputs.verdict }}");
+  expect(verdict?.run).toContain('node scripts/autopilot.mjs classify-failure --run "$GITHUB_RUN_ID" --issue "$ISSUE"');
+  expect(verdict?.run).toContain("verdict=none");
+}
 
 test("M0-15a/AC6 Claude's runner holds no write token; publish applies its patches with no hooks", () => {
   const build = JSON.stringify(ticket().jobs["build"]);
