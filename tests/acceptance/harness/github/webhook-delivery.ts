@@ -8,7 +8,7 @@ import { realSandboxRepo, type ProxySession } from "./proxy-session.js";
 import { startedProxy } from "./replay-proxy.js";
 
 /** GitHub's `X-Hub-Signature-256`: `sha256=` and the hex HMAC of the raw body. */
-export function sign(payload: string, secret: string): string {
+function sign(payload: string, secret: string): string {
   return `sha256=${createHmac("sha256", secret).update(payload).digest("hex")}`;
 }
 
