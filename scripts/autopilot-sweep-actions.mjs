@@ -4,6 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { log, repoName } from "./autopilot-github.mjs";
 import { DEFERRED_MARKER, SYNC_BRANCH } from "./autopilot-sweep-read.mjs";
+import { buildSyncHead } from "./autopilot-sync.mjs";
 
 const GITHUB_TIMEOUT_MS = 30_000;
 const RESET = "To hand it back: remove `ready-for-human` and delete the `autopilot:attempt` comments.";
@@ -69,19 +70,54 @@ function fileRedBug(action, w) {
   w.api("POST", "issues", { title: action.title, body, labels: action.labels, ...milestone });
 }
 
+/** The git calls buildSyncHead needs, made through GitHub's API. */
+function githubGit(w) {
+  return {
+    treeOf: (sha) => w.get(`git/commits/${sha}`).tree.sha,
+    commit: (tree, parents, message) => JSON.parse(w.api("POST", "git/commits", { message, tree, parents })).sha,
+    branch: (name, sha) => w.api("POST", "git/refs", { ref: `refs/heads/${name}`, sha }),
+    merge: (name, head, message) => {
+      try {
+        w.api("POST", "merges", { base: name, head, commit_message: message });
+        return { merged: true };
+      } catch (error) {
+        log.warn("autopilot.sync_conflict", { branch: name, main: head, error: error.message });
+        return { conflict: true, reason: error.message };
+      }
+    },
+  };
+}
+
+function flagSyncConflict(action, w, reason = "it conflicts") {
+  w.pr("edit", action.pr, ["--add-label", "ready-for-human"]);
+  w.pr("comment", action.pr, [
+    "--body",
+    `@${action.notify} this sync PR can't merge into \`${action.base}\` (${reason}) and needs a person to resolve it.`,
+  ]);
+}
+
 /**
- * Opens the sync PR from `sync/main-<sha>`, a branch on a new commit with main's tree whose only parent is main's
- * head. autopilot-ticket runs dispatch at main, so their check runs attach to main's head commit; a PR whose head is
- * that commit would pick them up, and `required / all-checks` would wait for and fail with them.
+ * Opens the sync PR from `sync/main-<sha>`, named for the main commit it carries. Its head merges main into the
+ * integration branch with the last synced main commit as the merge base (autopilot-sync.mjs), so only main's new
+ * commits apply. It is never main's head commit: autopilot-ticket runs dispatch at main, so their check runs attach to
+ * main's head, and a PR whose head is that commit would pick them up and fail `required / all-checks`.
+ *
+ * When that merge fails (a real conflict, or GitHub refuses it), the branch is moved to a commit with main's tree on
+ * main's head, the PR opened anyway and flagged `ready-for-human` with the reason.
  */
 function syncPr(action, w) {
   const main = w.get(`commits/${action.from}`);
-  const commit = JSON.parse(
-    w.api("POST", "git/commits", { message: action.title, tree: main.commit.tree.sha, parents: [main.sha] }),
-  );
+  const base = w.get(`git/ref/heads/${action.base}`).object.sha;
   const head = `${SYNC_BRANCH}${main.sha.slice(0, 7)}`;
-  w.api("POST", "git/refs", { ref: `refs/heads/${head}`, sha: commit.sha });
-  const body = `\`main\` has ${action.ahead_by} commit(s) that \`${action.base}\` lacks, up to ${main.sha}. Opened by the autopilot sweep.`;
+  const git = githubGit(w);
+  const { last_synced: lastSynced, title } = action;
+  const built = buildSyncHead(git, { base, main: main.sha, lastSynced, branch: head, title });
+  if (built.conflict) {
+    const sha = git.commit(main.commit.tree.sha, [main.sha], title);
+    w.api("PATCH", `git/refs/heads/${head}`, { sha, force: true });
+  }
+  const since = lastSynced ? ` since ${lastSynced}` : "";
+  const body = `\`main\` has ${action.ahead_by} commit(s)${since} that \`${action.base}\` lacks, up to ${main.sha}. Opened by the autopilot sweep.`;
   const url = gh([
     "pr",
     "create",
@@ -92,19 +128,16 @@ function syncPr(action, w) {
     "--head",
     head,
     "--title",
-    action.title,
+    title,
     "--body",
     body,
   ]);
-  w.pr("merge", url, ["--auto", "--squash"]);
-}
-
-function flagSyncConflict(action, w) {
-  w.pr("edit", action.pr, ["--add-label", "ready-for-human"]);
-  w.pr("comment", action.pr, [
-    "--body",
-    `@${action.notify} this sync PR conflicts with \`${action.base}\` and needs a person to resolve it.`,
-  ]);
+  if (!built.conflict) {
+    w.pr("merge", url, ["--auto", "--squash"]);
+    return;
+  }
+  const resolve = lastSynced ? `; merge main with ${lastSynced} as the merge base` : "";
+  flagSyncConflict({ ...action, pr: url }, w, `${built.reason}${resolve}`);
 }
 
 function defer(action, w) {
@@ -130,7 +163,7 @@ const EXECUTORS = {
   "mark-conflict": markConflict,
   "file-red-bug": fileRedBug,
   "sync-pr": syncPr,
-  "flag-sync-conflict": flagSyncConflict,
+  "flag-sync-conflict": (action, w) => flagSyncConflict(action, w),
   defer,
 };
 
