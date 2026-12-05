@@ -36,7 +36,8 @@ const tsconfig = `${JSON.stringify(
 
 function requireName(value, label, pattern = kebab) {
   if (!value) throw new UsageError(`Missing ${label}.`);
-  if (!pattern.test(value)) throw new UsageError(`${label} "${value}" must be ${pattern === kebab ? "kebab-case" : "snake_case verb_object"}.`);
+  if (!pattern.test(value))
+    throw new UsageError(`${label} "${value}" must be ${pattern === kebab ? "kebab-case" : "snake_case verb_object"}.`);
   return value;
 }
 
@@ -49,14 +50,17 @@ function requireModule(module) {
 
 function requireFeatureName(feature) {
   requireName(feature, "feature");
-  if (reservedFeatures.includes(feature)) throw new UsageError(`"${feature}" can't be a feature name; pick a glossary term.`);
+  if (reservedFeatures.includes(feature))
+    throw new UsageError(`"${feature}" can't be a feature name; pick a glossary term.`);
   return feature;
 }
 
 function requireFeature(module, feature) {
   requireFeatureName(feature);
   if (!existsSync(join(root, module, "src", feature, "index.ts"))) {
-    throw new UsageError(`No feature "${feature}" in ${module}. Create it first: pnpm new feature ${module} ${feature}`);
+    throw new UsageError(
+      `No feature "${feature}" in ${module}. Create it first: pnpm new feature ${module} ${feature}`,
+    );
   }
   return feature;
 }
@@ -131,7 +135,11 @@ const kinds = {
 
 function main([kind, ...args]) {
   if (!Object.hasOwn(kinds, kind ?? "")) {
-    throw new UsageError(`Unknown kind "${kind ?? ""}". Kinds: ${Object.values(kinds).map((k) => k.usage).join(" | ")}`);
+    throw new UsageError(
+      `Unknown kind "${kind ?? ""}". Kinds: ${Object.values(kinds)
+        .map((k) => k.usage)
+        .join(" | ")}`,
+    );
   }
   const files = kinds[kind].plan(...args);
   const existing = files.find(([path]) => existsSync(join(root, path)));

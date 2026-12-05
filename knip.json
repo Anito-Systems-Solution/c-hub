@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": ["tests/fixtures/**", "**/src/lifted/**"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs", "tests/acceptance/**/*.test.ts"],
+      "project": ["scripts/**", "tests/**/*.ts", "eslint-rules/**", "*.{js,ts,cjs}"]
+    },
+    "{apps,packages}/*": {}
+  },
+  "ignoreBinaries": ["actionlint", "uv"]
+}
