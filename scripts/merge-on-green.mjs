@@ -104,12 +104,36 @@ function runOf(check) {
   return { runId, attempt: ghJson(["api", `repos/${repo}/actions/runs/${runId}`, "--jq", "{a:.run_attempt}"]).a };
 }
 
-function escalate(pr, reason) {
+function escalate(pr, reason, nextStep = "Fix it and push") {
   if (pr.labels.includes(HUMAN_LABEL)) return;
   const owner = process.env.OWNER ? `@${process.env.OWNER} ` : "";
-  const body = `${owner}merge-on-green can't merge this PR on its own: ${reason}.\n\nFix it and push; merge-on-green merges it as soon as every check is green, and removes \`${HUMAN_LABEL}\`.`;
+  const body = `${owner}merge-on-green can't merge this PR on its own: ${reason}.\n\n${nextStep}; merge-on-green merges it as soon as every check is green, and removes \`${HUMAN_LABEL}\`.`;
   act(["pr", "edit", String(pr.number), "--repo", repo, "--add-label", HUMAN_LABEL]);
   act(["pr", "comment", String(pr.number), "--repo", repo, "--body-file", "-"], { input: body });
+}
+
+// GitHub refuses an App token a commit that changes a workflow file unless the App has the `workflows` permission, and
+// a branch update's merge commit does whenever it brings a change to `.github/workflows/` in from main (#238). That
+// isn't an error in the sweep: like a conflict, only a person can update such a branch.
+const WORKFLOW_REFUSAL = /refusing to allow a GitHub App to create or update workflow/;
+const REFUSED_UPDATE = {
+  reason:
+    "GitHub won't let the autopilot App update this branch from `main`, because the update changes a workflow file",
+  nextStep: 'Update the branch by hand with the "Update branch" button on this PR',
+};
+
+/** Updates the PR's branch from main: "updated", or "refused" when the update changes a workflow file. */
+function updateBranch(pr) {
+  const args = ["api", "-X", "PUT", `repos/${repo}/pulls/${pr.number}/update-branch`];
+  try {
+    act([...args, "-f", `expected_head_sha=${pr.headRefOid}`], { token: process.env.APP_TOKEN });
+    return "updated";
+  } catch (error) {
+    const stderr = String(error.stderr ?? "");
+    if (!WORKFLOW_REFUSAL.test(stderr)) throw error;
+    log.warn("merge_on_green.update_refused", { pr: pr.number, error: stderr.trim() });
+    return "refused";
+  }
 }
 
 function step(pr, workflows) {
@@ -127,12 +151,7 @@ function step(pr, workflows) {
     const args = ["pr", "merge", number, "--repo", repo, "--squash", "--match-head-commit", pr.headRefOid];
     act(args, { token: process.env.APP_TOKEN });
   } else if (decision.action === "update") {
-    act(
-      ["api", "-X", "PUT", `repos/${repo}/pulls/${number}/update-branch`, "-f", `expected_head_sha=${pr.headRefOid}`],
-      {
-        token: process.env.APP_TOKEN,
-      },
-    );
+    if (updateBranch(pr) === "refused") return escalate(pr, REFUSED_UPDATE.reason, REFUSED_UPDATE.nextStep);
   } else if (decision.action === "rerun") {
     for (const runId of new Set(checks.filter((check) => check.runId && check.attempt < 2).map((c) => c.runId))) {
       act(["run", "rerun", runId, "--failed", "--repo", repo]);

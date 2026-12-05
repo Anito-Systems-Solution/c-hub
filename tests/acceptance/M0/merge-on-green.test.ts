@@ -1,9 +1,10 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { parse } from "yaml";
-import { repoRoot } from "./repo-fixture.js";
+import { jsonLines, repoRoot } from "./repo-fixture.js";
 
 interface Check {
   name: string;
@@ -72,5 +73,67 @@ describe("merge-on-green: no PR waits silently", () => {
       on: { workflow_run: { workflows: string[] } };
     };
     expect([...self.on.workflow_run.workflows].sort()).toEqual(required);
+  });
+});
+
+interface GhCall {
+  line: string;
+  token: string;
+  body?: string;
+}
+
+/** Runs one merge-on-green sweep against a recording in tests/fixtures/recorded/github/merge-on-green. */
+function sweep(recordingName: string) {
+  const dir = mkdtempSync(join(tmpdir(), "chub-merge-on-green-"));
+  // A `gh` on PATH that serves the recording (tests/acceptance/M0/fake-gh.mjs) instead of calling GitHub.
+  writeFileSync(join(dir, "gh"), `#!/bin/sh\nexec node "${join(import.meta.dirname, "fake-gh.mjs")}" "$@"\n`);
+  chmodSync(join(dir, "gh"), 0o755);
+  const result = spawnSync("node", [script], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: `${dir}${delimiter}${process.env.PATH ?? ""}`,
+      GH_RECORDING: join(repoRoot, "tests/fixtures/recorded/github/merge-on-green", recordingName),
+      GH_CALLS: join(dir, "calls.jsonl"),
+      GITHUB_REPOSITORY: "Anito-Systems-Solution/c-hub",
+      GH_TOKEN: "workflow-token",
+      APP_TOKEN: "app-token",
+      OWNER: "owner",
+    },
+  });
+  const callsFile = join(dir, "calls.jsonl");
+  const calls = existsSync(callsFile)
+    ? readFileSync(callsFile, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as GhCall)
+    : [];
+  return { status: result.status, logs: jsonLines(result.stdout), calls, stderr: result.stderr };
+}
+
+describe("merge-on-green: GitHub refuses a branch update that changes a workflow file (#238)", () => {
+  test("BUG-238/AC1 the PR goes to a person with an 'Update branch' comment, and the sweep goes on green", () => {
+    const result = sweep("update-refused.json");
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.logs.filter((line) => line.event === "merge_on_green.failed")).toEqual([]);
+    expect(result.logs).toContainEqual(expect.objectContaining({ event: "merge_on_green.update_refused", pr: 234 }));
+    const lines = result.calls.map((call) => call.line);
+    expect(lines).toContain("pr edit 234 --repo Anito-Systems-Solution/c-hub --add-label ready-for-human");
+    const comment = result.calls.find((call) => call.line.startsWith("pr comment 234"));
+    expect(comment?.body).toContain("@owner");
+    expect(comment?.body).toContain("Update branch");
+    expect(comment?.body).toContain("workflow file");
+    const updated = result.calls.find((call) => call.line.includes("pulls/232/update-branch"));
+    expect(updated?.token).toBe("app-token");
+  });
+
+  test("BUG-238/AC2 a PR already with a person stays quiet on later sweeps (sad path)", () => {
+    const result = sweep("update-refused-labelled.json");
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.logs).toContainEqual(expect.objectContaining({ event: "merge_on_green.update_refused", pr: 234 }));
+    const lines = result.calls.map((call) => call.line);
+    // No new comment, and `ready-for-human` stays on until the branch is up to date.
+    expect(lines.filter((line) => /^pr (edit|comment) 234 /.test(line))).toEqual([]);
   });
 });
