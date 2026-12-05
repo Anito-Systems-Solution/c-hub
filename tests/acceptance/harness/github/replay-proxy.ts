@@ -3,7 +3,7 @@
 // API calls use its root; web calls (the OAuth browser leg) use `<root>/_web`. Each scenario opens a session.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { onFileEnd, onScenarioCheck, onScenarioFailure } from "../failure-bundle.js";
 import { collectLogs } from "../secret-leak-check.js";
@@ -35,7 +35,8 @@ export class ReplayProxy {
   private scenarioLines: LogLine[] = [];
   /** Problems outside any session (the server called GitHub between scenarios), failing the next check. */
   private orphanProblems: string[] = [];
-  private readonly savedCassettes: { source: string; text: string }[] = [];
+  /** Cassettes replayed or recorded in this file, keyed by path, so the leak check reads committed ones too. */
+  private readonly cassetteTexts = new Map<string, string>();
 
   private readonly server: Server = createServer((request, response) => {
     this.handle(request, response).catch((error: unknown) => {
@@ -71,10 +72,6 @@ export class ReplayProxy {
     return this.session;
   }
 
-  get hasSession(): boolean {
-    return this.session !== undefined;
-  }
-
   /** Opens a scenario's session (describeEachSandbox does this per kind). */
   begin(options: SessionOptions): ProxySession {
     this.session = new ProxySession(options);
@@ -86,8 +83,7 @@ export class ReplayProxy {
   /** Ends the session, writing its cassette in record mode, and returns the problems that fail the scenario. */
   end(): string[] {
     const problems = [...this.orphanProblems, ...(this.session?.finish() ?? [])];
-    if (this.session?.savedText !== undefined)
-      this.savedCassettes.push({ source: `cassette ${this.session.cassettePath}`, text: this.session.savedText });
+    if (this.session !== undefined) this.keepCassetteText(this.session);
     this.session = undefined;
     this.orphanProblems = [];
     return problems;
@@ -104,10 +100,21 @@ export class ReplayProxy {
     this.fileLines.push(stamped);
   }
 
-  /** Everything the leak check reads: the proxy log and every cassette written in this file. */
+  /** Everything the leak check reads: the proxy log and every cassette replayed or written in this file. */
   leakSources(): { source: string; text: string }[] {
     const text = this.fileLines.map((line) => JSON.stringify(line)).join("\n");
-    return [{ source: "github proxy log", text }, ...this.savedCassettes];
+    const cassettes = [...this.cassetteTexts].map(([path, cassette]) => ({
+      source: `cassette ${path}`,
+      text: cassette,
+    }));
+    return [{ source: "github proxy log", text }, ...cassettes];
+  }
+
+  private keepCassetteText(session: ProxySession): void {
+    const { cassettePath, savedText } = session;
+    if (savedText !== undefined) this.cassetteTexts.set(cassettePath, savedText);
+    else if (session.mode === "replay" && existsSync(cassettePath))
+      this.cassetteTexts.set(cassettePath, readFileSync(cassettePath, "utf8"));
   }
 
   writeBundle(dir: string): void {

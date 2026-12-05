@@ -20,7 +20,7 @@ import {
 import { jsonLines, repoRoot } from "./repo-fixture.js";
 
 const repoPath = "/repos/sandbox-owner/sandbox-repo";
-const isReplay = (process.env.CHUB_GITHUB_MODE ?? "replay") === "replay";
+const isReplay = github.mode() === "replay";
 const fixtures = "tests/fixtures/gates/github-replay";
 
 function authorized(token: string, init: RequestInit = {}): RequestInit {
@@ -217,6 +217,9 @@ test("M0-14/AC3 The OAuth browser leg replays with the caller's state", async ()
   const response = await fetch(`${proxy.webUrl}/login/oauth/authorize?${query.toString()}`, { redirect: "manual" });
   expect(response.status).toBe(302);
   expect(response.headers.get("location")).toBe("http://localhost:9999/cb?code=REDACTED-1&state=abc123");
+  // The leak check reads committed cassettes as well as recorded ones (M0-14 "Redaction").
+  expect(proxy.end()).toEqual([]);
+  expect(proxy.leakSources().map(({ source }) => source)).toContain(`cassette ${cassettePath}`);
 });
 
 const installationToken = "ghs_16C7e42F292c6912E7710c838347Ae178B4a";
