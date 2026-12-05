@@ -1,0 +1,12 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/core" },
+    { "path": "packages/redact" },
+    { "path": "packages/cli" },
+    { "path": "packages/analysis" },
+    { "path": "packages/graph-query" },
+    { "path": "apps/server" },
+    { "path": "apps/web" }
+  ]
+}
