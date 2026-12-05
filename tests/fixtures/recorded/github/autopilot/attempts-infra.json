@@ -1,0 +1,60 @@
+{
+  "issues/20": {
+    "status": 200,
+    "body": {
+      "number": 20,
+      "title": "M0-07a Sign in with GitHub",
+      "state": "open",
+      "user": {
+        "login": "anthonykewl20"
+      },
+      "author_association": "MEMBER",
+      "labels": [
+        {
+          "name": "ticket"
+        },
+        {
+          "name": "ready-for-agent"
+        }
+      ],
+      "assignees": [],
+      "milestone": {
+        "number": 1,
+        "title": "M0 Foundations"
+      },
+      "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+    }
+  },
+  "issues/20/comments?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "id": 7440173220,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:09:19Z",
+        "body": "Claimed by @oryznai-ai (autopilot) on branch `ticket/20-sign-in-with-github` at 2026-12-05T15:09:19Z."
+      },
+      {
+        "id": 7440300021,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T15:18:00Z",
+        "body": "<!-- autopilot:attempt infra next=2026-12-05T16:18:00Z -->\nAutopilot hit an infrastructure failure (Anthropic usage limit); no attempt used.\n\nRun: https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47535000001"
+      },
+      {
+        "id": 7440300022,
+        "user": {
+          "login": "oryznai-ai"
+        },
+        "author_association": "COLLABORATOR",
+        "created_at": "2026-12-05T16:20:00Z",
+        "body": "<!-- autopilot:attempt infra next=2026-12-05T18:20:00Z -->\nAutopilot hit an infrastructure failure (529 overloaded_error); no attempt used.\n\nRun: https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47535000001"
+      }
+    ]
+  }
+}

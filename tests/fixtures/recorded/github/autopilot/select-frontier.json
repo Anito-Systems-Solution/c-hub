@@ -1,0 +1,422 @@
+{
+  "issues?state=open&labels=bug&sort=created&direction=asc&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 198,
+        "title": "M0-01 layout acceptance tests fail locally with ENOBUFS (pnpm auto-installs in the temp repo)",
+        "state": "open",
+        "user": {
+          "login": "anthonykewl20"
+        },
+        "author_association": "MEMBER",
+        "labels": [
+          {
+            "name": "bug"
+          },
+          {
+            "name": "needs-triage"
+          }
+        ],
+        "assignees": [],
+        "milestone": null,
+        "created_at": "2026-12-05T12:20:32Z",
+        "issue_dependencies_summary": {
+          "blocked_by": 0
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+        "body": ""
+      },
+      {
+        "number": 219,
+        "title": "Autopilot cost artifact is missing when the build times out",
+        "state": "open",
+        "user": {
+          "login": "anthonykewl20"
+        },
+        "author_association": "MEMBER",
+        "labels": [
+          {
+            "name": "bug"
+          },
+          {
+            "name": "ready-for-agent"
+          }
+        ],
+        "assignees": [],
+        "milestone": null,
+        "created_at": "2026-12-05T16:02:11Z",
+        "issue_dependencies_summary": {
+          "blocked_by": 0
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+        "body": ""
+      }
+    ]
+  },
+  "issues?state=open&labels=spec&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 156,
+        "title": "M11 Dogfood and v1: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 12,
+          "title": "M11 Dogfood and v1"
+        }
+      },
+      {
+        "number": 133,
+        "title": "M10 Playbook and Autopilot: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 11,
+          "title": "M10 Playbook and Autopilot"
+        }
+      },
+      {
+        "number": 113,
+        "title": "M9 Evolution loop: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 10,
+          "title": "M9 Evolution loop"
+        }
+      },
+      {
+        "number": 9,
+        "title": "M8 Learning loop: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 9,
+          "title": "M8 Learning loop"
+        }
+      },
+      {
+        "number": 8,
+        "title": "M7 Skills and Agent Definitions: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 8,
+          "title": "M7 Skills and Agent Definitions"
+        }
+      },
+      {
+        "number": 7,
+        "title": "M6 Vault: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 7,
+          "title": "M6 Vault"
+        }
+      },
+      {
+        "number": 6,
+        "title": "M5 Docs and changelog: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 6,
+          "title": "M5 Docs and changelog"
+        }
+      },
+      {
+        "number": 5,
+        "title": "M4 Blueprint and Health: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 5,
+          "title": "M4 Blueprint and Health"
+        }
+      },
+      {
+        "number": 4,
+        "title": "M3 Code graph: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 4,
+          "title": "M3 Code graph"
+        }
+      },
+      {
+        "number": 3,
+        "title": "M2 Work list and Claims: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 3,
+          "title": "M2 Work list and Claims"
+        }
+      },
+      {
+        "number": 2,
+        "title": "M1 Activity record: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 2,
+          "title": "M1 Activity record"
+        }
+      },
+      {
+        "number": 1,
+        "title": "M0 Foundations: Spec",
+        "state": "open",
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        }
+      }
+    ]
+  },
+  "issues/1/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 10,
+        "title": "M0-00 Bootstrap: one-time owner setup",
+        "state": "closed",
+        "user": {
+          "login": "anthonykewl20"
+        },
+        "author_association": "MEMBER",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-human"
+          }
+        ],
+        "assignees": [],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "created_at": "2026-12-05T07:48:24Z",
+        "issue_dependencies_summary": {
+          "blocked_by": 0
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+        "body": "## Where the code goes\n\nNowhere in the repo. Everything lives in the org and GitHub settings, the three GitHub Apps, the two test accounts, Dokploy, DNS and npm."
+      },
+      {
+        "number": 11,
+        "title": "M0-01 Monorepo scaffold and layout gate",
+        "state": "closed",
+        "user": {
+          "login": "anthonykewl20"
+        },
+        "author_association": "MEMBER",
+        "labels": [
+          {
+            "name": "ticket"
+          }
+        ],
+        "assignees": [
+          {
+            "login": "anthonykewl20"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "created_at": "2026-12-05T07:48:30Z",
+        "issue_dependencies_summary": {
+          "blocked_by": 0
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+        "body": "## Where the code goes\n\n- Root: `package.json` (workspace scripts), `pnpm-workspace.yaml`, `tsconfig.base.json`, `tsconfig.json`, `vitest.config.ts`, `.nvmrc` (22), `layout.config.json`, `LIFTED.md` (pack row only, format from the Spec).\n- Empty packages, each `package.json` (`\"type\":\"module\"`, `exports` → `src/index.ts` build output), `tsconfig.json`, `src/index.ts`: `packages/{core,redact,cli,analysis,graph-query}`, `apps/{server,web}`. `packages/cli` is named `c-hub` with `bin.chub` declared but no code yet. `workers/graph`: `pyproject.toml` (uv, Python 3.12, package `chub_graph`) and `src/chub_graph/__init__.py`.\n- Scripts: `scripts/layout.mjs` (check and print; `--format=json`), `scripts/new.mjs` (scaffolder, templates inline). Keep each under 300 lines; list both in AGENTS.md §Project Scripts.\n- Workflows: `.github/workflows/layout.yml`, `test.yml` (`pnpm test`), `acceptance.yml` (`pnpm test:acceptance`). Actions pinned by commit SHA.\n- Skills: `.agents/skills/<name>/…` copied verbatim (`git clone https://github.com/mattpocock/skills && git checkout 5da0a4333732cf4228a9a8cdb3559d0032ae96ef`; copy every `skills/engineering/*` Skill except `ask-matt` and `wizard`, and `skills/productivity/{grilling,grill-me,handoff,writing-for-agents}`, excluding the bucket `README.md`s), the upstream `LICENSE` copied unedited into each Skill folder as `.agents/skills/<name>/LICENSE`, and the symlink `.claude/skills → ../.agents/skills`.\n\n`layout.config.json` patterns must cover, at least: the root files above plus `README.md`, `AGENTS.md`, `CLAUDE.md`, `GLOSSARY.md`, `CODING_STANDARDS.md`, `LIFTED.md`, `LICENSE`, `NOTICE`, `CHANGELOG.md`, `SECURITY.md`, `.gitignore`, `pnpm-lock.yaml`, `eslint.config.js`, `eslint-rules/*.js`, `.prettierrc.json`, `.prettierignore`, `.dependency-cruiser.cjs`, `knip.json`, `.jscpd.json`, `ruff.toml`, `commitlint.config.js`, `release-please-config.json`, `.release-please-manifest.json`, `playwright.config.ts`, `Dockerfile`, `.dockerignore`, `compose.yaml`, `compose.dokploy.yaml`; `.github/workflows/*.yml`; `.agents/skills/**`; `.claude/skills`; `docs/*.md` (for example `docs/requirements.md`), `docs/adr/NNNN-*.md`, `docs/research/*.md`, `docs/agents/*.{md,json}`; `scripts/*.{sh,mjs}`; `scripts/*.json` (rule data and schemas the autopilot scripts read, for example `door-rules.json`, `security-review.schema.json`, `spec-review.schema.json`, `retro.schema.json`, `architecture.schema.json`); per TS module `package.json`, `tsconfig.json`, `vite.config.ts` (web), `tsup.config.ts` (cli), `src/index.ts`, `src/<feature>/index.ts`, `src/<feature>/{domain,infra,transport}/*.ts(x)` with the suffix table, `src/shared/*.{ts,tsx}`, `src/lifted/<upstream>/**`, `src/main.ts` (server, cli), `test/<feature>/*.test.ts`, `test/fixtures/**`; `apps/server/migrations/NNNN_verb_object.sql`; `apps/web/index.html`, `apps/web/src/<feature>/{*.page.tsx,*.view.tsx,api.ts}`, `apps/web/src/main.tsx`; `packages/core/schemas/*.schema.json`; `workers/graph/{pyproject.toml,uv.lock}`, `workers/graph/src/chub_graph/{__init__.py,cli.py}`, `.../<feature>/*.py`, `.../shared/*.py`, `.../lifted/graphify/**`, `workers/graph/tests/**`; `hooks/<agent>/*.{sh,ps1}`; `tests/acceptance/harness/**`, `tests/acceptance/M<n>/**` for every milestone M0 to M11 (regex `^tests/acceptance/M([0-9]|1[01])/`); `tests/fixtures/recorded/**`; `tests/fixtures/gates/**`; `tests/fixtures/{door,spec-review,retro,architecture}/**` (fixtures for M0-17a to M0-19b); `tests/fixtures/audit/**` (fixtures for M0-22's stop-gap audit). Every pattern has a one-line purpose. Naming rules: kebab-case files and folders in TS modules, snake_case in Python, transport/infra suffixes from `folder-structure.md`. Ignored: anything gitignored.\n\nMust not touch: `docs/` content (except AGENTS.md's script list), `reference/`, `scripts/{next,claim,close}-ticket.sh`, `scripts/dev-status.sh`."
+      },
+      {
+        "number": 19,
+        "title": "M0-14 GitHub sandbox and record/replay",
+        "state": "open",
+        "user": {
+          "login": "anthonykewl20"
+        },
+        "author_association": "MEMBER",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          },
+          {
+            "name": "ready-for-human"
+          }
+        ],
+        "assignees": [],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "created_at": "2026-12-05T07:49:26Z",
+        "issue_dependencies_summary": {
+          "blocked_by": 0
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+        "body": "## Where the code goes\n\n- `tests/acceptance/harness/github/`: `replay-proxy.ts`, `cassette.ts` (format, load, save, placeholder substitution), `redact-cassette.ts`, `webhook-delivery.ts` (signing, replay, delivery-log polling), `app-jwt.ts`; export through `tests/acceptance/harness/index.ts`. Each under 300 lines.\n- `useChub()` starts the proxy and passes its URLs as `CHUB_GITHUB_API_URL` / `CHUB_GITHUB_WEB_URL`.\n- `scripts/record-fixtures.sh`, root `package.json` script `test:acceptance:live`, `.github/workflows/{record-fixtures,nightly-live}.yml`.\n- `tests/fixtures/recorded/github/harness/*.json`.\n\nMust not touch: `apps/server/src/` (it only reads the two base-URL variables, added by M0-07a/M0-08a), `layout.config.json`."
+      },
+      {
+        "number": 20,
+        "title": "M0-07a Sign in with GitHub",
+        "state": "open",
+        "user": {
+          "login": "anthonykewl20"
+        },
+        "author_association": "MEMBER",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          }
+        ],
+        "assignees": [],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "created_at": "2026-12-05T07:49:33Z",
+        "issue_dependencies_summary": {
+          "blocked_by": 0
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+        "body": "## Where the code goes\n\n- `apps/server/src/people/`: `index.ts`; `domain/{person.ts,session.ts,session-store.port.ts,person-store.port.ts,github-identity.port.ts,sign-in.ts}`; `infra/{session-store.pg.ts,person-store.pg.ts,github-identity.github.ts}` (OAuth exchange and `/user` with Octokit's `request`, base URLs from config); `transport/{github-login.route.ts,github-callback.route.ts,me.route.ts,logout.route.ts}`.\n- `apps/server/src/shared/server-config.ts` (new variables), `apps/server/src/main.ts` (wiring, `@fastify/cookie`).\n- `apps/server/migrations/0002_create_people.sql`, `0003_create_sessions.sql`.\n- Register `CHUB_E_UNAUTHENTICATED`, `CHUB_E_OAUTH_STATE`, `CHUB_E_GITHUB_UNAVAILABLE` in `@chub/core`.\n- `tests/fixtures/recorded/github/auth/*.json`, the record step for the `auth` suite.\n\nMust not touch: `apps/web` (M0-07b), webhooks and installations (M0-08a), `layout.config.json`."
+      },
+      {
+        "number": 21,
+        "title": "M0-07b Web shell with sign-in and sign-out",
+        "state": "open",
+        "user": {
+          "login": "anthonykewl20"
+        },
+        "author_association": "MEMBER",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          }
+        ],
+        "assignees": [],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "created_at": "2026-12-05T07:49:41Z",
+        "issue_dependencies_summary": {
+          "blocked_by": 0
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+        "body": "## Where the code goes\n\n- `apps/web/`: `index.html`, `vite.config.ts`, `src/main.tsx`, `src/shared/{shell.view.tsx,home.page.tsx,error-banner.view.tsx}` (the shell wraps every feature, so it lives in `shared/`, not in a made-up feature), `src/people/{api.ts,signed-in-person.view.tsx}`.\n- `apps/server/src/shared/web-app.route.ts` (`@fastify/static` for the built assets, SPA fallback excluding `/v1/`, `/auth/` and `/healthz`).\n- `Dockerfile`: build the web app and copy `apps/web/dist` into the runtime image.\n- `apps/web/package.json` dependencies (`react`, `react-dom`, `ulid`; dev: `vite`, `@vitejs/plugin-react`).\n\nMust not touch: `apps/server/src/people/` (only consume its routes), installations (M0-08a), `layout.config.json`."
+      },
+      {
+        "number": 22,
+        "title": "M0-08a GitHub App installation creates a Workspace and Projects",
+        "state": "open",
+        "user": {
+          "login": "anthonykewl20"
+        },
+        "author_association": "MEMBER",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          }
+        ],
+        "assignees": [],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "created_at": "2026-12-05T07:49:49Z",
+        "issue_dependencies_summary": {
+          "blocked_by": 1
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+        "body": "## Where the code goes\n\n- `apps/server/src/shared/github-app.github.ts` (App JWT, installation tokens, Octokit factory), `apps/server/src/shared/github-webhook.route.ts` (signature, dedupe, dispatch registry), `apps/server/src/shared/webhook-deliveries.pg.ts`.\n- `apps/server/src/workspaces/`: `index.ts`; `domain/{workspace.ts,project.ts,canonical-remote.ts,installation-sync.ts,workspace-store.port.ts,installation-repos.port.ts}`; `infra/{workspace-store.pg.ts,installation-repos.github.ts}`; `transport/{installation.webhook.ts,installation-repositories.webhook.ts}`. Projects live in this feature in M0, since only installations create them.\n- `apps/server/migrations/0004_create_webhook_deliveries.sql`, `0005_create_workspaces.sql`, `0006_create_projects.sql`.\n- `apps/server/src/shared/server-config.ts`: `CHUB_GITHUB_APP_ID`, `CHUB_GITHUB_APP_PRIVATE_KEY`, `CHUB_GITHUB_WEBHOOK_SECRET`; `main.ts` wiring (raw-body access for the webhook route).\n- Register `CHUB_E_WEBHOOK_SIGNATURE` in `@chub/core`.\n- `tests/fixtures/recorded/github/workspaces/*.json`.\n\nMust not touch: `apps/web`, `apps/server/src/people/` (beyond reading), repo-access checks (M0-08b), `layout.config.json`."
+      },
+      {
+        "number": 29,
+        "title": "M0-15b Autopilot: scheduling, retries and caps",
+        "state": "open",
+        "user": {
+          "login": "anthonykewl20"
+        },
+        "author_association": "MEMBER",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "in-progress"
+          },
+          {
+            "name": "ready-for-agent"
+          }
+        ],
+        "assignees": [
+          {
+            "login": "anthonykewl20"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "created_at": "2026-12-05T07:50:40Z",
+        "issue_dependencies_summary": {
+          "blocked_by": 0
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+        "body": "## Where the code goes\n\n- `scripts/autopilot.mjs` (+ `scripts/autopilot-select.mjs`, `scripts/autopilot-caps.mjs` if it would pass 300 lines).\n- `.github/workflows/autopilot.yml`, `.github/workflows/autopilot-pr-failed.yml`; edits to `autopilot-ticket.yml` for the `retry` input, the failure-bundle download and step-aside.\n- `tests/fixtures/recorded/github/autopilot/*.json`, `tests/acceptance/M0/autopilot-loop.test.ts`.\n\nMust not touch: `apps/`, `packages/`, the rulesets and `required.yml` (M0-15a), `layout.config.json`."
+      },
+      {
+        "number": 30,
+        "title": "M0-16a Autopilot: milestone PR and release",
+        "state": "open",
+        "user": {
+          "login": "anthonykewl20"
+        },
+        "author_association": "MEMBER",
+        "labels": [
+          {
+            "name": "ticket"
+          },
+          {
+            "name": "ready-for-agent"
+          }
+        ],
+        "assignees": [],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "created_at": "2026-12-05T07:50:47Z",
+        "issue_dependencies_summary": {
+          "blocked_by": 4
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub",
+        "body": "## Where the code goes\n\n- `scripts/autopilot.mjs` (+ `scripts/autopilot-milestone.mjs` to stay under 300 lines): `milestone-status`, `milestone-pr-body`, `gate-failure`.\n- `.github/workflows/{milestone,gate-live,release-automerge}.yml`; `.github/workflows/release-please.yml` (App token).\n- `tests/fixtures/recorded/github/milestone/*.json`, `tests/acceptance/M0/milestone.test.ts`.\n\nMust not touch: the Ticket-level autopilot workflows (M0-15a/b) except reading their shared helpers, the deploy script (M0-11), `apps/`, `packages/`, `layout.config.json`."
+      }
+    ]
+  },
+  "issues/219/comments?per_page=100": {
+    "status": 200,
+    "body": []
+  },
+  "issues/20/comments?per_page=100": {
+    "status": 200,
+    "body": []
+  },
+  "issues/21/comments?per_page=100": {
+    "status": 200,
+    "body": []
+  }
+}
