@@ -105,9 +105,6 @@ function step(pr, workflows) {
   const decision = decide({ pr, checks, workflows, behindBy });
   logger.info("merge_on_green.decided", { pr: pr.number, ...decision });
   const number = String(pr.number);
-  if (decision.action !== "escalate" && decision.action !== "skip" && pr.labels.includes(HUMAN_LABEL)) {
-    act(["pr", "edit", number, "--repo", repo, "--remove-label", HUMAN_LABEL]);
-  }
   if (decision.action === "merge") {
     const args = ["pr", "merge", number, "--repo", repo, "--squash", "--match-head-commit", pr.headRefOid];
     act(args, { token: process.env.APP_TOKEN });
@@ -122,7 +119,11 @@ function step(pr, workflows) {
     for (const runId of new Set(checks.filter((check) => check.runId && check.attempt < 2).map((c) => c.runId))) {
       act(["run", "rerun", runId, "--failed", "--repo", repo]);
     }
-  } else if (decision.action === "escalate") escalate(pr, decision.reason);
+  } else if (decision.action === "escalate") return escalate(pr, decision.reason);
+  // Only once the step has worked: if it throws, the label stays and the PR is still with a person.
+  if (decision.action !== "skip" && pr.labels.includes(HUMAN_LABEL)) {
+    act(["pr", "edit", number, "--repo", repo, "--remove-label", HUMAN_LABEL]);
+  }
 }
 
 function main() {
