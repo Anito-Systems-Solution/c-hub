@@ -17,6 +17,7 @@
     "test:acceptance": "vitest run --project acceptance",
     "format:check": "prettier --check .",
     "lint": "eslint .",
+    "build": "tsc -b",
     "typecheck": "tsc -b",
     "dup": "jscpd .",
     "knip": "knip",

@@ -41,6 +41,8 @@ jobs:
       - *pnpm
       - *node
       - *install
+      # Workspace packages resolve through their dist/ exports, so build them before type-aware linting.
+      - run: pnpm build
       - run: pnpm lint
 
   typecheck:
