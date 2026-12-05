@@ -1,9 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test } from "vitest";
-import { repoRoot } from "./repo-fixture.js";
-
-const read = (path: string): string => readFileSync(join(repoRoot, path), "utf8");
+import { readRepoFile } from "./repo-fixture.js";
 
 /** The Markdown from the `## ` heading that starts with `heading` up to the next `## ` heading. */
 function section(markdown: string, heading: string): string {
@@ -23,7 +19,7 @@ function row(table: string, practice: string): string {
 // Bug #179: reviewers kept flagging Project Scripts for missing `CHUB_E_*` codes and correlation ids,
 // because the standard never said whether those rules reach `scripts/`.
 test("#179 CODING_STANDARDS scopes CHUB_E_* codes and correlation ids to the product modules", () => {
-  const standards = read("CODING_STANDARDS.md");
+  const standards = readRepoFile("CODING_STANDARDS.md");
   const practices = section(standards, "3. Practical coding rules");
 
   const product = row(practices, "Logging and errors");
@@ -37,6 +33,6 @@ test("#179 CODING_STANDARDS scopes CHUB_E_* codes and correlation ids to the pro
 
   expect(section(standards, "6. Definition of done")).toMatch(/in the product modules `CHUB_E_\*` codes/);
 
-  const logging = section(read("docs/agents/verification.md"), "4. Logging and errors");
+  const logging = section(readRepoFile("docs/agents/verification.md"), "4. Logging and errors");
   expect(logging).toMatch(/Project Scripts .*CODING_STANDARDS\.md.* §3/);
 });
