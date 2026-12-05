@@ -130,10 +130,10 @@ interface Findings {
   notCollected: string[];
 }
 
-function summaryOf(test: Test, dir: string, { checks, notCollected: problems }: Findings): string {
+function summaryOf(test: Test, dir: string, { checks, notCollected }: Findings): string {
   const id = scenarioIdOf(test.name) ?? "(no scenario ID)";
-  const notCollected =
-    problems.length > 0 ? ["", "## Not collected", "", ...problems.map((problem) => `- ${problem}`)] : [];
+  const notCollectedBlock =
+    notCollected.length > 0 ? ["", "## Not collected", "", ...notCollected.map((file) => `- ${file}`)] : [];
   return [
     `# Failure bundle: ${id}`,
     "",
@@ -146,7 +146,7 @@ function summaryOf(test: Test, dir: string, { checks, notCollected: problems }: 
     "",
     ...checksBlock(checks),
     ...(test.result?.state === "fail" ? errorBlock(test) : []),
-    ...notCollected,
+    ...notCollectedBlock,
     "",
   ].join("\n");
 }

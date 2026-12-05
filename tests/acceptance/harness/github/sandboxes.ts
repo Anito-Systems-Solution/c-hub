@@ -128,9 +128,10 @@ export function onlySandbox(kind: SandboxKind, reason: string): void {
   });
 }
 
-/** `harness.github.capabilities(kind)`: the current scenario's sandbox, which must be `kind`. */
-export function capabilities(kind: SandboxKind): Promise<Capabilities> {
+/** `harness.github.capabilities()`: the current scenario's sandbox; with `kind`, it must be that kind. */
+export function capabilities(kind?: SandboxKind): Promise<Capabilities> {
   const proxy = startedProxy();
-  if (proxy.current.kind !== kind) throw new Error(`the current scenario runs on ${proxy.current.kind}, not ${kind}`);
+  if (kind !== undefined && proxy.current.kind !== kind)
+    throw new Error(`the current scenario runs on ${proxy.current.kind}, not ${kind}`);
   return capabilitiesOf(proxy.apiUrl);
 }

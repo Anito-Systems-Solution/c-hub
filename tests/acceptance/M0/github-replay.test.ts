@@ -9,7 +9,6 @@ import { expect, inject, test } from "vitest";
 import {
   findLeaks,
   github,
-  onlySandbox,
   redactCassette,
   step,
   TEST_SECRETS,
@@ -61,7 +60,7 @@ github.describeEachSandbox("harness", (sandbox) => {
 });
 
 github.describeEachSandbox("harness", () => {
-  onlySandbox("org", "issue types");
+  github.onlySandbox("org", "issue types");
   test("M0-14/AC7 An org-only scenario runs on the org sandbox alone", async () => {
     expect(await github.capabilities("org")).toEqual({ org: true, issueTypes: true });
   });
@@ -71,7 +70,7 @@ github.describeEachSandbox("harness", (sandbox) => {
   test("M0-14/AC8 The personal sandbox has no org and no issue types", async () => {
     const proxy = await useGithubProxy();
     const isOrg = sandbox.kind === "org";
-    expect(await sandbox.capabilities()).toEqual({ org: isOrg, issueTypes: isOrg });
+    expect(await github.capabilities()).toEqual({ org: isOrg, issueTypes: isOrg });
     const orgAnswers = proxy
       .logs()
       .filter((line) => String(line.path).startsWith("/orgs/"))
