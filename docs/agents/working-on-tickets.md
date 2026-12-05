@@ -21,7 +21,7 @@ The repo belongs to a personal account, so GitHub issue types and org issue fiel
 | Script | What it does |
 |---|---|
 | `scripts/dev-status.sh` | done/total per milestone, the current milestone's open Tickets with who's on them, and the next Ticket |
-| `scripts/next-ticket.sh` | the next Ticket: in the earliest open milestone, open, unassigned and with no open blockers, in Spec order |
+| `scripts/next-ticket.sh` | the next Ticket: in the earliest open milestone, open, unassigned, not `ready-for-human`, and with no open blockers, in Spec order |
 | `scripts/claim-ticket.sh <n>` | refuses if the Ticket is assigned or blocked; otherwise assigns you, adds `in-progress`, comments who/what/branch, then re-reads to catch a race |
 | `scripts/close-ticket.sh <n> <commit> <summary-file>` | refuses unless CI on that commit is green; posts the completion comment with the CI run link, removes `in-progress` and closes the Ticket |
 
@@ -52,7 +52,7 @@ A closed Ticket means "merged into the integration branch", not "on `main`". Thi
 3. When every Ticket is closed, run `/code-review` on the integration branch, and fix its findings in one Ticket-less commit.
 4. Open the milestone PR to `main`:
    - Title: `feat(<milestone>): <summary>`.
-   - Body: `Closes #<spec>`, plus one Conventional Commit line per Ticket, so release-please writes one changelog entry per Ticket.
+   - Body: `Refs #<spec>` (not `Closes`: the Spec stays open until the staging gate passes), plus one Conventional Commit line per Ticket, so release-please writes one changelog entry per Ticket.
 5. Merge with squash. release-please opens its Release PR, and merging that cuts the release (`0.<x>.0`). Then close the Spec with a comment linking the release. The next Spec's blocker is now closed, so it becomes the current milestone.
 
 ## The autopilot

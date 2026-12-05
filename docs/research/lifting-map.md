@@ -1,6 +1,14 @@
 # Lifting map: which upstream code implements each chub capability
 
-Verified 2026-12-05 against the pinned commits in `reference/`. Paths are relative to each repo. "Separability" says how the code would come over: **copy** (as-is), **edit** (light edits), **port** (rewrite following the original), or **rewrite**.
+Verified 2026-12-05 against the pinned commits in `reference/`.
+
+> **The Ticket bodies on GitHub carry re-verified line ranges, and where they differ from this file, the Ticket wins.** Known corrections:
+> - Floorplan's code lives under `skills/floorplan/` (e.g. `skills/floorplan/scripts/build.mjs`).
+> - `capture_policy.rs` is about 10k lines, mostly tests; ai-memory also ships a TS copy at `render_shared.rs:553-902`.
+> - The hook scripts call ai-memory's `/hook` endpoint, so they need edits.
+> - Graphify's walker is copied whole, not trimmed. The lifted total is about 24k lines, not 8–12k.
+> - `resolution.py:4261-4975` is Python `uses` plus C/C++ merging, not JS.
+> - Floorplan's unused-file check is `health.mjs:2102-2169`. Paths are relative to each repo. "Separability" says how the code would come over: **copy** (as-is), **edit** (light edits), **port** (rewrite following the original), or **rewrite**.
 
 ## A. Activity record (ai-memory, Rust)
 

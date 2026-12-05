@@ -14,6 +14,7 @@ fi
 
 next=$(gh api --paginate "repos/$repo/issues/$spec/sub_issues" --jq '.[]
   | select(.state == "open" and (.assignees | length) == 0 and .issue_dependencies_summary.blocked_by == 0)
+  | select([.labels[].name] | index("ready-for-human") | not)
   | "#\(.number) \(.title)"' | head -n 1)
 
 if [[ -z "$next" ]]; then
