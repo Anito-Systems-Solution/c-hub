@@ -1,0 +1,141 @@
+{
+  "actions/workflows/autopilot-ticket.yml/runs?created=>=2026-12-05&per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 4,
+      "workflow_runs": [
+        {
+          "id": 47536684322,
+          "name": "autopilot-ticket",
+          "created_at": "2026-12-05T15:31:23Z",
+          "status": "completed",
+          "conclusion": "success",
+          "event": "workflow_dispatch"
+        },
+        {
+          "id": 47535712817,
+          "name": "autopilot-ticket",
+          "created_at": "2026-12-05T15:21:16Z",
+          "status": "completed",
+          "conclusion": "failure",
+          "event": "workflow_dispatch"
+        },
+        {
+          "id": 47534509740,
+          "name": "autopilot-ticket",
+          "created_at": "2026-12-05T15:09:03Z",
+          "status": "completed",
+          "conclusion": "failure",
+          "event": "workflow_dispatch"
+        },
+        {
+          "id": 47533483806,
+          "name": "autopilot-ticket",
+          "created_at": "2026-12-05T14:58:19Z",
+          "status": "completed",
+          "conclusion": "failure",
+          "event": "workflow_dispatch"
+        }
+      ]
+    }
+  },
+  "actions/artifacts?name=autopilot-cost&per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 5,
+      "artifacts": [
+        {
+          "id": 15939417629,
+          "name": "autopilot-cost",
+          "created_at": "2026-12-05T15:24:49Z",
+          "expired": false,
+          "workflow_run": {
+            "id": 47535712817
+          }
+        },
+        {
+          "id": 15939349793,
+          "name": "autopilot-cost",
+          "created_at": "2026-12-05T15:45:04Z",
+          "expired": false,
+          "workflow_run": {
+            "id": 47537747524
+          }
+        },
+        {
+          "id": 15939206777,
+          "name": "autopilot-cost",
+          "created_at": "2026-12-05T15:14:33Z",
+          "expired": false,
+          "workflow_run": {
+            "id": 47534509740
+          }
+        },
+        {
+          "id": 15939134008,
+          "name": "autopilot-cost",
+          "created_at": "2026-12-05T15:35:25Z",
+          "expired": false,
+          "workflow_run": {
+            "id": 47536684322
+          }
+        },
+        {
+          "id": 15921000001,
+          "name": "autopilot-cost",
+          "created_at": "2026-12-04T22:10:03Z",
+          "expired": false,
+          "workflow_run": {
+            "id": 47490000001
+          }
+        }
+      ]
+    }
+  },
+  "actions/artifacts/15939417629/zip": {
+    "status": 200,
+    "body": {
+      "issue": 214,
+      "run_id": "47535712817",
+      "effort": "medium",
+      "total_cost_usd": 6.35
+    }
+  },
+  "actions/artifacts/15939349793/zip": {
+    "status": 200,
+    "body": {
+      "issue": 214,
+      "run_id": "47537747524",
+      "step": "retro",
+      "effort": "medium",
+      "total_cost_usd": 6.35
+    }
+  },
+  "actions/artifacts/15939206777/zip": {
+    "status": 200,
+    "body": {
+      "issue": 214,
+      "run_id": "47534509740",
+      "effort": "medium",
+      "total_cost_usd": 6.35
+    }
+  },
+  "actions/artifacts/15939134008/zip": {
+    "status": 200,
+    "body": {
+      "issue": 214,
+      "run_id": "47536684322",
+      "effort": "medium",
+      "total_cost_usd": 6.35
+    }
+  },
+  "actions/artifacts/15921000001/zip": {
+    "status": 200,
+    "body": {
+      "issue": 28,
+      "run_id": "47490000001",
+      "effort": "medium",
+      "total_cost_usd": 9.99
+    }
+  }
+}

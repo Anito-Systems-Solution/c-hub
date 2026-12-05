@@ -1,0 +1,155 @@
+name: autopilot
+
+# The dispatcher (ADR 0013, working-on-tickets.md §The autopilot): keeps the line moving with nobody watching and
+# never lets it run away. Hourly, when an issue closes, when a PR merges into an integration branch, and on demand,
+# it checks the kill switch, sweeps stuck work, checks the daily caps, selects the next bugs and frontier Tickets and
+# builds each in its own autopilot-ticket job. Every decision is made by scripts/autopilot.mjs; this file only calls it.
+#
+# Kill switch (CHUB_AUTOPILOT_ENABLED): checked first. When it's off the run writes autopilot.disabled to the summary
+# and stops green. create-github-app-token can't request the repository-variables permission, so the token the switch
+# reads with (guard-token) carries the installation's own permissions and is only ever handed to `enabled`.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  issues:
+    types: [closed]
+  pull_request:
+    types: [closed]
+    branches: ["milestone/**"]
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "Most items to build in this run (default: what the caps allow)"
+        type: number
+        required: false
+
+permissions:
+  contents: read
+
+# One dispatcher at a time; a queued run waits instead of cancelling the one that is selecting.
+concurrency:
+  group: autopilot-dispatch
+  cancel-in-progress: false
+
+env:
+  CHUB_CORRELATION_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  dispatch:
+    # A closed PR only matters once it merged.
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+      pull-requests: read
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      count: ${{ steps.select.outputs.count }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - id: guard-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AUTOPILOT_APP_ID }}
+          private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
+      # Off (or unreadable: it fails closed) is a normal outcome, not a failure: the run stops green.
+      - id: enabled
+        name: Kill switch
+        env:
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
+        run: |
+          if node scripts/autopilot.mjs enabled; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "autopilot.disabled: CHUB_AUTOPILOT_ENABLED is not true; nothing was swept or built." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit 0
+      # Stale claims, PRs that won't merge, a red integration branch, main → integration sync, deferral. As the
+      # machine user, since it writes. A sweep that fails (one unreadable listing, say) is logged and skipped, so the
+      # caps and selection still run: one broken read never stops all building.
+      - id: sweep
+        name: Sweep
+        if: steps.enabled.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          AUTOPILOT_OWNER: ${{ vars.AUTOPILOT_OWNER || github.repository_owner }}
+          AUTOPILOT_DEFER_AFTER_HOURS: ${{ vars.AUTOPILOT_DEFER_AFTER_HOURS }}
+        run: |
+          if ! node scripts/autopilot.mjs sweep > "$RUNNER_TEMP/sweep.json"; then
+            echo "::warning::autopilot.sweep_failed: the sweep failed; building goes on without it."
+            echo "autopilot.sweep_failed: the sweep failed; see this step's log. Building goes on." >> "$GITHUB_STEP_SUMMARY"
+            echo '{"actions":[],"paused":false}' > "$RUNNER_TEMP/sweep.json"
+          fi
+          { echo "Sweep:"; echo '```json'; cat "$RUNNER_TEMP/sweep.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Three infra failures within an hour pause building until the next scheduled run (autopilot.infra_backoff).
+          paused=$(jq -r '.paused == true' "$RUNNER_TEMP/sweep.json")
+          echo "paused=$paused" >> "$GITHUB_OUTPUT"
+          if [[ "$paused" == true ]]; then echo "autopilot.infra_backoff: paused until the next run." >> "$GITHUB_STEP_SUMMARY"; fi
+      - id: caps
+        name: Daily caps
+        if: steps.enabled.outputs.enabled == 'true' && steps.sweep.outputs.paused != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTOPILOT_DAILY_RUN_CAP: ${{ vars.AUTOPILOT_DAILY_RUN_CAP }}
+          AUTOPILOT_DAILY_SPEND_CAP_USD: ${{ vars.AUTOPILOT_DAILY_SPEND_CAP_USD }}
+          AUTOPILOT_MAX_PARALLEL: ${{ vars.AUTOPILOT_MAX_PARALLEL }}
+        run: |
+          caps=$(node scripts/autopilot.mjs caps)
+          allowed=$(jq -r '.allowed' <<<"$caps")
+          echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
+          if (( allowed == 0 )); then
+            jq -r '"autopilot.cap_reached: \(.reason // "no room"), runs today \(.runs // "?"), spent today \(.spent_usd // "?") USD."' \
+              <<<"$caps" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - id: select
+        name: Select
+        if: steps.enabled.outputs.enabled == 'true' && steps.sweep.outputs.paused != 'true' && steps.caps.outputs.allowed != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALLOWED: ${{ steps.caps.outputs.allowed }}
+          MAX: ${{ inputs.max }}
+        run: |
+          max=$ALLOWED
+          if [[ "$MAX" =~ ^[0-9]+$ ]] && (( MAX < max )); then max=$MAX; fi
+          if (( max == 0 )); then echo "count=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          selected=$(node scripts/autopilot.mjs select --max "$max")
+          echo "matrix=$(jq -c . <<<"$selected")" >> "$GITHUB_OUTPUT"
+          echo "count=$(jq 'length' <<<"$selected")" >> "$GITHUB_OUTPUT"
+          jq -r '"Selected: " + (map("#\(.issue) (\(.kind), \(.next))") | join(", ") | if . == "" then "nothing" else . end)' \
+            <<<"$selected" >> "$GITHUB_STEP_SUMMARY"
+
+  # One fresh autopilot-ticket run per selected item, started with workflow_dispatch rather than called as a reusable
+  # workflow: a called workflow's jobs would run inside this dispatcher run, and the run cap, the stale-claim sweep and
+  # classify-failure all count and read autopilot-ticket runs. A retry continues the previous attempt's PR at high effort.
+  build:
+    needs: dispatch
+    if: fromJSON(needs.dispatch.outputs.count || '0') > 0
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.dispatch.outputs.count) }}
+      matrix:
+        include: ${{ fromJSON(needs.dispatch.outputs.matrix) }}
+    steps:
+      - name: Start the Ticket build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ matrix.issue }}
+          EFFORT: ${{ matrix.next == 'retry' && 'high' || 'medium' }}
+          RETRY: ${{ matrix.next == 'retry' }}
+          PR: ${{ matrix.pr && format('{0}', matrix.pr) || '' }}
+        run: |
+          gh workflow run autopilot-ticket.yml --ref main \
+            -f issue="$ISSUE" -f effort="$EFFORT" -f retry="$RETRY" -f pr="$PR"
+          echo "Started autopilot-ticket #$ISSUE (effort $EFFORT, retry $RETRY)." >> "$GITHUB_STEP_SUMMARY"

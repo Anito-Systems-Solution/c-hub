@@ -23,8 +23,8 @@ function bundle(files: Record<string, string | Uint8Array>): string {
   return dir;
 }
 
-function scan(dir: string) {
-  const result = spawnSync("node", ["scripts/scan-bundle.mjs", dir], {
+function scan(dir: string, flags: string[] = []) {
+  const result = spawnSync("node", ["scripts/scan-bundle.mjs", ...flags, dir], {
     cwd: repoRoot,
     encoding: "utf8",
     env: { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: OAUTH_TOKEN },
@@ -107,4 +107,23 @@ test("scan-bundle refuses an unredactable binary", () => {
   const missing = scan(join(dir, "does-not-exist"));
   expect(missing.status).toBe(0);
   expect(missing.lines[0]).toMatchObject({ event: "bundle.empty" });
+});
+
+test("scan-bundle --refuse-secrets leaves code unchanged and refuses a known Secret value", () => {
+  // A patch whose tests use token shapes and test secrets must apply unchanged.
+  const patch = `+const token = "${GITHUB_TOKEN}";\n+const secret = "${Object.values(TEST_SECRETS)[0] ?? ""}";\n`;
+  const clean = bundle({ "commits/0001.patch": patch });
+  const checked = scan(clean, ["--refuse-secrets"]);
+  expect(checked.status).toBe(0);
+  expect(readFileSync(join(clean, "commits/0001.patch"), "utf8")).toBe(patch);
+  expect(checked.lines.find((line) => line.event === "bundle.checked")).toBeDefined();
+
+  const leaked = bundle({ "commits/0001.patch": `${patch}+const oauth = "${OAUTH_TOKEN}";\n` });
+  const refused = scan(leaked, ["--refuse-secrets"]);
+  expect(refused.status).toBe(1);
+  expect(refused.lines.find((line) => line.event === "bundle.secret_found")).toMatchObject({
+    file: "commits/0001.patch",
+    count: 1,
+  });
+  expect(refused.stdout).not.toContain(OAUTH_TOKEN);
 });

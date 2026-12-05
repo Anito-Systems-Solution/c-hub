@@ -95,7 +95,7 @@ Development runs unattended (ADR 0013). The **autopilot** is a set of GitHub Act
 2. **Merge on evidence.** `merge-on-green` (`.github/workflows/merge-on-green.yml`, `scripts/merge-on-green.mjs`) runs after every PR check and every 15 minutes. A PR to `main` that is up to date and green on every PR workflow is squash-merged. A PR behind `main` gets its branch updated, a first failure is rerun once, and anything else (a second failure, a conflict, a one-way door) gets `ready-for-human` and a comment to the owner. No PR waits silently. A post-merge job closes the Ticket with `close-ticket.sh` and the CI link.
 3. **Retry, then step aside.** A failed attempt is retried once, starting from the failure bundle. Infrastructure failures (usage limits, 429/529 errors, outages) aren't attempts: the job is retried later. After 2 real failures the Ticket is labelled `ready-for-human`, unassigned, gets a comment saying why, and the owner is notified. The autopilot moves on to other frontier Tickets, so one stuck Ticket never stops the line, and it can be deferred to the next milestone.
 4. **Finish the milestone.** When a Spec's Tickets are all closed, it runs `/code-review`, fixes the findings, opens the milestone PR and runs the automated release gate (`verification.md` §7). If the gate passes, it closes the Spec and starts the next milestone. If it fails after the merge, it takes the released-with-fixes path (lifecycle step 7).
-5. **Bugs first.** Open `bug` issues labelled `ready-for-agent` are picked before Tickets.
+5. **Bugs first.** Open `bug` issues labelled `ready-for-agent` are picked before Tickets. A bug is built by the **bug-fixer** agent (`.claude/agents/bug-fixer.md`), not the Ticket brief: it reproduces the bug with a red loop, finds the root cause, fixes it behind a regression test and puts a root cause analysis in the PR body. If there's nothing to fix, it reports `already-fixed`, `duplicate`, `cannot-reproduce` or `needs-owner` as the attempt's reason. A queued bug needs a milestone. In a person's session, ask for the bug-fixer by name ("use the bug-fixer on #n").
 6. **Limits.** A daily cap on runs and model spend, which every Agent workflow records its cost against. When it's reached, the autopilot stops until the next day. The kill switch `CHUB_AUTOPILOT_ENABLED=false` stops it immediately; every workflow checks it first. Each Agent session is capped at about 150k tokens (ADR 0028). Jobs use standard GitHub-hosted runners within the free limits (ADR 0024).
 7. **Merge danger.** Every PR is labelled `two-way-door` or `one-way-door`. Both auto-merge once green, but a one-way door first needs the extra automated gates in ADR 0013 (security review, migration rehearsal, gate self-test).
 8. **Spec review.** A new Spec is reviewed by a fresh Agent before its first Ticket is claimed (ADR 0013).
@@ -104,14 +104,46 @@ Development runs unattended (ADR 0013). The **autopilot** is a set of GitHub Act
 
 11. **Trusted input only.** Agents read only issues and comments whose `author_association` is OWNER, MEMBER or COLLABORATOR (ADR 0024).
 
-**Where it lives (M0-15a).** All of it runs from `main`:
+**Where it lives (M0-15a, M0-15b).** All of it runs from `main`:
 
-- `autopilot-ticket.yml` builds one Ticket: it checks the author is trusted, claims the Ticket as the machine user (`BOT_GITHUB_TOKEN`, `CHUB_AGENT=autopilot`), builds on `ticket/<n>-<slug>`, opens a PR into the integration branch and turns on auto-merge. A failed attempt leaves a `<!-- autopilot:attempt failed -->` comment and releases the claim. Run it by hand with `gh workflow run autopilot-ticket.yml -f issue=<n>` (add `-f effort=high` for a hard Ticket; the default is `medium`).
+- `autopilot.yml` is the dispatcher. It runs hourly, when an issue closes, when a PR merges into `milestone/**`, and on demand (`gh workflow run autopilot.yml`, optional `-f max=<n>`). It checks the kill switch, runs the sweep, checks the daily caps, selects bugs then frontier Tickets, and starts one `autopilot-ticket` run per item (with `workflow_dispatch`, so each is its own run that the caps and the sweep can see). A retry runs at `high` effort, a first build at `medium`.
+- `autopilot-pr-failed.yml` runs when `required / all-checks` fails on an autopilot PR from `ticket/*` or `bug/*`. It counts that as a failed attempt.
+- `autopilot-ticket.yml` builds one Ticket: it checks the author is trusted, claims the Ticket as the machine user (`BOT_GITHUB_TOKEN`, `CHUB_AGENT=autopilot`), builds on `ticket/<n>-<slug>`, opens a PR into the integration branch and turns on auto-merge. A failed attempt leaves a `<!-- autopilot:attempt failed -->` comment and releases the claim. With `retry: true` and `pr: <n>` it continues that PR's branch, and its brief has the previous failure reason and the failed CI run's failure bundles. Run it by hand with `gh workflow run autopilot-ticket.yml -f issue=<n>` (add `-f effort=high` for a hard Ticket; the default is `medium`).
 - `required.yml` is the one check the rulesets require, `required / all-checks`: it waits for every other check on the commit and fails if any failed.
 - `autopilot-post-merge.yml` runs when `required` passes on an integration branch: it posts the Ticket retro on the build's session and closes the Ticket with `close-ticket.sh`.
 - `autopilot-setup.yml` runs `scripts/autopilot-protect.sh`, which keeps the `main` and `milestone/**` rulesets (PR only, squash only, no force-push or deletion, `required / all-checks`).
 
 People can still claim and build any Ticket by hand with the same scripts. The autopilot skips claimed Tickets.
+
+**Attempt markers.** The machine user leaves one comment per outcome on the Ticket. `scripts/autopilot.mjs attempts` counts them:
+
+- `<!-- autopilot:attempt failed -->`, with `Reason:`, `PR: #<n>` and the run link: a real failure. The first makes the Ticket eligible again, and the retry continues on the same branch and PR. The second steps aside: `ready-for-human`, assigned to the owner, a comment that @mentions them with both reasons, and the PR becomes a draft.
+- `<!-- autopilot:attempt infra next=<time> -->`: a usage limit, a 429 or 529, a GitHub outage, a lost runner, or a cancellation not caused by a timeout. It isn't an attempt. The Ticket waits until `next` (1, 2, 4 … up to 24 hours), and three in an hour pause the dispatcher until the next scheduled run.
+- `<!-- autopilot:attempt conflict -->`: the sweep closed a PR that couldn't be updated and rebuilt the Ticket. The first doesn't count; a second does.
+
+**The sweep.** Every dispatcher run starts with `autopilot.mjs sweep`, so nothing stays stuck:
+
+- A claim with no live `autopilot-ticket` run is released, and the ended run is marked `infra` or `failed`.
+- A green autopilot PR that has been behind or conflicting for over an hour gets its branch updated. If that conflicts, the PR is closed and the Ticket rebuilt (`conflict` marker).
+- A red integration branch gets one `bug` + `ready-for-agent` issue, `Integration branch <branch> is red`. While it's red, that bug is the only item picked for the milestone.
+- When `main` has commits the integration branch lacks, it opens one sync PR, `chore(sync): main into <branch>`, with auto-merge. Its head is a `sync/main-<sha>` branch on a new commit with main's tree, never `main` itself: `autopilot-ticket` runs dispatch at main, and their check runs would land on the sync PR. A conflicting sync PR gets `ready-for-human` and a comment to the owner.
+- While a milestone is open, only the machinery (the Autopilot, CI, Project Scripts, agent docs and retro fixes) goes straight to `main`. Product code always goes through the integration branch, so sync PRs stay small (ADR 0030).
+- **Deferral.** A Ticket that has had `ready-for-human` for more than `AUTOPILOT_DEFER_AFTER_HOURS` with no owner action moves to the next milestone: off its Spec's sub-issues, first in the next Spec's, together with the open Tickets it blocks. The owner gets a comment. So a hand-off never stops the line or the release.
+
+**Handing a stepped-aside Ticket back.** Fix what's needed (or leave a comment for the Agent), then remove `ready-for-human`, unassign yourself, and delete the Ticket's `autopilot:attempt` comments. The next dispatcher run picks it up as a first build. To keep its PR, mark the PR ready for review again; otherwise close it.
+
+**Caps and settings** are repository variables (Settings → Secrets and variables → Actions → Variables). An unset variable uses its default.
+
+| Variable | What it does | Default |
+|---|---|---|
+| `CHUB_AUTOPILOT_ENABLED` | The kill switch: anything but `true` stops every autopilot workflow | off |
+| `AUTOPILOT_DAILY_RUN_CAP` | `autopilot-ticket` runs started per UTC day | 40 |
+| `AUTOPILOT_DAILY_SPEND_CAP_USD` | Model spend per UTC day, summed from the `autopilot-cost` artifacts | 25 |
+| `AUTOPILOT_MAX_PARALLEL` | Most Ticket jobs one dispatcher run starts | 3 |
+| `AUTOPILOT_DEFER_AFTER_HOURS` | Hours a `ready-for-human` Ticket waits before it's deferred | 24 |
+| `AUTOPILOT_OWNER` | The GitHub login that stepped-aside Tickets go to and that gets @mentioned | the repo owner |
+
+When a cap is reached, the dispatcher writes `autopilot.cap_reached` to its run summary and stops until the next UTC day. When the kill switch is off, it writes `autopilot.disabled` and stops.
 
 ## For people
 

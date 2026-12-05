@@ -21,6 +21,7 @@ c-hub/
 ├── .github/workflows/             CI and release workflows only
 ├── .agents/skills/                pinned engineering Skills (Matt Pocock pack) for every Agent; never edited, each with its upstream `LICENSE`
 ├── .claude/skills → .agents/skills   symlink, so Claude Code reads the same single copy
+├── .claude/agents/                chub's own Claude Code subagents (`bug-fixer.md` builds every `bug`)
 ├── apps/                          deployable programs
 │   ├── server/                    the chub server (HTTP API, MCP, webhooks, jobs)
 │   └── web/                       the web UI
