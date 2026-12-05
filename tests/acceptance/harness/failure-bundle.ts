@@ -53,10 +53,30 @@ export function bundleRoot(): string {
   return process.env.CHUB_FAILURE_BUNDLES ?? join(repoRoot, "test-results", "failure-bundles");
 }
 
-/** `M0-13/AC2 …` → `M0-13__AC2`; a test without a scenario ID gets a slug of its name. */
-export function scenarioDirectory(testName: string): string {
-  const id = scenarioIdOf(testName) ?? testName.slice(0, 60);
-  return id.replaceAll("/", "__").replaceAll(/[^\w.-]+/g, "_");
+/**
+ * `M0-13/AC2 …` → `M0-13__AC2`; a test without a scenario ID gets a slug of its name. A scenario that runs once per
+ * variant under a `[variant]` describe (`describeEachSandbox`'s `[org]` and `[personal]`) gets `__<variant>` added,
+ * so each run keeps its own bundle (#213).
+ */
+function scenarioDirectory(test: Test): string {
+  const id = scenarioIdOf(test.name) ?? test.name.slice(0, 60);
+  return [id, ...variantsOf(test)]
+    .join("/")
+    .replaceAll("/", "__")
+    .replaceAll(/[^\w.-]+/g, "_");
+}
+
+/** A describe named `[variant]`, such as `describeEachSandbox`'s `[org]`. */
+const variantDescribe = /^\[([^\]]+)\]$/;
+
+/** The `[variant]` describes around a test, outermost first. */
+function variantsOf(test: Test): string[] {
+  const variants: string[] = [];
+  for (let suite = test.suite; suite !== undefined; suite = suite.suite) {
+    const variant = variantDescribe.exec(suite.name)?.[1];
+    if (variant !== undefined) variants.unshift(variant);
+  }
+  return variants;
 }
 
 /** Keeps only the JSON lines that carry one of the scenario's correlation ids. */
@@ -109,7 +129,7 @@ function summaryOf(test: Test, dir: string, problems: string[]): string {
 }
 
 async function writeBundle(test: Test): Promise<void> {
-  const dir = join(bundleRoot(), scenarioDirectory(test.name));
+  const dir = join(bundleRoot(), scenarioDirectory(test));
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const problems = await runAll(bundleWriters.map((write) => () => write(dir, scenario.correlationIds)));

@@ -8,7 +8,7 @@ import { TEST_SECRETS } from "../harness/index.js";
 import { jsonLines, repoRoot } from "./repo-fixture.js";
 
 const fixtures = "tests/fixtures/gates/acceptance-failure";
-const fixtureNames = ["teapot", "browser-text", "leak", "redaction"] as const;
+const fixtureNames = ["teapot", "sandbox-kinds", "browser-text", "leak", "redaction"] as const;
 type FixtureName = (typeof fixtureNames)[number];
 
 interface ChildRun {
@@ -98,6 +98,16 @@ test("M0-13/AC2 A failing scenario leaves a failure bundle", async () => {
   expect(tables).toContain("kysely_migration.json");
   for (const table of tables) {
     expect(JSON.parse(readFileSync(join(dir, "db", table), "utf8"))).not.toEqual([]);
+  }
+
+  // A scenario run on each sandbox kind (`describeEachSandbox`) leaves one bundle per kind (#213).
+  const kinds = await fixtureRun("sandbox-kinds");
+  expect(kinds.status).toBe(1);
+  const kindDirs = { org: "FX-13__AC2__org", personal: "FX-13__AC2__personal" };
+  expect(readdirSync(kinds.bundles).sort()).toEqual(Object.values(kindDirs));
+  for (const [kind, kindDir] of Object.entries(kindDirs)) {
+    const kindSummary = readFileSync(join(kinds.bundles, kindDir, "summary.md"), "utf8");
+    expect(kindSummary).toContain(`Failing step: fail on ${kind}`);
   }
 });
 
