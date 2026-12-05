@@ -71,6 +71,14 @@ jobs:
             echo "::error::a cassette still held a Secret; the redactor needs fixing before re-recording" >&2
             exit 1
           fi
+      # Scanned above, so safe to keep for a week (ADR 0024). A branch that changes workflow files can't be
+      # pushed with the App token, so a person can still commit the cassettes from here.
+      - name: Keep the cassettes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cassettes-${{ inputs.suite }}
+          path: tests/fixtures/recorded/github/${{ inputs.suite }}/
+          retention-days: 7
       - name: Open the PR
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
