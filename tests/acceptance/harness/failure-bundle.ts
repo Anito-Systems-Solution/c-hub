@@ -8,11 +8,13 @@ import { checkForLeaks } from "./secret-leak-check.js";
 type Test = TestContext["task"];
 type BundleWriter = (dir: string, correlationIds: readonly string[]) => Promise<void> | void;
 type Cleanup = () => Promise<void> | void;
+type ScenarioCheck = () => Promise<string[]> | string[];
 
 export const repoRoot = resolve(import.meta.dirname, "../../..");
 
 const scenario = { failedStep: undefined as string | undefined, lastStep: "", correlationIds: [] as string[] };
 const bundleWriters: BundleWriter[] = [];
+const scenarioChecks: ScenarioCheck[] = [];
 const scenarioCleanups: Cleanup[] = [];
 const fileCleanups: Cleanup[] = [];
 
@@ -36,6 +38,14 @@ export function recordCorrelationId(id: string): void {
 /** Adds files to the bundle of a failing scenario in this file. */
 export function onScenarioFailure(write: BundleWriter): void {
   bundleWriters.push(write);
+}
+
+/**
+ * Runs after each scenario, before its bundle: any problem it returns fails the scenario and writes a bundle
+ * listing it, even when the test body passed (a replay mismatch the server handled still fails, M0-14).
+ */
+export function onScenarioCheck(check: ScenarioCheck): void {
+  scenarioChecks.push(check);
 }
 
 /** Runs after each scenario, after its bundle is written. */
@@ -88,7 +98,19 @@ function errorBlock(test: Test): string[] {
   return ["## Error", "", "```", error?.message ?? "unknown error", stack, "```"];
 }
 
-function summaryOf(test: Test, dir: string, problems: string[]): string {
+function checksBlock(checkProblems: string[]): string[] {
+  if (checkProblems.length === 0) return [];
+  return ["## Scenario checks failed", "", ...checkProblems.map((problem) => `- ${problem}`), ""];
+}
+
+interface Findings {
+  /** What the scenario checks reported. */
+  checks: string[];
+  /** Bundle files that could not be written. */
+  notCollected: string[];
+}
+
+function summaryOf(test: Test, dir: string, { checks, notCollected: problems }: Findings): string {
   const id = scenarioIdOf(test.name) ?? "(no scenario ID)";
   const notCollected =
     problems.length > 0 ? ["", "## Not collected", "", ...problems.map((problem) => `- ${problem}`)] : [];
@@ -102,18 +124,19 @@ function summaryOf(test: Test, dir: string, problems: string[]): string {
     `- Correlation ids: ${scenario.correlationIds.join(", ") || "none"}`,
     `- Bundle: ${dir}/ (${readdirSync(dir).sort().join(", ")})`,
     "",
-    ...errorBlock(test),
+    ...checksBlock(checks),
+    ...(test.result?.state === "fail" ? errorBlock(test) : []),
     ...notCollected,
     "",
   ].join("\n");
 }
 
-async function writeBundle(test: Test): Promise<void> {
+async function writeBundle(test: Test, checks: string[]): Promise<void> {
   const dir = join(bundleRoot(), scenarioDirectory(test.name));
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const problems = await runAll(bundleWriters.map((write) => () => write(dir, scenario.correlationIds)));
-  const summary = summaryOf(test, dir, problems);
+  const notCollected = await runAll(bundleWriters.map((write) => () => write(dir, scenario.correlationIds)));
+  const summary = summaryOf(test, dir, { checks, notCollected });
   writeFileSync(join(dir, "summary.md"), summary);
   console.log(summary);
 }
@@ -124,9 +147,21 @@ beforeEach(() => {
   scenario.correlationIds = [];
 });
 
+async function runChecks(): Promise<string[]> {
+  const problems: string[] = [];
+  const failures = await runAll(
+    scenarioChecks.map((check) => async () => {
+      problems.push(...(await check()));
+    }),
+  );
+  return [...problems, ...failures.map((failure) => `scenario check failed: ${failure}`)];
+}
+
 afterEach(async (context) => {
-  if (context.task.result?.state === "fail") await writeBundle(context.task);
+  const checks = await runChecks();
+  if (context.task.result?.state === "fail" || checks.length > 0) await writeBundle(context.task, checks);
   const problems = await runAll(scenarioCleanups);
+  if (checks.length > 0) throw new Error(`scenario checks failed: ${checks.join("; ")}`);
   if (problems.length > 0) throw new Error(`harness cleanup failed: ${problems.join("; ")}`);
 });
 
