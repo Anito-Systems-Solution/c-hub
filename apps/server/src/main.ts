@@ -55,7 +55,7 @@ async function serve(config: ServerConfig, db: Database, logger: Logger): Promis
 }
 
 async function main(): Promise<void> {
-  const logger = createLogger({ module: "server" });
+  const logger = createLogger({ module: "server", feature: "server" });
   const config = readConfig(logger);
   if (config === undefined) {
     process.exitCode = 1;

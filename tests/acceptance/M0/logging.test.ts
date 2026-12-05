@@ -49,7 +49,7 @@ test("M0-12/AC1 a log line carries every required field", () => {
 test("M0-12/AC2 secrets in logged objects are redacted", () => {
   const result = node(`
     import { createLogger } from "@chub/core";
-    createLogger({ module: "server" }).info("http.request.received", {
+    createLogger({ module: "server", feature: "server" }).info("http.request.received", {
       headers: { authorization: "Bearer chub_cli_TESTSECRET123", cookie: "chub_session=TESTSECRET456" },
       body: { client_secret: "TESTSECRET789" },
       query: { code: "TESTSECRETabc" },
@@ -69,7 +69,7 @@ test("M0-12/AC3 an error logs its code and cause chain", () => {
   const line = oneLine(
     node(`
       import { createLogger, ChubError } from "@chub/core";
-      createLogger({ module: "server" })
+      createLogger({ module: "server", feature: "server" })
         .error("db.query.failed", new ChubError("CHUB_E_INTERNAL", { cause: new Error("connection reset") }));
     `),
   );
@@ -119,7 +119,7 @@ test("M0-12/AC6 the worker logs the same fields with the inherited correlation i
   const script = [
     "import logging",
     "from chub_graph.shared import json_log",
-    "logger = json_log.configure()",
+    "logger = json_log.configure(feature='extract')",
     "logger.info('graph.extract.started')",
     "try:",
     "    try:",
@@ -139,7 +139,11 @@ test("M0-12/AC6 the worker logs the same fields with the inherited correlation i
   expect(result.status, result.stderr).toBe(0);
   expect(lines).toHaveLength(2);
   for (const line of lines) {
-    expect(line).toMatchObject({ module: "graph-worker", correlation_id: "01JHTESTCORRELATION0000000" });
+    expect(line).toMatchObject({
+      module: "graph-worker",
+      feature: "extract",
+      correlation_id: "01JHTESTCORRELATION0000000",
+    });
   }
   expect(lines[1]).toMatchObject({
     level: "error",

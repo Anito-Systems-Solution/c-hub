@@ -42,7 +42,10 @@ test("creates a correlation id when the request has none", async () => {
 });
 
 test("answers a coded 503 when the database is unreachable", async () => {
-  const unreachable = createDatabase("postgres://chub@127.0.0.1:1/chub", createLogger({ module: "test" }));
+  const unreachable = createDatabase(
+    "postgres://chub@127.0.0.1:1/chub",
+    createLogger({ module: "test", feature: "test" }),
+  );
   const { server, lines } = serverWith((logger) => [healthzRoute({ db: unreachable, logger, version: "1.2.3" })]);
   const response = await server.inject({ url: "/healthz", headers: { [CORRELATION_ID_HEADER]: correlationId } });
   await unreachable.destroy();

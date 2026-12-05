@@ -28,12 +28,13 @@ test("M0-05/AC1 Compose brings up a healthy server", async () => {
   expect(id).toMatch(/^acc-/);
 
   const lines = await linesOf(chub, "the request's log line", (log) => withId(log, id).length > 0);
-  expect(lines).toContainEqual(expect.objectContaining({ event: "server.started" }));
+  // Process-lifecycle lines belong to no feature and no request: `feature: "server"`, no correlation id (§4).
+  expect(lines).toContainEqual(expect.objectContaining({ event: "server.started", feature: "server" }));
   expect(lines).toContainEqual(
-    expect.objectContaining({ event: "db.migrated", migrations: ["0001_enable_extensions"] }),
+    expect.objectContaining({ event: "db.migrated", feature: "server", migrations: ["0001_enable_extensions"] }),
   );
   const [completed] = withId(lines, id);
-  expect(completed).toMatchObject({ event: "http.request.completed", status: 200 });
+  expect(completed).toMatchObject({ event: "http.request.completed", feature: "server", status: 200 });
   expect(typeof completed?.duration_ms).toBe("number");
   expect(errorLines(lines)).toEqual([]);
 });
@@ -123,6 +124,7 @@ test("M0-05/AC3 An invalid configuration stops the server with a clear error", a
   expect(errorLines(jsonLines(output))).toEqual([
     expect.objectContaining({
       event: "config.invalid",
+      feature: "server",
       error: expect.objectContaining({ code: "CHUB_E_CONFIG_INVALID" }) as unknown,
       details: { variables: ["DATABASE_URL", "CHUB_PORT"] },
     }),

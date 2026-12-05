@@ -5,7 +5,8 @@ import { type LogFields, redactFields } from "../domain/log-fields.js";
 
 export interface LoggerOptions {
   module: string;
-  feature?: string;
+  /** Every line carries one (verification.md §4); the server's own infra and lifecycle lines use `"server"`. */
+  feature: string;
   /** Where JSON lines go; stdout when absent. */
   destination?: DestinationStream;
 }
@@ -50,7 +51,5 @@ export function createLogger(options: LoggerOptions): Logger {
     },
     options.destination ?? pino.destination({ dest: 1, sync: true }),
   );
-  const bound: LogFields = { module: options.module };
-  if (options.feature !== undefined) bound.feature = options.feature;
-  return boundLogger(base, bound);
+  return boundLogger(base, { module: options.module, feature: options.feature });
 }

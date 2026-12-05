@@ -50,7 +50,7 @@ def error_fields(exc: BaseException) -> dict[str, Any]:
 class JsonFormatter(logging.Formatter):
     """Formats each record as one JSON line; the record's message is the dotted event name."""
 
-    def __init__(self, feature: str | None = None) -> None:
+    def __init__(self, feature: str) -> None:
         super().__init__()
         self.feature = feature
         self.correlation_id = os.environ.get(CORRELATION_ENV) or new_correlation_id()
@@ -60,9 +60,8 @@ class JsonFormatter(logging.Formatter):
             "time": _iso_time(record.created),
             "level": _LEVELS.get(record.levelname, record.levelname.lower()),
             "module": MODULE,
+            "feature": self.feature,
         }
-        if self.feature is not None:
-            line["feature"] = self.feature
         line["event"] = record.getMessage()
         line["correlation_id"] = getattr(record, "correlation_id", self.correlation_id)
         line.update({name: getattr(record, name) for name in _CONTEXT_FIELDS if hasattr(record, name)})
@@ -71,7 +70,7 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(line, default=str)
 
 
-def configure(feature: str | None = None, stream: TextIO | None = None) -> logging.Logger:
+def configure(feature: str, stream: TextIO | None = None) -> logging.Logger:
     """Sends the worker's logs as JSON lines to stderr (or `stream`) and returns its logger."""
     handler = logging.StreamHandler(stream or sys.stderr)
     handler.setFormatter(JsonFormatter(feature=feature))

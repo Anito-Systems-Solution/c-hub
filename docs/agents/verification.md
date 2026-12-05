@@ -62,6 +62,8 @@ This section is for the product modules (`apps/`, `packages/`, `workers/`). Proj
 - `duration_ms` for finished operations
 - for errors, `error.code`, `error.message`, `error.stack` and the `cause` chain
 
+**Lines that belong to no feature.** The server's own infra (`apps/server/src/shared/`, see `folder-structure.md`) logs with `feature: "server"`. Its process-lifecycle lines, such as `server.started`, `db.migrated` and `config.invalid`, belong to no request, so they may omit `correlation_id`. `createLogger` requires a `feature`, so a line can't go without one.
+
 **One correlation id per action, end to end.** The CLI creates it and sends it as a header. The server, jobs, the Python worker and GitHub write-queue entries all log it. Every error a person sees shows it:
 
 ```

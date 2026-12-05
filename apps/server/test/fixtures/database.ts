@@ -17,7 +17,7 @@ function adminUrl(): string {
 }
 
 function quietLogger(): Logger {
-  return createLogger({ module: "test", destination: { write: () => undefined } });
+  return createLogger({ module: "test", feature: "test", destination: { write: () => undefined } });
 }
 
 async function onAdmin(statement: (db: Database) => Promise<unknown>): Promise<void> {

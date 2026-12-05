@@ -73,6 +73,7 @@ packages/<module>/            (or apps/<app>/)
 - `domain` imports only its own feature's `domain`, other features' `index.ts`, `shared/`, and `@chub/core`
 - Nothing imports another feature's internals, and nothing imports `lifted/` except that module's facade.
 - `apps/server/src/main.ts` is the **composition root**: the one place where infra adapters are created and handed to features (DIP).
+- **The server's own infra lives in `apps/server/src/shared/`** beside the composition root, even when fewer than three features use it: the HTTP server, the database, the migrator and the `/healthz` route. It belongs to the process, not to a feature, so it gets no feature folder and no glossary term. (The glossary's **Health** is code health, not process liveness.)
 
 A layer folder is only created when it has a file. A small feature can be just `domain/` and `transport/` (YAGNI).
 
