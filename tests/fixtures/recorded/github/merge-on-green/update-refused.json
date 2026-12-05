@@ -1,0 +1,29 @@
+{
+  "pr list --repo Anito-Systems-Solution/c-hub --base main --state open --json *": [
+    {
+      "number": 234,
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "labels": [],
+      "headRefOid": "b96d4eeadaf51dbace8734aa4af55f364e35eea1",
+      "statusCheckRollup": []
+    },
+    {
+      "number": 232,
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "labels": [],
+      "headRefOid": "bdfc3acba0433ea5ae2c42890e8be7b6e9e64649",
+      "statusCheckRollup": []
+    }
+  ],
+  "api repos/Anito-Systems-Solution/c-hub/compare/main...b96d4eeadaf51dbace8734aa4af55f364e35eea1 --jq *": { "b": 1 },
+  "api repos/Anito-Systems-Solution/c-hub/compare/main...bdfc3acba0433ea5ae2c42890e8be7b6e9e64649 --jq *": { "b": 1 },
+  "api -X PUT repos/Anito-Systems-Solution/c-hub/pulls/234/update-branch *": {
+    "exitCode": 1,
+    "stderr": "gh: refusing to allow a GitHub App to create or update workflow `.github/workflows/autopilot-ticket.yml` without `workflows` permission (HTTP 403)\n"
+  },
+  "api -X PUT repos/Anito-Systems-Solution/c-hub/pulls/232/update-branch *": "",
+  "pr edit * --repo Anito-Systems-Solution/c-hub *": "",
+  "pr comment * --repo Anito-Systems-Solution/c-hub *": ""
+}
