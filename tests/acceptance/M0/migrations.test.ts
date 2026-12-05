@@ -53,7 +53,8 @@ function checkMigrations(cwd: string, base = "v0.0.1") {
 }
 
 test("M0-05/AC8 the real repo passes against main", () => {
-  const result = checkMigrations(repoRoot, "main");
+  // origin/main, as the CI migrations job uses: a PR checkout has no local main branch.
+  const result = checkMigrations(repoRoot, "origin/main");
 
   expect(result.status, result.output).toBe(0);
   expect(result.lines).toEqual([expect.objectContaining({ event: "migrations.checked", violations: 0 })]);
