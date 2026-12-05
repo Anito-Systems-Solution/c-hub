@@ -158,6 +158,14 @@ test("M0-15a/AC6 Claude's runner holds no write token; publish applies its patch
     ).toBe(true);
 });
 
+test("M0-15b/AC6 builds the dispatcher starts reach Claude; no other bot does", () => {
+  // The dispatcher starts autopilot-ticket with `gh workflow run` on github.token, so the run's actor is
+  // github-actions[bot]; claude-code-action refuses bots that aren't listed. Never '*'.
+  const claude = ticket().jobs["build"]?.steps.find((step) => step.uses?.startsWith("anthropics/claude-code-action@"));
+  const bots = String(claude?.with?.["allowed_bots"]).split(",");
+  expect(bots).toEqual(["${{ needs.prepare.outputs.app-slug }}", "github-actions"]);
+});
+
 test("M0-15a/AC6 The aggregate check runs trusted code and never cancels a merge's run", () => {
   const required = load(".github/workflows/required.yml");
   const checkout = required.jobs["all-checks"]?.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
