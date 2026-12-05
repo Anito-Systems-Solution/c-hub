@@ -22,6 +22,6 @@ Approved evolution milestones ship as minor versions, and `fix:` changes ship as
 
 ## Amended 2026-12-05 (#153)
 
-- **CI-rule findings are fixes too, never Opportunities.** A retro, code-review, audit or architecture finding that a machine could check (a new lint rule, layout rule or gate) becomes a `ready-for-agent` Ticket proposing that rule, in the current or next milestone, and the autopilot builds it with no person involved (ADR 0013). This is the ratchet. Opportunities are only for improvements a person should choose. In the product this is a Workspace setting whose default is the auto-Ticket path (M10-11 #147).
+- **CI-rule findings are fixes too, never Opportunities.** A retro, code-review, audit or architecture finding that a machine could check (a new lint rule, layout rule or gate) becomes a `ready-for-agent` Ticket proposing that rule, in the current or next milestone, and the autopilot builds it with no person involved (ADR 0013). This is the ratchet. Opportunities are only for improvements a person should choose. The product follows the same rule (M10-11 #147).
 - **chub's own repo** runs this loop on the product only after the dogfood cut-over in M11 "Dogfood and v1". Until then, chub's repo uses its stop-gap workflows (ADR 0019).
 - Every evolution and Opportunity workflow records its model cost against the daily cap and checks the kill switch `CHUB_AUTOPILOT_ENABLED` first (ADR 0013).

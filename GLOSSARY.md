@@ -53,7 +53,7 @@ A **Work Item** that is one thin end-to-end slice of a **Spec**. It fits in one 
 _Avoid_: subtask, story
 
 **Claim**:
-The lock that says one **Session** is working on a **Work Item**. chub holds it; GitHub only displays it. It is released when the Session ends. A quiet Claim lapses after 30 minutes, so another Session can take it over, and it is released after 2.5 hours. An open tool call keeps it alive for up to 4 hours, and `/clear` hands it to the next Session on the same machine (M2-03).
+The hold that says one **Session** is working on a **Work Item**. chub holds it; GitHub only displays it. It is released when the Session ends. A quiet Claim lapses after 30 minutes, so another Session can take it over, and it is released after 2.5 hours. An open tool call keeps it alive for up to 4 hours, and `/clear` hands it to the next Session on the same machine (M2-03).
 _Avoid_: assignment, lock, reservation
 
 **Provenance**:
@@ -110,7 +110,7 @@ _Avoid_: subagent config, persona
 
 **Blueprint**:
 The visual map of a codebase: its parts, files, routes and how they connect. It is the only visual chub has.
-_Avoid_: graph view, galaxy, architecture map, floorplan
+_Avoid_: graph view, galaxy, floorplan (`docs/agents/architecture.md` is the "architecture map" of chub's own modules, not the Blueprint)
 
 **Health check**:
 One rule that detects a known, common mistake and offers a ready-to-paste fix. It is a check, not an audit.
@@ -120,7 +120,7 @@ _Avoid_: scan, lint (an "audit" is the whole-plan check in ADR 0029; a "finding"
 
 **Improvement Target**:
 Something the learning loop may change: a **Skill**, a **Project Script**, agent instructions, or an automated check.
-_Avoid_: artifact, asset
+_Avoid_: artifact, asset ("artifact" is fine for a CI or Actions artifact)
 
 **Project Script**:
 One canonical, reusable script in a **Project**'s repo that **Agents** run instead of writing throwaway scripts, such as an e2e test runner.
@@ -174,7 +174,7 @@ _Avoid_: approval queue, pending changes
 
 **Secret**:
 One private value, such as a password, token or key, stored encrypted in the **Vault**. **Agents** can use a Secret but never see its value.
-_Avoid_: credential, env var, key
+_Avoid_: credential, env var, key, when you mean a Secret ("key" is fine for an API or encryption key, such as the model key or the master key)
 
 **Secret Reference**:
 The name that **Agents** and config use in place of a **Secret**'s value, written `chub://<project>/<env>/<NAME>`.
