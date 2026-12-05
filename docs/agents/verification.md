@@ -2,6 +2,8 @@
 
 **"Done" is decided by evidence, never by an Agent's say-so.** A Ticket is done only when its acceptance scenarios pass against the **real, running system**: the Docker image built from the branch, a real Postgres, the real `chub` CLI installed from its packed npm tarball, real git repos, and data recorded from real Agents. When something fails, the logs must say what, where and why, precisely enough for an Agent to reproduce it (ADR 0011).
 
+**Local prerequisites.** Besides Node (`.nvmrc`) and pnpm, the gates and acceptance tests need `uv` (it runs Ruff and mypy in `workers/graph`, and fetches Python 3.12 itself) and `actionlint`. Neither comes with `pnpm install`. On macOS, run `brew install uv actionlint`.
+
 ## 1. Acceptance criteria are runnable scenarios
 
 Every acceptance criterion in a Ticket is a **scenario** a person would recognise, with an ID:
