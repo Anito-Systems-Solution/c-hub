@@ -71,7 +71,7 @@ These are the high seams. Tests go at these seams, not inside modules.
 chub doesn't exist yet, so its own repo uses **plain GitHub Issues** with Matt Pocock's GitHub tracker doc. Every rule here comes from the decided workflow:
 - Each milestone is one **Spec** issue with its **Tickets** as sub-issues, joined by native blocked-by.
 - Each milestone also has a GitHub Milestone, whose progress bar shows done/total.
-- `/implement-spec` builds one milestone on one integration branch, and that branch merges to `main` as one PR.
+- `/implement-spec` builds one milestone on one integration branch, and that branch merges to `main` as one PR. Every Ticket ends with `/retro`, and so does every milestone (`working-on-tickets.md`).
 - PR titles use Conventional Commits, and release-please writes `CHANGELOG.md` and the version. Each milestone ends in a release (`0.1.0`, `0.2.0`, …).
 - A Ticket that adds or changes a domain term updates `GLOSSARY.md` in the same change. A Ticket that makes a hard-to-reverse choice adds an ADR.
 - Once M2 ships, chub's own repo switches to the chub-flavoured tracker doc. From then on, chub is used to build chub.

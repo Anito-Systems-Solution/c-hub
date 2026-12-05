@@ -35,13 +35,20 @@ Run these instead of hand-written `gh` queries, so every Agent reads status the 
 4. **Build:** follow the Ticket body and `CODING_STANDARDS.md`, with `tdd` at the named seam. Touch only what the Ticket lists.
 5. **Out-of-scope discovery:** create a new issue labelled `needs-triage` that says `Found while working on #<n>`, then carry on with your Ticket. Never widen it.
 6. **Stuck:** comment what blocks you, swap `in-progress` for `ready-for-human`, and unassign yourself. Never leave a Ticket silently claimed.
-7. **Finish:** the definition of done (`CODING_STANDARDS.md` §6) is met. Merge into the integration branch, then run `scripts/close-ticket.sh`. The completion comment says:
+7. **Retro:** before finishing, run `/retro` on your own session. It looks for improvements to the Agent's **environment**: navigation pointers, missing automated checks, coding-standard rules, AGENTS.md bloat, expensive tool calls, no-op instructions and missing information. Post the findings as a comment on the Ticket, then route each one:
+   - **mechanical** (a check a machine could run) → a Ticket proposing the CI rule. This is the ratchet.
+   - **judgement call** → a proposed change to `CODING_STANDARDS.md`
+   - **navigation, information access or AGENTS.md** → a small two-way-door PR
+   - **a missing term or decision** → GLOSSARY or an ADR, through grill-with-docs. This is the loop back to the start.
+
+   Never fold retro changes into the Ticket's own PR.
+8. **Finish:** the definition of done (`CODING_STANDARDS.md` §6) is met. Merge into the integration branch, then run `scripts/close-ticket.sh`. The completion comment says:
    - what was built, in one paragraph
    - the commit SHA on the integration branch
    - the acceptance scenario IDs that now pass, and the link to the green CI run (added by the script)
    - docs updated (GLOSSARY, ADR, LIFTED.md)
    - follow-up issues created
-8. **Abandoned claims:** a claimed Ticket with no commits or comments for 24 hours may be reclaimed by a person. They comment, unassign, and it goes back to the frontier. (M2 replaces this with chub's 30-minute lease.)
+9. **Abandoned claims:** a claimed Ticket with no commits or comments for 24 hours may be reclaimed by a person. They comment, unassign, and it goes back to the frontier. (M2 replaces this with chub's 30-minute lease.)
 
 A closed Ticket means "merged into the integration branch", not "on `main`". This is on purpose, so progress shows while a milestone is being built. Its Spec staying open says the milestone isn't released yet.
 
@@ -49,7 +56,7 @@ A closed Ticket means "merged into the integration branch", not "on `main`". Thi
 
 1. The earliest open Spec is the **current milestone**. Its integration branch is created from `main` when its first Ticket is claimed.
 2. `/implement-spec <spec>` runs the Ticket frontier. Each implementer follows the Ticket lifecycle above, and the merger closes each Ticket.
-3. When every Ticket is closed, run `/code-review` on the integration branch, and fix its findings in one Ticket-less commit.
+3. When every Ticket is closed, run `/code-review` on the integration branch, and fix its findings in one Ticket-less commit. Then run a **milestone retro** over the Ticket retros and the code-review findings, so patterns that repeat across Tickets get one fix.
 4. Open the milestone PR to `main`:
    - Title: `feat(<milestone>): <summary>`.
    - Body: `Refs #<spec>` (not `Closes`: the Spec stays open until the staging gate passes), plus one Conventional Commit line per Ticket, so release-please writes one changelog entry per Ticket.
@@ -67,7 +74,7 @@ Development runs unattended (ADR 0013). The **autopilot** is a set of GitHub Act
 6. **Limits.** A daily cap on runs and model spend. When it's reached, the autopilot stops until the next day. The kill switch `AUTOPILOT_ENABLED=false` stops it immediately.
 7. **Merge danger.** Every PR is labelled `two-way-door` or `one-way-door`. Both auto-merge once green, but a one-way door first needs the extra automated gates in ADR 0013 (security review, migration rehearsal, gate self-test).
 8. **Spec review.** A new Spec is reviewed by a fresh Agent before its first Ticket is claimed (ADR 0013).
-9. **Retro, ratchet and daily architecture pass:** see ADR 0013. Machine-checkable findings become Tickets proposing new CI rules.
+9. **Retro after every Ticket, and after every milestone; ratchet; daily architecture pass:** see ADR 0013 and lifecycle step 7. Machine-checkable findings become Tickets proposing new CI rules.
 10. **Evolution.** Regressions become `bug` issues and are fixed automatically. Improvements become `opportunity` issues and wait for a person's `approved` label (ADR 0018).
 
 People can still claim and build any Ticket by hand with the same scripts. The autopilot skips claimed Tickets.

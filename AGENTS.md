@@ -1,20 +1,17 @@
 # Working on chub
 
-Read before starting any Ticket:
+Workflow: grill-with-docs → to-spec + to-tickets → implement (`tdd`) → code-review → **retro**, which loops back so the next run goes better. One Spec per milestone, Tickets as sub-issues. Stay inside your Ticket; anything else becomes a new issue. See `docs/agents/working-on-tickets.md`.
 
-1. `GLOSSARY.md`: the domain language. Use these words in code, issues and PRs.
-2. `docs/agents/architecture.md`: modules, contracts (test seams) and tech choices.
-3. `CODING_STANDARDS.md`: the rules every change follows, and the definition of done.
-4. `docs/agents/folder-structure.md`: where every file goes. Run `pnpm layout` to see the allowed tree, and `pnpm new <kind>` to create files in the right place. CI rejects files anywhere else.
-5. `docs/agents/working-on-tickets.md`: how to pick, claim, finish and close a Ticket. Always start with `scripts/next-ticket.sh` and `scripts/claim-ticket.sh`.
-6. `docs/agents/verification.md`: how "done" is proven (scenarios on the real system, no mocks) and how to log and handle errors. Never report work as working without a green CI run.
-7. `docs/adr/`: decisions already made. Don't reopen them inside a Ticket. Propose a new ADR instead.
+Where things are:
+- **Your work:** `scripts/next-ticket.sh`, then `scripts/claim-ticket.sh <n>`. Finish with `/retro`, then `scripts/close-ticket.sh`.
+- **Domain words:** `GLOSSARY.md`. **Decisions:** `docs/adr/`. Don't reopen them inside a Ticket.
+- **Modules and test seams:** `docs/agents/architecture.md`.
+- **Where files go:** `docs/agents/folder-structure.md` (`pnpm layout`, `pnpm new <kind>`).
+- **How "done" is proven, and how to log:** `docs/agents/verification.md`. Never call work done without a green CI run.
+- **Coding standards:** `CODING_STANDARDS.md`. The reviewer and CI apply it, and failing checks tell you what you broke.
+- **Lifted code:** in `lifted/` folders, recorded in `LIFTED.md`.
 
-Workflow: Matt Pocock's engineering skills. Each milestone is one Spec issue with Tickets as sub-issues. Build with `/implement-spec`, where every Ticket uses `tdd`, and check with `/code-review`. Stay inside the Ticket. Anything else becomes a new issue.
-
-Project Scripts: `scripts/dev-status.sh`, `next-ticket.sh`, `claim-ticket.sh`, `close-ticket.sh`, `verify-upstream-facts.mjs`.
-
-Never edit `CHANGELOG.md` (release-please writes it). Never edit files under `reference/`. Lifted code goes in `lifted/` folders and is recorded in `LIFTED.md`.
+Never edit `CHANGELOG.md` or anything under `reference/`.
 
 ## Agent skills
 

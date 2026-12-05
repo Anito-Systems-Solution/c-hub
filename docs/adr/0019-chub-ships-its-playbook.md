@@ -1,7 +1,7 @@
 # chub ships the Playbook it was built with
 
 The way chub is built is part of the product. That covers:
-- the workflow (grill → spec → tickets → implement → review)
+- the workflow (grill → spec + tickets → implement → code review → retro, which loops back)
 - the coding standards
 - the gated folder structure
 - "done means proven on the real system"
