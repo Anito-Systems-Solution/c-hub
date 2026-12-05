@@ -32,14 +32,19 @@ const SECRET_ENV = [
   "DATABASE_URL",
 ];
 const MIN_LENGTH = 8;
+// A token's start: the start of the text, a non-word character, or an escaped \n, \t or \r. A plain \b misses a token
+// right after an escaped newline in JSON (`"line\nghp_…"`): `n` and `g` are both word characters. An escaped backslash
+// before a literal `n` (`"C:\\nghp_…"`) is redacted too: over-redaction is the safe side.
+const TOKEN_START = String.raw`(?<=^|[^A-Za-z0-9_]|\\[ntr])`;
+const tokenPattern = (shape) => new RegExp(TOKEN_START + shape, "g");
 const TOKEN_PATTERNS = [
   /-----BEGIN [A-Z0-9 ]+-----[\s\S]*?-----END [A-Z0-9 ]+-----/g,
-  /\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}/g,
-  /\bchub_cli_[\w-]{8,}/g,
-  /\bgh[soupr]_[A-Za-z0-9]{20,}/g,
-  /\bgithub_pat_\w{20,}/g,
-  /\bsk-ant-[\w-]{10,}/g,
-  /\bsk-[\w-]{20,}/g,
+  tokenPattern(String.raw`eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}`),
+  tokenPattern(String.raw`chub_cli_[\w-]{8,}`),
+  tokenPattern(String.raw`gh[soupr]_[A-Za-z0-9]{20,}`),
+  tokenPattern(String.raw`github_pat_\w{20,}`),
+  tokenPattern(String.raw`sk-ant-[\w-]{10,}`),
+  tokenPattern(String.raw`sk-[\w-]{20,}`),
   // A Cookie or Set-Cookie header's value, up to the end of the line or of the JSON string holding it. No \b: in
   // JSON the header often follows an escaped newline (`\nCookie:`). An already redacted value is skipped.
   /(?<=Cookie:[ \t]*)(?!REDACTED(?:[\s"\\]|$))[^\s"\\][^\r\n"\\]*/gi,
