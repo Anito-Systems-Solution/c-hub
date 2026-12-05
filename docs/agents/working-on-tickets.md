@@ -63,9 +63,23 @@ A closed Ticket means "merged into the integration branch", not "on `main`". Thi
 1. The earliest open Spec is the **current milestone**. Its integration branch is created from `main` when its first Ticket is claimed.
 2. `/implement-spec <spec>` runs the Ticket frontier. Each implementer follows the Ticket lifecycle above, and the merger closes each Ticket.
 3. When every Ticket is closed, run `/code-review` on the integration branch, and fix its findings in one Ticket-less commit. Then run a **milestone retro** over the Ticket retros and the code-review findings, so patterns that repeat across Tickets get one fix.
-4. Open the milestone PR to `main`:
-   - Title: `feat(<milestone>): <summary>`.
-   - Body: `Refs #<spec>` (not `Closes`: the Spec stays open until the staging gate passes), plus one Conventional Commit line per Ticket, so release-please writes one changelog entry per Ticket.
+4. Open the milestone PR to `main`. Its squash commit is the PR title plus the PR body, and release-please turns each Conventional Commit paragraph of it into its own changelog entry. The exact format, proven by `M0-03/AC3` (fixture `tests/fixtures/gates/release/milestone-commit.txt`):
+
+   ```
+   feat(m0): foundations                    ← PR title: feat(<milestone>): <summary>
+
+   Refs #1                                  ← first body line: Refs #<spec>, never Closes
+
+   feat(server): health endpoint (#12)      ← then one paragraph per Ticket:
+                                               <type>(<scope>): <summary> (#<ticket>)
+   fix(cli): login timeout message (#15)
+
+   feat(web): sign-in shell (#14)
+   ```
+
+   - `Refs`, not a closing keyword: the Spec stays open until the staging gate passes.
+   - Every Ticket line is its own paragraph, with a blank line before it. Lines run together in one paragraph are not split.
+   - The Ticket line's type picks its changelog section (`feat` → Features, `fix` → Bug Fixes, also `perf`, `refactor`, `docs`); the title itself is one more entry.
 5. Merge with squash. release-please opens its Release PR, and merging that cuts the release: the next v0.0.x release (the first is v0.0.1; release-please runs pre-1.0 with `bump-minor-pre-major` and `bump-patch-for-minor-pre-major`, ADR 0027). v1.0.0 is cut at the end of M11.
 6. The staging gate (`verification.md` §7) deploys the release and runs the smoke scenarios. When it passes, close the Spec with a comment linking the release. The next Spec's blocker is now closed, so it becomes the current milestone.
 7. **Released with fixes.** If the gate fails after the milestone PR merged, staging is rolled back, a `bug` labelled `ready-for-agent` with the failure bundle goes to the front of the queue, and the Spec gets the label `released-with-fixes` and stays open. It closes when a patch release with the fix passes the gate.
@@ -78,7 +92,7 @@ The milestones run M0 … M10, then **M11 "Dogfood and v1"**, which starts once 
 Development runs unattended (ADR 0013). The **autopilot** is a set of GitHub Actions workflows that run Claude Code headless (`anthropics/claude-code-action`, pinned version), following exactly the lifecycle above:
 
 1. **Pick and build.** It runs from `main` (see milestone lifecycle step 0), hourly, whenever a Ticket closes or a PR merges, and on demand. Each run takes up to *N* frontier Tickets (default 3) and claims each one as `autopilot`. Each Ticket gets its own job and its own fresh context, which builds it and opens a PR into the integration branch.
-2. **Merge on evidence.** Branch protection requires every CI check, and the PR auto-merges when green. A post-merge job closes the Ticket with `close-ticket.sh` and the CI link.
+2. **Merge on evidence.** `merge-on-green` (`.github/workflows/merge-on-green.yml`, `scripts/merge-on-green.mjs`) runs after every PR check and every 15 minutes. A PR to `main` that is up to date and green on every PR workflow is squash-merged. A PR behind `main` gets its branch updated, a first failure is rerun once, and anything else (a second failure, a conflict, a one-way door) gets `ready-for-human` and a comment to the owner. No PR waits silently. A post-merge job closes the Ticket with `close-ticket.sh` and the CI link.
 3. **Retry, then step aside.** A failed attempt is retried once, starting from the failure bundle. Infrastructure failures (usage limits, 429/529 errors, outages) aren't attempts: the job is retried later. After 2 real failures the Ticket is labelled `ready-for-human`, unassigned, gets a comment saying why, and the owner is notified. The autopilot moves on to other frontier Tickets, so one stuck Ticket never stops the line, and it can be deferred to the next milestone.
 4. **Finish the milestone.** When a Spec's Tickets are all closed, it runs `/code-review`, fixes the findings, opens the milestone PR and runs the automated release gate (`verification.md` §7). If the gate passes, it closes the Spec and starts the next milestone. If it fails after the merge, it takes the released-with-fixes path (lifecycle step 7).
 5. **Bugs first.** Open `bug` issues labelled `ready-for-agent` are picked before Tickets.

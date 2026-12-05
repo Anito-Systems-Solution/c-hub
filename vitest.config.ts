@@ -7,6 +7,15 @@ export default defineConfig({
         test: {
           name: "unit",
           include: ["{apps,packages}/*/test/**/*.test.ts"],
+          exclude: ["apps/server/test/**"],
+        },
+      },
+      {
+        // Server seam tests run on a real Postgres (DATABASE_URL); each file gets its own fresh database.
+        test: {
+          name: "integration",
+          include: ["apps/server/test/**/*.test.ts"],
+          globalSetup: ["apps/server/test/fixtures/database.ts"],
         },
       },
       {

@@ -1,6 +1,7 @@
 {
   "name": "chub",
   "private": true,
+  "version": "0.0.0",
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "engines": {
@@ -9,13 +10,37 @@
   "scripts": {
     "layout": "node scripts/layout.mjs print",
     "check:layout": "node scripts/layout.mjs check",
+    "check:lifted": "node scripts/check-lifted.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
     "new": "node scripts/new.mjs",
-    "test": "vitest run --project unit --passWithNoTests",
-    "test:acceptance": "vitest run --project acceptance"
+    "test": "vitest run --project unit --project integration --passWithNoTests",
+    "test:acceptance": "vitest run --project acceptance",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "build": "tsc -b",
+    "typecheck": "tsc -b",
+    "dup": "jscpd .",
+    "knip": "knip",
+    "deps": "depcruise apps packages scripts tests eslint-rules",
+    "py:lint": "uv run --locked --project workers/graph ruff format --check . && uv run --locked --project workers/graph ruff check .",
+    "py:type": "uv run --locked --directory workers/graph mypy",
+    "py:test": "uv run --locked --directory workers/graph pytest",
+    "check:pr-title": "node scripts/check-pr-title.mjs"
   },
   "devDependencies": {
+    "@commitlint/config-conventional": "21.3.0",
+    "@commitlint/lint": "21.3.0",
+    "@commitlint/load": "21.3.0",
+    "@eslint/js": "10.0.1",
     "@types/node": "22.20.7",
-    "typescript": "7.0.2",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "jscpd": "5.4.3",
+    "knip": "6.51.1",
+    "prettier": "3.10.2",
+    "release-please": "17.6.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
     "vitest": "5.1.1",
     "yaml": "2.9.1"
   }

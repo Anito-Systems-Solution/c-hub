@@ -1,0 +1,14 @@
+# Docs are prose owned by the docs workflow, and vendored or generated files keep their own shape.
+*.md
+reference/
+.agents/
+.claude/
+pnpm-lock.yaml
+# release-please writes its manifest in its own shape on every Release PR.
+.release-please-manifest.json
+layout.config.json
+**/dist/
+# Lifted code keeps its upstream shape (ADR 0001).
+**/src/lifted/**
+# The gate fixtures break the rules on purpose; the acceptance tests check them with their own ignore file.
+tests/fixtures/gates/

@@ -1,0 +1,21 @@
+# One Ruff config for the repo (CODING_STANDARDS.md: Small functions, Reduce nesting, Consistent style).
+target-version = "py312"
+line-length = 120
+# chub_graph is first-party wherever Ruff runs from, so import sorting is the same in the repo root and the worker.
+src = ["workers/graph/src"]
+# Excludes apply even to paths passed on the command line; the gate tests opt out with --no-force-exclude.
+force-exclude = true
+extend-exclude = ["reference", ".agents", "node_modules", "**/chub_graph/lifted/**", "tests/fixtures/gates"]
+
+[lint]
+# PLR1702 (nesting depth) is a preview rule; only explicitly selected preview rules turn on.
+preview = true
+explicit-preview-rules = true
+select = ["E", "F", "I", "B", "UP", "C901", "PLR0913", "PLR0915", "PLR1702"]
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.pylint]
+max-args = 4
+max-statements = 40

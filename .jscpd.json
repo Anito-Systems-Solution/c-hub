@@ -1,0 +1,22 @@
+{
+  "minTokens": 50,
+  "threshold": 0,
+  "format": ["typescript", "javascript", "tsx", "jsx", "python"],
+  "gitignore": true,
+  "reporters": ["console"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "reference/**",
+    ".agents/**",
+    ".claude/**",
+    "**/*.md",
+    "pnpm-lock.yaml",
+    "**/uv.lock",
+    "**/test/**",
+    "**/tests/**",
+    "**/*.test.ts",
+    "**/src/lifted/**",
+    "**/chub_graph/lifted/**"
+  ]
+}

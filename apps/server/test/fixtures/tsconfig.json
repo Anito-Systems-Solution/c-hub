@@ -1,0 +1,6 @@
+{
+  "$comment": "Lets typescript-eslint's project service find the fixture helpers; eslint.config.js only defaults *.test.ts files.",
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": { "composite": false, "declaration": false, "noEmit": true },
+  "include": ["*.ts"]
+}

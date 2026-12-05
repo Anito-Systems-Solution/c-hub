@@ -1,5 +1,12 @@
 {
-  "files": [],
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "noEmit": true
+  },
+  "include": ["tests/**/*.ts", "{apps,packages}/*/test/**/*.ts", "vitest.config.ts"],
+  "exclude": ["tests/fixtures/gates/layers", "tests/fixtures/gates/unused"],
   "references": [
     { "path": "packages/core" },
     { "path": "packages/redact" },

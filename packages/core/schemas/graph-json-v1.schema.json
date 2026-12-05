@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chub.dev/schemas/graph-json-v1.schema.json",
+  "title": "Graph JSON v1",
+  "description": "The graph worker's output (architecture contract 3). Additive changes bump to a new version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "repo", "nodes", "edges", "communities"],
+  "properties": {
+    "version": { "const": 1 },
+    "repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit"],
+      "properties": {
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+      }
+    },
+    "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+    "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+    "communities": { "type": "array", "items": { "$ref": "#/$defs/community" } }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "kind", "source_file", "source_location"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" },
+        "kind": { "type": "string", "minLength": 1 },
+        "source_file": { "type": "string" },
+        "source_location": { "type": "string" }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "target", "relation", "confidence", "confidence_score", "source_file", "source_location"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 },
+        "relation": { "type": "string", "minLength": 1 },
+        "confidence": { "enum": ["EXTRACTED", "INFERRED", "AMBIGUOUS"] },
+        "confidence_score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "source_file": { "type": "string" },
+        "source_location": { "type": "string", "pattern": "^L[0-9]+$" },
+        "context": { "type": "string" },
+        "weight": { "type": "number" }
+      }
+    },
+    "community": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "members"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "members": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    }
+  }
+}

@@ -16,6 +16,19 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      # The server's integration tests run on a real Postgres; each test file creates its own database.
+      postgres:
+        image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+        env:
+          POSTGRES_USER: chub
+          POSTGRES_PASSWORD: chub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chub" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgres://chub:chub@localhost:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,4 +39,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Workspace packages resolve through their dist/ exports, so build them before the tests import them.
+      - run: pnpm build
       - run: pnpm test

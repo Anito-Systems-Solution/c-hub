@@ -1,0 +1,41 @@
+// The one registry of CHUB_E_* codes (verification.md §4). Each later Ticket adds its own codes here.
+export interface ErrorEntry {
+  readonly httpStatus: number;
+  readonly message: string;
+  readonly hint: string;
+}
+
+export const errorRegistry = {
+  CHUB_E_INTERNAL: {
+    httpStatus: 500,
+    message: "Something went wrong inside chub.",
+    hint: "Try again. If it keeps happening, report it with the correlation id.",
+  },
+  CHUB_E_VALIDATION: {
+    httpStatus: 400,
+    message: "The request isn't valid.",
+    hint: "Fix the request as the message says, then send it again.",
+  },
+  CHUB_E_NOT_FOUND: {
+    httpStatus: 404,
+    message: "There's nothing at this address.",
+    hint: "Check the method and path of the request.",
+  },
+  CHUB_E_CONFIG_INVALID: {
+    httpStatus: 500,
+    message: "The server's configuration isn't valid.",
+    hint: "Fix the variables named in details.variables (see README.md §Commands), then start the server again.",
+  },
+  CHUB_E_DB_UNAVAILABLE: {
+    httpStatus: 503,
+    message: "chub can't reach its database.",
+    hint: "Check that Postgres is running and that DATABASE_URL points at it, then try again.",
+  },
+  CHUB_E_GRAPH_REPO_NOT_FOUND: {
+    httpStatus: 422,
+    message: "The path given to the graph worker isn't a git repository with a commit.",
+    hint: "Pass the root of a git working tree that has at least one commit.",
+  },
+} as const satisfies Record<string, ErrorEntry>;
+
+export type ChubErrorCode = keyof typeof errorRegistry;
