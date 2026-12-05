@@ -15,6 +15,7 @@
     "new": "node scripts/new.mjs",
     "test": "vitest run --project unit --project integration --passWithNoTests",
     "test:acceptance": "vitest run --project acceptance",
+    "test:acceptance:live": "CHUB_GITHUB_MODE=live vitest run --project acceptance",
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "build": "tsc -b",
