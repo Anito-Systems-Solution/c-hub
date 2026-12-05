@@ -66,7 +66,8 @@ jobs:
           READER_GITHUB_TOKEN: ${{ secrets.READER_GITHUB_TOKEN }}
         run: |
           node scripts/scan-bundle.mjs "tests/fixtures/recorded/github/${SUITE}" | tee "$RUNNER_TEMP/scan.log"
-          if grep -q '"bundle.redacted"' "$RUNNER_TEMP/scan.log"; then
+          # scan-bundle always logs bundle.redacted; only a non-zero total means a cassette held a Secret.
+          if grep '"bundle.redacted"' "$RUNNER_TEMP/scan.log" | grep -qv '"total":0}'; then
             echo "::error::a cassette still held a Secret; the redactor needs fixing before re-recording" >&2
             exit 1
           fi
