@@ -95,16 +95,17 @@ github.describeEachSandbox("harness", (sandbox) => {
     });
     // The personal sandbox can't grant Read (no such role on a personal repo), so the reader has no access there.
     expect(permission).toBe(sandbox.kind === "org" ? "read" : "none");
+    // Read access may open issues on GitHub, so the probe is a write that needs push access: creating a label.
     const write = await step("write as the reader", () =>
       fetch(
-        `${sandbox.apiUrl}${repoPath}/issues`,
+        `${sandbox.apiUrl}${repoPath}/labels`,
         authorized(github.reader.token, {
           method: "POST",
-          body: JSON.stringify({ title: "M0-14 reader write probe" }),
+          body: JSON.stringify({ name: "m0-14-reader-probe", color: "ededed" }),
         }),
       ),
     );
-    expect(sandbox.kind === "org" ? [403, 404] : [404]).toContain(write.status);
+    expect(write.status).toBe(sandbox.kind === "org" ? 403 : 404);
     const text = cassetteText(sandbox.kind, "M0-14-AC9");
     expect(text).not.toMatch(/gh[pousr]_[A-Za-z0-9]{16,}|github_pat_/);
     if (process.env.READER_GITHUB_TOKEN) expect(text).not.toContain(process.env.READER_GITHUB_TOKEN);
