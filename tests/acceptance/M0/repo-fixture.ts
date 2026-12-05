@@ -26,10 +26,30 @@ export interface CommandResult {
   stderr: string;
 }
 
-/** Runs a pnpm script the way CI does, as a child process in `cwd`. */
-export function pnpm(cwd: string, args: string[]): CommandResult {
-  const result = spawnSync("pnpm", ["--silent", ...args], { cwd, encoding: "utf8" });
+/**
+ * Runs a pnpm script the way CI does, as a child process in `cwd`. pnpm never installs first: the fixture repos copy
+ * the root package.json without its node_modules, and `pnpm test:acceptance` sets this for its children anyway, but
+ * vitest launched any other way doesn't (#198).
+ */
+export function pnpm(cwd: string, args: string[], env: NodeJS.ProcessEnv = process.env): CommandResult {
+  const result = spawnSync("pnpm", ["--silent", ...args], {
+    cwd,
+    encoding: "utf8",
+    env: { ...env, pnpm_config_verify_deps_before_run: "false" },
+  });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+/**
+ * The last 2000 characters of a run's stdout and stderr, for an assertion message. A crashing script can print
+ * megabytes (a whole `git ls-files` listing), which would bury the failure and an Agent's context with it.
+ */
+export function outputTail(result: CommandResult): string {
+  const max = 2000;
+  const output = `${result.stdout}${result.stderr}`;
+  return output.length <= max
+    ? output
+    : `[…${String(output.length - max)} earlier characters cut]\n${output.slice(-max)}`;
 }
 
 export function jsonLines(stdout: string): Record<string, unknown>[] {
@@ -62,6 +82,8 @@ export function gateOnlyRepo(files: string[]): string {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), "export {};\n");
   }
+  // As in the real repo, so an install here can't flood the gate's `git ls-files`.
+  writeFileSync(join(dir, ".gitignore"), "node_modules/\n");
   initGit(dir);
   return dir;
 }

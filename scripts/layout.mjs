@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The layout gate (ADR 0010). `check` fails on misplaced or badly named files; `print` shows the allowed tree.
 // Usage: node scripts/layout.mjs check [--format=json] | print
-import { checkPath, compile, listFiles, nearestPatterns, readConfig } from "./layout-rules.mjs";
+import { ListFilesError, checkPath, compile, listFiles, nearestPatterns, readConfig } from "./layout-rules.mjs";
 import { log } from "./log.mjs";
 
 const root = process.cwd();
@@ -10,7 +10,15 @@ const isJson = flags.includes("--format=json");
 
 function check() {
   const compiled = compile(readConfig(root));
-  const files = listFiles(root);
+  let files;
+  try {
+    files = listFiles(root);
+  } catch (error) {
+    if (!(error instanceof ListFilesError)) throw error;
+    if (isJson) log.error("layout.failed", { error: error.message });
+    else console.log(`✖ ${error.message}`);
+    return 1;
+  }
   const violations = files
     .map((path) => ({ path, reason: checkPath(compiled, path) }))
     .filter((violation) => violation.reason !== null);
