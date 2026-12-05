@@ -49,3 +49,9 @@ def bare_repo(fixed_repo: tuple[Path, str], tmp_path: Path) -> Path:
     bare = tmp_path / "bare.git"
     _git(tmp_path, "clone", "-q", "--bare", str(repo), str(bare))
     return bare
+
+
+@pytest.fixture
+def git_dir(fixed_repo: tuple[Path, str]) -> Path:
+    """The `.git` folder of `fixed_repo`: HEAD resolves to a commit, but it isn't a working tree."""
+    return fixed_repo[0] / ".git"

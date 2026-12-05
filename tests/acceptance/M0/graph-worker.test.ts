@@ -11,6 +11,9 @@ const schemaPath = join(repoRoot, "packages/core/schemas/graph-json-v1.schema.js
 const correlationId = "01JHTESTCORR00000000000000";
 const fixedSha = "9701b0d38fe99b23cd8c7b3aba1732f3a5327038";
 
+/** git's default config, so the host's own config (such as `safe.bareRepository`) can't change a result. */
+const gitDefaults = { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" };
+
 /** Runs the worker through `uv run`, exactly as the server will in M3-06, with git's default config. */
 function chubGraph(args: string[]): CommandResult {
   const result = spawnSync("uv", ["run", "--locked", "chub-graph", ...args], {
@@ -18,8 +21,7 @@ function chubGraph(args: string[]): CommandResult {
     env: {
       ...process.env,
       CHUB_CORRELATION_ID: correlationId,
-      GIT_CONFIG_GLOBAL: "/dev/null",
-      GIT_CONFIG_SYSTEM: "/dev/null",
+      ...gitDefaults,
     },
     encoding: "utf8",
   });
@@ -44,8 +46,7 @@ function fixedRepo(): string {
     GIT_COMMITTER_NAME: "chub test",
     GIT_COMMITTER_EMAIL: "test@chub.invalid",
     GIT_COMMITTER_DATE: "2025-01-01T00:00:00Z",
-    GIT_CONFIG_GLOBAL: "/dev/null",
-    GIT_CONFIG_SYSTEM: "/dev/null",
+    ...gitDefaults,
   };
   for (const args of [
     ["init", "-q", "-b", "main"],
@@ -55,6 +56,13 @@ function fixedRepo(): string {
     execFileSync("git", args, { cwd: repo, env });
   }
   return repo;
+}
+
+/** The one `error` line in the worker's stderr; fails the test unless there is exactly one. */
+function onlyError(stderr: string): Record<string, unknown> | undefined {
+  const errors = jsonLines(stderr).filter((line) => line.level === "error");
+  expect(errors).toHaveLength(1);
+  return errors[0];
 }
 
 /** Validates with the same JSON Schema library the worker's own tests use. */
@@ -102,9 +110,7 @@ test("M0-06/AC3 a path that isn't a git repo fails with a code", () => {
 
   expect(result.status).toBe(2);
   expect(existsSync(out)).toBe(false);
-  const errors = jsonLines(result.stderr).filter((line) => line.level === "error");
-  expect(errors).toHaveLength(1);
-  expect(errors[0]).toMatchObject({
+  expect(onlyError(result.stderr)).toMatchObject({
     event: "graph.extract.failed",
     error: { code: "CHUB_E_GRAPH_REPO_NOT_FOUND", message: expect.stringContaining(dir) as unknown },
   });
@@ -113,7 +119,7 @@ test("M0-06/AC3 a path that isn't a git repo fails with a code", () => {
 test("M0-06/AC7 a bare repo fails with CHUB_E_GRAPH_REPO_NOT_FOUND", () => {
   const bare = join(mkdtempSync(join(tmpdir(), "chub-graph-bare-")), "repo.git");
   execFileSync("git", ["clone", "-q", "--bare", fixedRepo(), bare], {
-    env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" },
+    env: { ...process.env, ...gitDefaults },
   });
   const out = join(mkdtempSync(join(tmpdir(), "chub-graph-out-")), "graph.json");
 
@@ -121,9 +127,7 @@ test("M0-06/AC7 a bare repo fails with CHUB_E_GRAPH_REPO_NOT_FOUND", () => {
 
   expect(result.status, result.stderr).toBe(2);
   expect(existsSync(out)).toBe(false);
-  const errors = jsonLines(result.stderr).filter((line) => line.level === "error");
-  expect(errors).toHaveLength(1);
-  expect(errors[0]).toMatchObject({
+  expect(onlyError(result.stderr)).toMatchObject({
     event: "graph.extract.failed",
     error: { code: "CHUB_E_GRAPH_REPO_NOT_FOUND", message: expect.stringContaining(bare) as unknown },
   });
@@ -139,9 +143,7 @@ test("M0-06/AC8 a usage error exits 64 with one JSON error line", () => {
     lines.every((line) => line.startsWith("{")),
     result.stderr,
   ).toBe(true);
-  const errors = jsonLines(result.stderr).filter((line) => line.level === "error");
-  expect(errors).toHaveLength(1);
-  expect(errors[0]).toMatchObject({
+  expect(onlyError(result.stderr)).toMatchObject({
     event: "graph.usage.invalid",
     correlation_id: correlationId,
     error: { code: "CHUB_E_GRAPH_USAGE", message: expect.stringContaining("--out") as unknown },

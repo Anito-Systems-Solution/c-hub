@@ -39,3 +39,13 @@ def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
 
 def json_lines(text: str) -> list[dict[str, object]]:
     return [json.loads(line) for line in text.splitlines() if line.startswith("{")]
+
+
+def only_error(stderr: str) -> tuple[dict[str, object], dict[str, object]]:
+    """The one `error` line in the worker's stderr and its `error` object; fails unless there is exactly one."""
+    errors = [line for line in json_lines(stderr) if line["level"] == "error"]
+    assert len(errors) == 1, stderr
+    [failed] = errors
+    error = failed["error"]
+    assert isinstance(error, dict)
+    return failed, error

@@ -54,7 +54,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args = _parser().parse_args(argv)
     except GraphError as exc:
         json_log.log_error(json_log.configure(), "graph.usage.invalid", exc)
-        return EXIT_CODES[exc.code]
+        return EXIT_CODES.get(exc.code, EXIT_INTERNAL)
     logger = json_log.configure(feature="extract")
     try:
         _extract(logger, args.repo, args.out)

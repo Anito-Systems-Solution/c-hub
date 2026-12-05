@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 import pytest
-from graph_fixture import CORRELATION_ID, FIXED_SHA, REPO_ROOT, json_lines, run_cli, run_extract
+from graph_fixture import CORRELATION_ID, FIXED_SHA, REPO_ROOT, json_lines, only_error, run_cli, run_extract
 from jsonschema import Draft202012Validator
 
 from chub_graph.cli import EXIT_CODES, EXIT_INTERNAL
@@ -54,34 +54,26 @@ def test_ac3_a_path_that_is_not_a_git_repo_fails_with_a_code(tmp_path: Path) -> 
 
     assert result.returncode == 2
     assert not out.exists()
-    errors = [line for line in json_lines(result.stderr) if line["level"] == "error"]
-    assert len(errors) == 1
-    [failed] = errors
+    failed, error = only_error(result.stderr)
     assert failed["event"] == "graph.extract.failed"
     assert failed["correlation_id"] == CORRELATION_ID
-    error = failed["error"]
-    assert isinstance(error, dict)
     assert error["code"] == "CHUB_E_GRAPH_REPO_NOT_FOUND"
     assert str(empty) in error["message"]
 
 
-@pytest.mark.parametrize("kind", ["bare", "git-dir"])
+@pytest.mark.parametrize("repo_fixture", ["bare_repo", "git_dir"])
 def test_ac7_a_repo_without_a_working_tree_fails_with_repo_not_found(
-    kind: str, bare_repo: Path, fixed_repo: tuple[Path, str], tmp_path: Path
+    repo_fixture: str, request: pytest.FixtureRequest, tmp_path: Path
 ) -> None:
-    repo = bare_repo if kind == "bare" else fixed_repo[0] / ".git"
+    repo: Path = request.getfixturevalue(repo_fixture)
     out = tmp_path / "graph.json"
 
     result = run_extract(repo, out)
 
     assert result.returncode == 2, result.stderr
     assert not out.exists()
-    errors = [line for line in json_lines(result.stderr) if line["level"] == "error"]
-    assert len(errors) == 1
-    [failed] = errors
+    failed, error = only_error(result.stderr)
     assert failed["event"] == "graph.extract.failed"
-    error = failed["error"]
-    assert isinstance(error, dict)
     assert error["code"] == "CHUB_E_GRAPH_REPO_NOT_FOUND"
     assert str(repo) in error["message"]
 
@@ -104,13 +96,9 @@ def test_ac8_a_usage_error_exits_64_with_one_json_error_line(args: tuple[str, ..
     lines = result.stderr.splitlines()
     assert lines, "expected a JSON error line on stderr"
     assert all(line.startswith("{") for line in lines), result.stderr
-    errors = [line for line in json_lines(result.stderr) if line["level"] == "error"]
-    assert len(errors) == 1
-    [failed] = errors
+    failed, error = only_error(result.stderr)
     assert failed["event"] == "graph.usage.invalid"
     assert failed["correlation_id"] == CORRELATION_ID
-    error = failed["error"]
-    assert isinstance(error, dict)
     assert error["code"] == "CHUB_E_GRAPH_USAGE"
     assert detail in error["message"]
     assert "usage: chub-graph" in error["message"]
@@ -138,4 +126,6 @@ def test_each_worker_code_has_its_own_documented_exit_code() -> None:
     assert len(set(exits)) == len(exits), "two CHUB_E_GRAPH_* codes share an exit code"
     assert not {0, EXIT_INTERNAL} & set(exits)
     for code, exit_code in EXIT_CODES.items():
-        assert f"`{exit_code}` " in contract and f"(`{code}`)" in contract, f"{code} missing from the contract"
+        # Each exit code and its CHUB_E_* code sit in one clause of the contract: "`2` not a git ... (`CODE`)".
+        documented = re.search(rf"`{exit_code}` [^`,]*(?:,[^`,]*)*\(`{code}`\)", contract)
+        assert documented, f"exit {exit_code} for {code} missing from the contract"
