@@ -2,6 +2,16 @@
 
 chub is one shared place where a team's people and AI agents can see what agents did, how the code connects, and what's unhealthy in it.
 
+## Playbook
+
+**Playbook**:
+The bundled way of working that chub applies to a **Project**: workflow Skills, coding standards, folder layout, verification rules, the work-list protocol, merge danger, autopilot and the learning and evolution loops. It's written into the Project's repo, enforced by chub, and every part can be overridden.
+_Avoid_: template, framework, methodology, boilerplate
+
+**Autopilot**:
+chub's unattended builder for a **Project**. It claims frontier **Tickets**, builds each one in a fresh Agent context, and merges on green checks. It retries once and then hands the Ticket to a person. It stops on a kill switch or when its budget is spent.
+_Avoid_: bot, CI agent, worker
+
 ## Tenancy
 
 **Workspace**:
