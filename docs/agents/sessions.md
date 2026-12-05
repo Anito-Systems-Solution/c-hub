@@ -1,0 +1,19 @@
+# Sessions: the 150k cap and handing off
+
+Every Agent session on chub has a hard cap of about **150k tokens** of context (ADR 0028), and that includes attended sessions, autopilot jobs and audits. Past that point the model leaves its smart zone. A Ticket's ~90k figure is its planning estimate, which leaves headroom under the cap.
+
+## Today: attended sessions (T3 Code / Claude Code)
+
+1. **Plan in slices.** Before the first big read, split the work into areas. Give each area to a fresh sub-agent with a short brief, and keep only its conclusion. Each sub-agent works under the same 150k cap. Don't read every file or issue yourself.
+2. **Watch the meter.** Check context use with `/context` or T3 Code's context meter. When you pass about **120k**, finish the step you're on and hand off. Don't start a new slice.
+3. **Write the handoff into the GitHub issue you're working on**, as a comment headed `## Handoff`. Keep no local draft files.
+   - **Done:** what changed, with commit SHAs and the issue numbers touched.
+   - **In flight:** anything half-done, and how to finish or undo it.
+   - **Next:** the remaining steps, in order, each small enough for one slice.
+   - **Gotchas:** decisions made, surprises, and things not to redo.
+4. **Launch the next session yourself.** In T3 Code, call `t3_thread_launch` with this project and a short prompt: "Continue issue #N in Anito-Systems-Solution/c-hub. Read AGENTS.md and docs/agents/sessions.md, then the latest `## Handoff` comment on #N. Stay under 150k tokens." Outside T3 Code, tell the owner the exact prompt to paste into a fresh session.
+5. **Stop.** Do no more work in the old session after launching the new one.
+
+## Long term: the autopilot
+
+The autopilot (M0-15a/b) makes this structural. Every Ticket runs as its own fresh job, so no session grows past one Ticket's budget. Each build's execution file records its peak context. The `context_overrun` check (ADR 0028, and the stop-gap audit workflow under ADR 0029) flags any job that went over 150k, and that Ticket gets split before it runs again.

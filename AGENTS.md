@@ -4,6 +4,7 @@ Workflow: grill-with-docs → to-spec + to-tickets → implement (`tdd`) → cod
 
 Where things are:
 - **Your work:** `scripts/next-ticket.sh`, then `scripts/claim-ticket.sh <n>`. Finish with `/retro`, then `scripts/close-ticket.sh`.
+- **Session limit:** about 150k tokens per session. Slice the work across sub-agents, and near the cap hand off through the issue and a new thread. See `docs/agents/sessions.md`.
 - **Domain words:** `GLOSSARY.md`. **Decisions:** `docs/adr/`. **Requirements:** `docs/requirements.md`. Don't reopen them inside a Ticket.
 - **Modules and test seams:** `docs/agents/architecture.md`.
 - **Where files go:** `docs/agents/folder-structure.md` (`pnpm layout`, `pnpm new <kind>`).
