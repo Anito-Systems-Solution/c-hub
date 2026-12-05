@@ -24,7 +24,7 @@ function formsOf(value: string): string[] {
 }
 
 /** Every place a Secret appears, by name, source and line number. Never includes the value itself. */
-function findLeaks(logs: LogText[], secrets: Readonly<TestSecrets> = TEST_SECRETS): string[] {
+export function findLeaks(logs: LogText[], secrets: Readonly<TestSecrets> = TEST_SECRETS): string[] {
   const named = Object.entries(secrets).map(([name, value]) => ({ name, forms: formsOf(value) }));
   const findings: string[] = [];
   for (const { source, text } of logs) {

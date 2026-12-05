@@ -35,6 +35,14 @@ const SECRET_ENV = [
   "CHUB_GITHUB_WEBHOOK_SECRET",
   "CHUB_GITHUB_CLIENT_SECRET",
   "DATABASE_URL",
+  // The GitHub sandbox credentials of record-fixtures and nightly-live (M0-14).
+  "TEST_APP_PRIVATE_KEY",
+  "TEST_APP_CLIENT_SECRET",
+  "TEST_APP_WEBHOOK_SECRET",
+  "BOT_GITHUB_TOKEN",
+  "BOT_GITHUB_PASSWORD",
+  "BOT_GITHUB_TOTP_SECRET",
+  "READER_GITHUB_TOKEN",
 ];
 const MIN_LENGTH = 8;
 // A token's start: the start of the text, a non-word character, or an escaped \n, \t or \r. A plain \b misses a token

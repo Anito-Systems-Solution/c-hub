@@ -1,0 +1,10 @@
+{
+  "interactions": [],
+  "oauth": {
+    "code": "REDACTED-1"
+  },
+  "recorded_at": "2026-12-05T00:00:00.000Z",
+  "sandbox_kind": "org",
+  "sandbox_repo": "sandbox-owner/sandbox-repo",
+  "webhooks": []
+}

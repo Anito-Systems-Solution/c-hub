@@ -7,6 +7,7 @@ import { join, relative } from "node:path";
 import { expect, inject } from "vitest";
 import { linesFor, onFileEnd, onScenarioFailure, recordCorrelationId, repoRoot } from "./failure-bundle.js";
 import { docker, startPostgres, type ChubRun } from "./global-setup.js";
+import { useGithubProxy, type ReplayProxy } from "./github/replay-proxy.js";
 import { collectLogs, type LogText } from "./secret-leak-check.js";
 import { secretEnvironment } from "./test-secrets.js";
 import { waitFor } from "./wait-for.js";
@@ -114,14 +115,16 @@ class ChubSystem implements Chub {
   private readonly container: string;
   private readonly postgres: PostgresHandle;
   private readonly envOverrides: Readonly<Record<string, string>>;
+  private readonly github: ReplayProxy;
 
   constructor(
     private readonly run: ChubRun,
     slug: string,
-    options: { postgres: PostgresHandle; env: Readonly<Record<string, string>> },
+    options: { postgres: PostgresHandle; env: Readonly<Record<string, string>>; github: ReplayProxy },
   ) {
     this.postgres = options.postgres;
     this.envOverrides = options.env;
+    this.github = options.github;
     this.image = run.image;
     this.container = `chub-acc-${run.id}-${slug.replaceAll("_", "-")}`;
     this.db = databaseOf(this.postgres.container, `acc_${slug}`);
@@ -139,15 +142,16 @@ class ChubSystem implements Chub {
       CHUB_PUBLIC_URL: "http://localhost:8080",
       CHUB_PORT: "8080",
       CHUB_LOG_LEVEL: "info",
+      // GitHub is the file's replay proxy on the host (M0-14), never github.com itself.
+      CHUB_GITHUB_API_URL: this.github.containerUrls.api,
+      CHUB_GITHUB_WEB_URL: this.github.containerUrls.web,
       ...secretEnvironment(),
       ...this.envOverrides,
     };
     const envArgs = Object.entries(env).flatMap(([key, value]) => ["-e", `${key}=${value}`]);
-    docker(
-      ["run", "-d", "--name", this.container, "--network", this.run.network, "-p", "127.0.0.1::8080"].concat(envArgs, [
-        this.image,
-      ]),
-    );
+    // host-gateway makes host.docker.internal work on Linux too; Docker Desktop has it already.
+    const network = ["--network", this.run.network, "--add-host=host.docker.internal:host-gateway"];
+    docker(["run", "-d", "--name", this.container, ...network, "-p", "127.0.0.1::8080"].concat(envArgs, [this.image]));
     await this.waitForHealthz();
   }
 
@@ -221,7 +225,7 @@ async function startChub(options: ChubOptions): Promise<Chub> {
     postgres.container = `chub-acc-${run.id}-${slug.replaceAll("_", "-")}-pg`;
     await startPostgres(postgres.container, run.network);
   }
-  const chub = new ChubSystem(run, slug, { postgres, env: options.env ?? {} });
+  const chub = new ChubSystem(run, slug, { postgres, env: options.env ?? {}, github: await useGithubProxy() });
   onFileEnd(() => {
     chub.stop();
   });

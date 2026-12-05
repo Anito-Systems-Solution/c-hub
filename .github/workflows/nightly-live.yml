@@ -1,0 +1,92 @@
+name: nightly-live
+
+# Runs every GitHub-touching acceptance scenario live against both sandboxes, so the replayed cassettes can't drift
+# from the real GitHub (M0-14, verification.md §2). A failure files or updates one bug for the autopilot.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Live GitHub scenarios
+        env:
+          TEST_APP_ID: ${{ secrets.TEST_APP_ID }}
+          TEST_APP_PRIVATE_KEY: ${{ secrets.TEST_APP_PRIVATE_KEY }}
+          BOT_GITHUB_LOGIN: ${{ secrets.BOT_GITHUB_LOGIN }}
+          BOT_GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          READER_GITHUB_LOGIN: ${{ secrets.READER_GITHUB_LOGIN }}
+          READER_GITHUB_TOKEN: ${{ secrets.READER_GITHUB_TOKEN }}
+          SANDBOX_REPO: ${{ secrets.SANDBOX_REPO }}
+          SANDBOX_PERSONAL_REPO: ${{ secrets.SANDBOX_PERSONAL_REPO }}
+        run: |
+          files=()
+          while IFS= read -r file; do files+=("$file"); done < <(
+            grep -rl "describeEachSandbox(" tests/acceptance --include='*.test.ts' | sort
+          )
+          pnpm test:acceptance:live "${files[@]}"
+      # The repo is public (ADR 0024): redact known Secrets before anything is uploaded; an unredactable hit skips the upload.
+      - name: Scan failure bundles
+        id: scan
+        if: failure()
+        env:
+          TEST_APP_PRIVATE_KEY: ${{ secrets.TEST_APP_PRIVATE_KEY }}
+          BOT_GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          READER_GITHUB_TOKEN: ${{ secrets.READER_GITHUB_TOKEN }}
+        run: node scripts/scan-bundle.mjs test-results/failure-bundles/
+      - id: upload
+        if: failure() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-live-failure-bundles
+          path: test-results/failure-bundles/
+          retention-days: 7
+      - id: app-token
+        if: failure()
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AUTOPILOT_APP_ID }}
+          private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
+          permission-issues: write
+      # One open bug at a time: a new failure comments on it instead of filing another.
+      - name: File the bug
+        if: failure()
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          title="Nightly live GitHub run failed"
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          scenarios=$(find test-results/failure-bundles -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null \
+            | sed 's#__#/#' | sort | sed 's/^/- /')
+          body=$(printf '%s\n\n%s\n%s\n\n%s\n' \
+            "The nightly live run against the GitHub sandboxes failed: ${run_url}" \
+            "Failing scenarios:" "${scenarios:-- (none named; see the run log)}" \
+            "Failure bundles: ${ARTIFACT_URL:-not uploaded (the scan found something it could not redact)}")
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"${title}\"" \
+            --json number,title --jq ".[] | select(.title == \"${title}\") | .number" | head -n1)
+          if [[ -n "$existing" ]]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label bug --label ready-for-agent --body "$body"
+          fi
