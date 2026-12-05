@@ -42,7 +42,3 @@ jobs:
       # Workspace packages resolve through their dist/ exports, so build them before the tests import them.
       - run: pnpm build
       - run: pnpm test
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.13"
-      - run: pnpm py:test

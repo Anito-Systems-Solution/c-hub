@@ -15,7 +15,7 @@ CORRELATION_ENV = "CHUB_CORRELATION_ID"
 _CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 _MAX_CAUSES = 10
 _LEVELS = {"WARNING": "warn", "CRITICAL": "fatal"}
-_CONTEXT_FIELDS = ("workspace_id", "project_id", "session_id", "duration_ms")
+_CONTEXT_FIELDS = ("workspace_id", "project_id", "session_id", "duration_ms", "node_count", "edge_count")
 
 
 def new_correlation_id() -> str:
