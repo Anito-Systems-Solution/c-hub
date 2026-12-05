@@ -227,3 +227,43 @@ test("M0-15a/AC-R1 The retro runs read-only at medium effort before the close", 
   expect(close).toBeGreaterThan(retro);
   expect(post[close]?.env).toMatchObject({ CLOSE_TICKET_IGNORE_RUN_ID: "${{ github.run_id }}" });
 });
+
+test("BUG-233/AC1 A bug is built by the bug-fixer agent, which comes from main and asks for a root cause", () => {
+  const prepare = ticket().jobs["prepare"] as Job;
+  expect(prepare.outputs).toMatchObject({ kind: "${{ steps.kind.outputs.kind }}" });
+  expect(String(prepare.steps.find((step) => step.id === "kind")?.run)).toContain('"bug"');
+
+  const build = (ticket().jobs["build"] as Job).steps;
+  const bring = build.findIndex((step) => step.name === "Bring the bug-fixer agent");
+  const claude = build.findIndex((step) => step.id === "claude");
+  expect(bring).toBeGreaterThan(-1);
+  expect(bring, "the agent is in place before Claude starts").toBeLessThan(claude);
+  const agentStep = build[bring] as Step;
+  expect(agentStep.if).toBe("needs.prepare.outputs.kind == 'bug'");
+  expect(String(agentStep.run)).toContain('git show "$GITHUB_SHA:$agent"');
+  const { claude_args: args, prompt } = (build[claude] as Step).with ?? {};
+  expect(String(args)).toContain("${{ needs.prepare.outputs.kind == 'bug' && '--agent bug-fixer' || '' }}");
+  expect(String(prompt)).toContain("bug-verdict.md");
+  expect(String(build.find((step) => step.name === "Export the commits")?.run)).toContain("Bug verdict:");
+});
+
+/** The bug-fixer's frontmatter and prompt body. */
+function bugFixer(): { meta: { name: string; description: string; skills: string[] }; body: string } {
+  const file = readFileSync(join(repoRoot, ".claude/agents/bug-fixer.md"), "utf8");
+  const [, frontmatter = "", body = ""] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(file) ?? [];
+  return { meta: parse(frontmatter) as { name: string; description: string; skills: string[] }, body };
+}
+
+test("BUG-233/AC2 The bug-fixer agent preloads only skills it can load and demands an RCA", () => {
+  const { meta, body } = bugFixer();
+  expect(meta.name).toBe("bug-fixer");
+  expect(meta.description).not.toBe("");
+  expect(meta.skills).toEqual(expect.arrayContaining(["diagnosing-bugs", "tdd"]));
+  for (const skill of meta.skills) {
+    // A skill with disable-model-invocation can't be preloaded; it would be skipped silently.
+    const skillFile = readFileSync(join(repoRoot, ".agents/skills", skill, "SKILL.md"), "utf8");
+    expect(skillFile, skill).not.toMatch(/^disable-model-invocation:\s*true/m);
+  }
+  for (const section of ["## Root cause analysis", "Why no gate caught it", "Regression test", "already-fixed:"])
+    expect(body, section).toContain(section);
+});

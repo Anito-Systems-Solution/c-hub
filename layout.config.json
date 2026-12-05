@@ -32,6 +32,7 @@
     { "pattern": ".github/workflows/*.yml", "purpose": "CI and release workflows" },
     { "pattern": ".agents/skills/**", "purpose": "vendored engineering Skills (Matt Pocock pack), never edited" },
     { "pattern": ".claude/skills", "purpose": "symlink to .agents/skills so Claude Code reads the same copy" },
+    { "pattern": ".claude/agents/*.md", "purpose": "chub's own Claude Code subagents, such as the bug-fixer" },
     { "pattern": "docs/*.md", "purpose": "top-level docs such as the requirements register" },
     { "pattern": "docs/adr/<NNNN>-*.md", "purpose": "architecture decision records" },
     { "pattern": "docs/research/*.md", "purpose": "research notes" },
