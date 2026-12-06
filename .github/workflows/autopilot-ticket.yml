@@ -339,16 +339,30 @@ jobs:
         if: always() && steps.claude.outcome != 'skipped'
         run: git restore --source="$GITHUB_SHA" --worktree -- scripts
       # Bookkeeping never fails a build: a missing cost or transcript only skips its upload.
+      # The metrics record (#299): the old cost fields plus model, peak context, turns, tokens and cost by type.
       - name: Record the cost
         if: always() && steps.claude.outcome != 'skipped'
         continue-on-error: true
         env:
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+          OUTCOME: ${{ steps.claude.outcome }}
         run: |
           mkdir -p "$RUNNER_TEMP/autopilot-cost"
-          cost=$(node scripts/autopilot.mjs cost --execution-file "$EXECUTION_FILE")
-          jq -n --argjson issue "$ISSUE" --argjson cost "$cost" --arg effort "$EFFORT" --arg run "$GITHUB_RUN_ID" \
-            '{issue: $issue, run_id: $run, effort: $effort, total_cost_usd: $cost}' > "$RUNNER_TEMP/autopilot-cost/cost.json"
+          node scripts/agent-metrics/record.mjs record --execution-file "$EXECUTION_FILE" --issue "$ISSUE" \
+            --run "$GITHUB_RUN_ID" --effort "$EFFORT" --outcome "$OUTCOME" > "$RUNNER_TEMP/autopilot-cost/cost.json"
+      # ADR 0028's context_overrun Signal: a comment on the Ticket when the peak passed 150k or the session compacted.
+      - name: Signal a context overrun
+        if: always() && steps.claude.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/agent-metrics/record.mjs overrun --record "$RUNNER_TEMP/autopilot-cost/cost.json" \
+            --ticket "$RUNNER_TEMP/ticket/ticket.md" \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > "$RUNNER_TEMP/overrun.md"
+          if [[ -s "$RUNNER_TEMP/overrun.md" ]]; then
+            gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/overrun.md"
+          fi
       # The repo is public (ADR 0024): every artifact is scrubbed first; an unredactable hit skips its upload. Only the
       # secrets this job already holds are passed: naming the others here would ship them to Claude's runner.
       - id: scan-cost

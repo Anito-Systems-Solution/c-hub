@@ -25,4 +25,4 @@ Finishing a Ticket works the same way without a Handoff comment: the closed Tick
 
 ## Long term: the autopilot
 
-The autopilot (M0-15a/b) makes this structural. Every Ticket runs as its own fresh job, so no session grows past one Ticket's budget. Each build's execution file records its peak context. The `context_overrun` check (ADR 0028, and the stop-gap audit workflow under ADR 0029) flags any job that went over 150k, and that Ticket gets split before it runs again.
+The autopilot (M0-15a/b) makes this structural. Every Ticket runs as its own fresh job, so no session grows past one Ticket's budget. Each build's execution file records its peak context. The `context_overrun` check (ADR 0028, and the stop-gap audit workflow under ADR 0029) flags any job that went over 150k or compacted, with a `<!-- autopilot:context_overrun -->` comment on the Ticket (peak, estimate, run link), and that Ticket gets split before it runs again. The numbers sit in the build's `autopilot-cost` artifact (`cost.json`, written by `scripts/agent-metrics/record.mjs`).
