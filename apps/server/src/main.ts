@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ChubError, createLogger, type Logger } from "@chub/core";
 import { createDatabase, type Database } from "./shared/database.pg.js";
+import { GithubAppIdentity, peopleRoutes, PgPersonStore, PgSessionStore } from "./people/index.js";
 import { healthzRoute } from "./shared/healthz.route.js";
 import { createHttpServer } from "./shared/http-server.js";
 import { loadServerConfig, type ServerConfig } from "./shared/server-config.js";
@@ -26,13 +27,23 @@ function readConfig(logger: Logger): ServerConfig | undefined {
   }
 }
 
+function signInRoutes(config: ServerConfig, db: Database, logger: Logger) {
+  const deps = {
+    github: new GithubAppIdentity(config.github),
+    people: new PgPersonStore(db),
+    sessions: new PgSessionStore(db, () => new Date()),
+  };
+  const publicUrl = config.publicUrl.replace(/\/$/, "");
+  return peopleRoutes({ deps, logger: logger.child({ feature: "people" }), publicUrl, github: config.github });
+}
+
 async function serve(config: ServerConfig, db: Database, logger: Logger): Promise<void> {
   await migrateToLatest(db, migrationsFolder, logger);
   const version = releaseVersion();
   const server = createHttpServer({
     logger,
     now: () => performance.now(),
-    routes: [healthzRoute({ db, logger, version })],
+    routes: [healthzRoute({ db, logger, version }), ...signInRoutes(config, db, logger)],
   });
   const shutdown = (): void => {
     void server

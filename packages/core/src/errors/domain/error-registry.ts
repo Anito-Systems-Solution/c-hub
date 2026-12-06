@@ -31,6 +31,21 @@ export const errorRegistry = {
     message: "chub can't reach its database.",
     hint: "Check that Postgres is running and that DATABASE_URL points at it, then try again.",
   },
+  CHUB_E_UNAUTHENTICATED: {
+    httpStatus: 401,
+    message: "You aren't signed in, or your session has ended.",
+    hint: "Sign in with GitHub, then try again.",
+  },
+  CHUB_E_OAUTH_STATE: {
+    httpStatus: 400,
+    message: "This sign-in link doesn't match the one chub started, or it has expired.",
+    hint: "Start signing in again from chub.",
+  },
+  CHUB_E_GITHUB_UNAVAILABLE: {
+    httpStatus: 502,
+    message: "GitHub didn't complete the sign-in.",
+    hint: "Try signing in again. If it keeps failing, check githubstatus.com.",
+  },
   CHUB_E_GRAPH_REPO_NOT_FOUND: {
     httpStatus: 422,
     message: "The path given to the graph worker isn't a git repository with a commit.",

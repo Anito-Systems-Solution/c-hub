@@ -8,6 +8,7 @@ import { migrationsFolder, useFreshDatabase } from "../fixtures/database.js";
 import { captureLogger } from "../fixtures/log-capture.js";
 
 const database = useFreshDatabase({ migrate: false });
+const shipped = ["0001_enable_extensions", "0002_create_people", "0003_create_sessions"];
 
 async function migrationNames(): Promise<string[]> {
   const { rows } = await sql<{ name: string }>`select name from kysely_migration order by name`.execute(database().db);
@@ -18,9 +19,7 @@ async function migrationNames(): Promise<string[]> {
 test("migrations are applied once, and a newer schema is left alone", async () => {
   const first = captureLogger();
   await migrateToLatest(database().db, migrationsFolder, first.logger);
-  expect(first.lines).toContainEqual(
-    expect.objectContaining({ event: "db.migrated", migrations: ["0001_enable_extensions"] }),
-  );
+  expect(first.lines).toContainEqual(expect.objectContaining({ event: "db.migrated", migrations: shipped }));
   const { rows } = await sql<{ extname: string }>`select extname from pg_extension order by extname`.execute(
     database().db,
   );
@@ -29,7 +28,7 @@ test("migrations are applied once, and a newer schema is left alone", async () =
   const again = captureLogger();
   await migrateToLatest(database().db, migrationsFolder, again.logger);
   expect(again.lines).toContainEqual(expect.objectContaining({ event: "db.migrated", migrations: [] }));
-  expect(await migrationNames()).toEqual(["0001_enable_extensions"]);
+  expect(await migrationNames()).toEqual(shipped);
 
   const newer = mkdtempSync(join(tmpdir(), "chub-migrations-"));
   cpSync(migrationsFolder, newer, { recursive: true });
@@ -41,5 +40,5 @@ test("migrations are applied once, and a newer schema is left alone", async () =
   expect(older.lines).toEqual([
     expect.objectContaining({ level: "warn", event: "db.migrations_ahead", migrations: ["0900_add_probe_table"] }),
   ]);
-  expect(await migrationNames()).toEqual(["0001_enable_extensions", "0900_add_probe_table"]);
+  expect(await migrationNames()).toEqual([...shipped, "0900_add_probe_table"]);
 });

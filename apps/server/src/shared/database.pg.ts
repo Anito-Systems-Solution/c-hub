@@ -1,9 +1,26 @@
 import { errorFields, type Logger } from "@chub/core";
-import { Kysely, PostgresDialect } from "kysely";
+import { type ColumnType, type Generated, Kysely, PostgresDialect } from "kysely";
 import pg from "pg";
 
 /** The database's tables, typed for Kysely. Each feature's migration adds its own tables here. */
-type Tables = Record<string, never>;
+interface Tables {
+  people: {
+    id: Generated<string>;
+    // bigint comes back from pg as a string.
+    github_user_id: ColumnType<string, number, number>;
+    login: string;
+    name: string | null;
+    avatar_url: string;
+    created_at: Generated<Date>;
+    updated_at: ColumnType<Date, Date | undefined, Date>;
+  };
+  sign_in_sessions: {
+    id_hash: string;
+    person_id: string;
+    created_at: Date;
+    last_seen_at: Date;
+  };
+}
 
 export type Database = Kysely<Tables>;
 

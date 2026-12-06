@@ -14,6 +14,9 @@ services:
       CHUB_LOG_LEVEL: info
       # A dev-only default so `docker compose up` works on a clean machine. Never use it outside your laptop.
       CHUB_MASTER_KEY: ${CHUB_MASTER_KEY:-ZGV2LW9ubHktY2h1Yi1tYXN0ZXIta2V5LTMyLWJ5dGU=}
+      # Signing in needs a real GitHub App's OAuth client; these stand-ins only let the server start.
+      CHUB_GITHUB_CLIENT_ID: ${CHUB_GITHUB_CLIENT_ID:-dev-client-id}
+      CHUB_GITHUB_CLIENT_SECRET: ${CHUB_GITHUB_CLIENT_SECRET:-dev-client-secret}
     depends_on:
       postgres:
         condition: service_healthy

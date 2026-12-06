@@ -126,8 +126,8 @@ test("M0-01/AC5 pnpm new creates files that pass the gate", () => {
     [["tool", "apps/server", "claims", "claim"], "apps/server/src/claims/transport/claim.tool.ts"],
     [["feature", "packages/cli", "sessions"], "packages/cli/src/sessions/index.ts"],
     [["command", "packages/cli", "sessions", "status"], "packages/cli/src/sessions/transport/status.command.ts"],
-    [["migration", "create_claims"], "apps/server/migrations/0002_create_claims.sql"],
-    [["migration", "add_claim_lease"], "apps/server/migrations/0003_add_claim_lease.sql"],
+    [["migration", "create_claims"], "apps/server/migrations/0004_create_claims.sql"],
+    [["migration", "add_claim_lease"], "apps/server/migrations/0005_add_claim_lease.sql"],
     [["module", "packages/example"], "packages/example/src/index.ts"],
   ];
 

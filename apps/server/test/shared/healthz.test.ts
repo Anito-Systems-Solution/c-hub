@@ -103,3 +103,11 @@ test("a malformed JSON body answers 400 CHUB_E_VALIDATION", async () => {
   expect(response.statusCode).toBe(400);
   expect(response.json()).toMatchObject({ error: { code: "CHUB_E_VALIDATION" } });
 });
+
+test("the request log line blanks the OAuth code and state in the query", async () => {
+  const { server, lines } = serverWith(() => []);
+  await server.inject({ url: "/auth/github/callback?code=abc123&state=xyz789&keep=yes" });
+  const completed = lines.find((line) => line.event === "http.request.completed");
+  expect(completed?.path).toBe("/auth/github/callback?code=%5Bredacted%5D&state=%5Bredacted%5D&keep=yes");
+  expect(JSON.stringify(lines)).not.toMatch(/abc123|xyz789/);
+});
