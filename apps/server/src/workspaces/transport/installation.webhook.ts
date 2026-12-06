@@ -3,7 +3,7 @@ import { z } from "zod";
 import { type WebhookDelivery, type WebhookHandler } from "../../shared/github-webhook.route.js";
 import { installationCreated, installationStatusChanged, type SyncDependencies } from "../domain/installation-sync.js";
 import { type Project } from "../domain/project.js";
-import { type Installation, statusAfter } from "../domain/workspace.js";
+import { type Installation, statusAfter, type Workspace, type WorkspaceStatus } from "../domain/workspace.js";
 
 const installationPayload = z.object({
   installation: z.object({
@@ -48,26 +48,26 @@ export function logProjects(logger: Logger, event: string, projects: readonly Pr
  */
 export function installationWebhook(deps: SyncDependencies, logger: Logger): WebhookHandler {
   return async (delivery) => {
-    const { correlationId } = delivery;
+    const log = logger.child({ correlation_id: delivery.correlationId });
+    const statusChanged = (workspace: Workspace, from: WorkspaceStatus | undefined) => {
+      log.info("workspace.status_changed", { workspace_id: workspace.id, from, to: workspace.status });
+    };
     if (delivery.action === "created") {
       const { workspace, created, previousStatus, added } = await installationCreated(deps, installationOf(delivery));
-      const fields = { correlation_id: correlationId, workspace_id: workspace.id, github_login: workspace.githubLogin };
-      if (created) logger.info("workspace.created", { ...fields, installation_id: workspace.installationId });
-      else if (previousStatus !== workspace.status)
-        logger.info("workspace.status_changed", { ...fields, from: previousStatus, to: workspace.status });
-      logProjects(logger.child({ correlation_id: correlationId }), "project.added", added);
+      if (created)
+        log.info("workspace.created", {
+          workspace_id: workspace.id,
+          github_login: workspace.githubLogin,
+          installation_id: workspace.installationId,
+        });
+      else if (previousStatus !== workspace.status) statusChanged(workspace, previousStatus);
+      logProjects(log, "project.added", added);
       return "processed";
     }
     const status = delivery.action === undefined ? undefined : statusAfter(delivery.action);
     if (status === undefined) return "ignored";
     const change = await installationStatusChanged(deps.store, installationOf(delivery).installationId, status);
-    if (change !== undefined)
-      logger.info("workspace.status_changed", {
-        correlation_id: correlationId,
-        workspace_id: change.workspace.id,
-        from: change.previousStatus,
-        to: change.workspace.status,
-      });
+    if (change !== undefined) statusChanged(change.workspace, change.previousStatus);
     return "processed";
   };
 }

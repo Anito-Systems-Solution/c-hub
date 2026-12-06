@@ -1,3 +1,4 @@
+import { ChubError } from "@chub/core";
 import { type Database, type Executor } from "../../shared/database.pg.js";
 import { type GithubRepo, type Project, type ProjectStatus } from "../domain/project.js";
 import { type InstallResult, type StatusChange, type WorkspaceStore } from "../domain/workspace-store.port.js";
@@ -65,7 +66,7 @@ function toProject(row: ProjectRow): Project {
   };
 }
 
-const isSameInstallation = (workspace: Workspace, installation: Installation) =>
+const isUpToDate = (workspace: Workspace, installation: Installation) =>
   workspace.status === "active" &&
   workspace.githubLogin === installation.githubLogin &&
   workspace.accountType === installation.accountType &&
@@ -137,10 +138,7 @@ export class PgWorkspaceStore implements WorkspaceStore {
   }
 
   /** Inserts the Workspace, or brings the existing one up to date with this installation and active again. */
-  private async activate(
-    trx: Executor,
-    installation: Installation,
-  ): Promise<{ workspace: Workspace; created: boolean; previousStatus: WorkspaceStatus | undefined }> {
+  private async activate(trx: Executor, installation: Installation): Promise<Omit<InstallResult, "added">> {
     const values = {
       github_login: installation.githubLogin,
       account_type: installation.accountType,
@@ -155,8 +153,9 @@ export class PgWorkspaceStore implements WorkspaceStore {
       .executeTakeFirst();
     if (inserted !== undefined) return { workspace: toWorkspace(inserted), created: true, previousStatus: undefined };
     const existing = await this.lockWorkspace(trx, "github_account_id", String(installation.githubAccountId));
-    if (existing === undefined) throw new Error("workspace vanished inside its own transaction");
-    if (isSameInstallation(existing, installation))
+    if (existing === undefined)
+      throw new ChubError("CHUB_E_INTERNAL", { message: "The Workspace vanished inside its own transaction." });
+    if (isUpToDate(existing, installation))
       return { workspace: existing, created: false, previousStatus: existing.status };
     const row = await trx
       .updateTable("workspaces")

@@ -47,11 +47,14 @@ function signInRoutes(config: ServerConfig, db: Database, logger: Logger) {
 
 /** `POST /v1/github/webhooks`, with each feature's handlers registered by event name. */
 function webhookRoute(config: ServerConfig, db: Database, logger: Logger) {
-  const app = new GithubApp({
-    appId: config.github.appId,
-    privateKey: config.github.appPrivateKey,
-    apiUrl: config.github.apiUrl,
-  });
+  const app = new GithubApp(
+    {
+      appId: config.github.appId,
+      privateKey: config.github.appPrivateKey,
+      apiUrl: config.github.apiUrl,
+    },
+    logger.child({ feature: "workspaces" }),
+  );
   const workspaces = { store: new PgWorkspaceStore(db), repos: new GithubInstallationRepos(app) };
   return githubWebhookRoute({
     secret: config.github.webhookSecret,

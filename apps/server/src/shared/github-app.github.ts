@@ -1,6 +1,6 @@
 // chub's GitHub App (M0-08a): an App JWT from its id and private key, installation tokens through Octokit's App auth,
 // and requests to CHUB_GITHUB_API_URL with a 10 s timeout and one retry on a 5xx.
-import { ChubError } from "@chub/core";
+import { ChubError, type Logger } from "@chub/core";
 import { createAppAuth } from "@octokit/auth-app";
 import { request } from "@octokit/request";
 
@@ -55,13 +55,26 @@ export class GithubApp {
   private readonly request: GithubRequest;
   private readonly auth: ReturnType<typeof createAppAuth>;
 
-  constructor(credentials: GithubAppCredentials) {
+  constructor(credentials: GithubAppCredentials, logger: Logger) {
     this.request = request.defaults({
       baseUrl: credentials.apiUrl,
       headers: { "x-github-api-version": "2022-11-28" },
       request: {
         fetch: (url: string, init: RequestInit) => fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) }),
-        hook: (send: GithubRequest, options: Parameters<GithubRequest>[0]) => retryingOnce(() => send(options)),
+        hook: async (send: GithubRequest, options: Parameters<GithubRequest>[0]) => {
+          const startedAt = performance.now();
+          const response = await retryingOnce(() => send(options));
+          // `url` is the route template (`/app/installations/{installation_id}/access_tokens`), so no ids or tokens.
+          // Octokit always hands a hook endpoint options, never a route string.
+          const { method, url } = options as { method?: string; url?: string };
+          logger.info("github.request.completed", {
+            method,
+            route: url,
+            status: response.status,
+            duration_ms: Math.round(performance.now() - startedAt),
+          });
+          return response;
+        },
       },
     });
     this.auth = createAppAuth({ appId: credentials.appId, privateKey: credentials.privateKey, request: this.request });

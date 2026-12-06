@@ -75,6 +75,9 @@ const emptyTables = (chub: Chub) => {
 const count = (chub: Chub, table: string) =>
   chub.db.query<{ n: number }>(`select count(*)::int as n from ${table}`)[0]?.n;
 
+/** Rows in each of the feature's tables: Workspaces, Projects and processed deliveries. */
+const counts = (chub: Chub) => ["workspaces", "projects", "webhook_deliveries"].map((table) => count(chub, table));
+
 /** The sandbox repo's GitHub id, as `GET /installation/repositories` answered in the recording (none in live mode). */
 function recordedRepoId(cassette: Cassette): number | undefined {
   const listed = cassette.interactions.find((interaction) => interaction.request.path === "/installation/repositories");
@@ -97,11 +100,14 @@ async function installs(kind: SandboxKind, skip: Skip): Promise<void> {
   const projects = chub.db.query<{ remote: string; github_repo_id: string; status: string }>(
     `select remote, github_repo_id::text, status from projects where workspace_id = '${workspaces[0]?.id ?? ""}'`,
   );
-  const sandboxRepo = projects.find((project) => project.remote === remote);
+  const matching = projects.filter((project) => project.remote === remote);
+  expect(matching).toHaveLength(1);
+  const [sandboxRepo] = matching;
   expect(sandboxRepo).toMatchObject({ status: "active" });
   const { cassette } = (await useGithubProxy()).current;
   const recordedId = recordedRepoId(cassette);
-  if (recordedId !== undefined) expect(sandboxRepo?.github_repo_id).toBe(String(recordedId));
+  // Live mode keeps no recording, so only replay and record can name the repo's id.
+  if (github.mode() !== "live") expect(sandboxRepo?.github_repo_id).toBe(String(recordedId));
 
   const lines = await logsWith(chub, id, "project.added");
   expect(eventsOf(withId(lines, id))).toEqual(
@@ -118,8 +124,7 @@ async function installs(kind: SandboxKind, skip: Skip): Promise<void> {
 async function processesOnce(kind: SandboxKind, skip: Skip): Promise<void> {
   const { deliveryId, body } = installedOn(kind, skip);
   const chub = await useChub();
-  const tables = ["workspaces", "projects", "webhook_deliveries"];
-  const before = tables.map((table) => count(chub, table));
+  const before = counts(chub);
   const response = await post(chub, {
     event: "installation",
     body,
@@ -128,7 +133,7 @@ async function processesOnce(kind: SandboxKind, skip: Skip): Promise<void> {
   });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ duplicate: true });
-  expect(tables.map((table) => count(chub, table))).toEqual(before);
+  expect(counts(chub)).toEqual(before);
   const lines = await logsWith(chub, idOf(response), "webhook.duplicate");
   expect(withId(lines, idOf(response))).toContainEqual(
     expect.objectContaining({ event: "webhook.duplicate", delivery_id: deliveryId }),
@@ -175,7 +180,8 @@ async function keepsDataOnUninstall(kind: SandboxKind, skip: Skip): Promise<void
 }
 
 async function recoversFromGithubDown(kind: SandboxKind, skip: Skip): Promise<void> {
-  skipUntilRecorded(skip, kind, "M0-08a-AC6");
+  // The redelivery replays AC1's recording, the same GitHub exchange as installing.
+  skipUntilRecorded(skip, kind, "M0-08a-AC1");
   const { body } = installedOn(kind, skip);
   const chub = await useChub();
   emptyTables(chub);
@@ -193,13 +199,17 @@ async function recoversFromGithubDown(kind: SandboxKind, skip: Skip): Promise<vo
   expect(await failed.json()).toMatchObject({
     error: { code: "CHUB_E_GITHUB_UNAVAILABLE", correlation_id: idOf(failed) },
   });
-  expect(["workspaces", "projects", "webhook_deliveries"].map((table) => count(chub, table))).toEqual([0, 0, 0]);
+  expect(counts(chub)).toEqual([0, 0, 0]);
   const lines = await logsWith(chub, idOf(failed), "http.request.failed");
   expect(errorLines(withId(lines, idOf(failed)))).toContainEqual(
     expect.objectContaining({ error: expect.objectContaining({ code: "CHUB_E_GITHUB_UNAVAILABLE" }) as unknown }),
   );
 
   await chub.reconfigure({});
+  if (github.mode() === "replay") {
+    const cassettePath = github.cassettePath({ suite: "workspaces", kind, scenarioId: "M0-08a-AC1" });
+    (await useGithubProxy()).begin({ suite: "workspaces", kind, scenarioId: "M0-08a-AC6", cassettePath });
+  }
   const redelivered = await post(chub, delivery);
   expect(redelivered.status).toBe(200);
   expect(chub.db.query("select status from workspaces where github_login = 'sandbox-owner'")).toEqual([
@@ -210,6 +220,7 @@ async function recoversFromGithubDown(kind: SandboxKind, skip: Skip): Promise<vo
 
 test("M0-08a/AC2 A forged webhook is refused", async () => {
   const chub = await useChub();
+  const before = counts(chub);
   const marker = `payload-${randomUUID()}`;
   const body = JSON.stringify({
     action: "created",
@@ -228,8 +239,8 @@ test("M0-08a/AC2 A forged webhook is refused", async () => {
       error: { code: "CHUB_E_WEBHOOK_SIGNATURE", correlation_id: idOf(response) },
     });
   }
-  expect(count(chub, "workspaces")).toBe(0);
-  expect(count(chub, "webhook_deliveries")).toBe(0);
+  expect(counts(chub)).toEqual(before);
+  expect(chub.db.query(`select id from workspaces where github_login = '${marker}'`)).toEqual([]);
   const lines = await logsWith(chub, idOf(unsigned), "webhook.rejected");
   const rejected = lines.filter((line) => line.event === "webhook.rejected");
   expect(rejected.map((line) => line.correlation_id)).toEqual([idOf(forged), idOf(unsigned)]);
@@ -241,7 +252,8 @@ github.describeEachSandbox("workspaces", (sandbox) => {
     installs(sandbox.kind, skip));
   test("M0-08a/AC3 A repeated delivery is processed once", ({ skip }) => processesOnce(sandbox.kind, skip));
   test("M0-08a/AC4 Repos added and removed are reflected", ({ skip }) => followsRepos(sandbox.kind, skip));
-  test("M0-08a/AC5 Uninstalling keeps the data", ({ skip }) => keepsDataOnUninstall(sandbox.kind, skip));
+  // AC6 before AC5: recording AC5 uninstalls the test App, and AC6's redelivery needs it installed.
   test("M0-08a/AC6 GitHub failing during installation is reported, and a redelivery recovers", ({ skip }) =>
     recoversFromGithubDown(sandbox.kind, skip));
+  test("M0-08a/AC5 Uninstalling keeps the data", ({ skip }) => keepsDataOnUninstall(sandbox.kind, skip));
 });

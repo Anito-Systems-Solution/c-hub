@@ -75,15 +75,16 @@ function receiver(options: GithubWebhookOptions) {
       logger.warn("webhook.rejected", { ...fields, error: { code: "CHUB_E_WEBHOOK_SIGNATURE" } });
       return refuse(request, reply, new ChubError("CHUB_E_WEBHOOK_SIGNATURE"));
     }
+    logger.info("webhook.received", fields);
     if (event === undefined || deliveryId === undefined)
       throw new ChubError("CHUB_E_VALIDATION", { message: "X-GitHub-Event and X-GitHub-Delivery are required." });
     const { payload, action } = parsed(request.body);
-    logger.info("webhook.received", { ...fields, action });
     if (await deliveries.isProcessed(deliveryId)) {
       logger.info("webhook.duplicate", { ...fields, action });
       return reply.code(200).send({ duplicate: true });
     }
     const handler = handlers[event];
+    const startedAt = performance.now();
     const outcome = handler
       ? await handler({ event, action, deliveryId, correlationId: request.id, payload })
       : "ignored";
@@ -92,6 +93,7 @@ function receiver(options: GithubWebhookOptions) {
       logger.info("webhook.ignored", { ...fields, action });
       return reply.code(202).send({ ignored: true });
     }
+    logger.info("webhook.processed", { ...fields, action, duration_ms: Math.round(performance.now() - startedAt) });
     return reply.code(200).send({ processed: true });
   };
 }
