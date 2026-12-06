@@ -31,6 +31,7 @@ Use these, never hand-written `gh` queries for the same job.
    - the acceptance scenario IDs that now pass
    - docs updated (GLOSSARY, ADR, LIFTED.md)
    - bug issues filed and lines added to #268
+   - **Decided without asking:** what you chose alone, within the decision limits in `delegation.md` (`close-ticket.sh` adds "none listed" when the line is missing)
 9. **Chain:** never wait for or ask the owner; every decision is already in the Spec, the Tickets, `GLOSSARY.md` and `docs/adr/`. After closing (or handing off a stuck Ticket), run `scripts/next-ticket.sh`. If it returns a Ticket, call `t3_thread_launch` with this project and the prompt: "Work on the next chub Ticket in Anito-Systems-Solution/c-hub. Read docs/agents/working-on-tickets.md and follow its loop from step 1. Stay under 150k tokens." Then stop. The chain ends when the script returns nothing, or once the autopilot is live and picks every Ticket.
 10. **Abandoned claims:** a claimed Ticket with no commits or comments for 24 hours may be reclaimed by a person: comment, unassign, and it goes back to the frontier. The autopilot's sweep does the same for its own claims.
 

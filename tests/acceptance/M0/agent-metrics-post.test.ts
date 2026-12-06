@@ -135,3 +135,34 @@ test("close-ticket posts the chat session's metrics after closing; the autopilot
   expect(close({})).toMatchObject({ status: 0, stdout: "Closed #41.\nPosted the session's metrics on #41.\n" });
   expect(close({ CLOSE_TICKET_IGNORE_RUN_ID: "47529300001" })).toMatchObject({ status: 0, stdout: "Closed #41.\n" });
 });
+
+test('close-ticket\'s completion comment always carries a "Decided without asking" line (#307)', () => {
+  const recordingFile = join(repoRoot, "tests/fixtures/recorded/github/autopilot/close-ticket-green.json");
+  const recording = JSON.parse(readFileSync(recordingFile, "utf8")) as Record<string, unknown>;
+  const runsKey = Object.keys(recording).find((key) => key.startsWith("run list")) ?? "";
+  recording[runsKey] = (recording[runsKey] as { status: string }[]).filter((r) => r.status === "completed");
+  const dir = tempDir();
+  writeFileSync(join(dir, "recording.json"), JSON.stringify(recording));
+  const completionBody = (summary: string) => {
+    writeFileSync(join(dir, "summary.md"), summary);
+    const log = join(mkdtempSync(join(dir, "calls-")), "calls.jsonl");
+    const result = run(
+      "bash",
+      ["scripts/close-ticket.sh", "41", "e332dfe58e0a776088ebcc734b2fc2fff34f3872", join(dir, "summary.md")],
+      { env: { GH_RECORDING: join(dir, "recording.json"), GH_RECORDING_LOG: log, CLOSE_TICKET_IGNORE_RUN_ID: "1" } },
+    );
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    const calls = readFileSync(log, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as string[]);
+    const comment = calls.find((args) => args[0] === "issue" && args[1] === "comment") ?? [];
+    return comment[comment.indexOf("--body") + 1] ?? "";
+  };
+
+  const listed = completionBody("Built the thing.\n\nDecided without asking: the order of the two scripts.\n");
+  expect(listed.match(/Decided without asking:/g)).toHaveLength(1);
+  expect(listed).toContain("Decided without asking: the order of the two scripts.");
+
+  expect(completionBody("Built the thing.\n")).toContain("Decided without asking: none listed.");
+});
