@@ -7,11 +7,14 @@
 #   GH_RECORDING                tests only: serve every `gh` call from this JSON file instead of GitHub. Its keys are
 #                               `gh` command lines (without `gh`, bash patterns allowed); its values the output, a
 #                               string printed as is or JSON printed compact.
+#   GH_RECORDING_LOG            tests only, with GH_RECORDING: append each `gh` call's arguments to this file as a
+#                               JSON array, one per line.
 set -euo pipefail
 
 if [[ -n "${GH_RECORDING:-}" ]]; then
   gh() {
     local key
+    [[ -z "${GH_RECORDING_LOG:-}" ]] || jq -cn '$ARGS.positional' --args -- "$@" >>"$GH_RECORDING_LOG"
     while IFS= read -r key; do
       # shellcheck disable=SC2053 # the key is a pattern on purpose
       if [[ "$*" == $key ]]; then
@@ -46,9 +49,12 @@ if (( $(jq 'length' <<<"$bad") > 0 )); then
   jq -r '.[] | "  \(.workflowName): \(.status)/\(.conclusion // "-")  \(.url)"' <<<"$bad"
   exit 1
 fi
+# Every completion lists what the agent decided alone (docs/agents/delegation.md, "Decision limits").
+decided=""
+grep -qi 'decided without asking' "$summary" || decided=$'\n\nDecided without asking: none listed.'
 links=$(jq -r '.[] | "- \(.workflowName): \(.url)"' <<<"$latest")
 
-body=$(printf '## Done\n\n%s\n\nMerged into the integration branch as %s.\n\nGreen CI:\n%s\n' "$(cat "$summary")" "$commit" "$links")
+body=$(printf '## Done\n\n%s%s\n\nMerged into the integration branch as %s.\n\nGreen CI:\n%s\n' "$(cat "$summary")" "$decided" "$commit" "$links")
 gh issue comment "$number" --repo "$repo" --body "$body" >/dev/null
 gh issue edit "$number" --repo "$repo" --remove-label in-progress >/dev/null
 gh issue close "$number" --repo "$repo" --reason completed >/dev/null

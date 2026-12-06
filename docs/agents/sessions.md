@@ -4,7 +4,7 @@ Every Agent session on chub has a hard cap of about **150k tokens** of context (
 
 ## Today: attended sessions (T3 Code / Claude Code)
 
-1. **Plan in slices.** Before the first big read, split the work into areas. Give each area to a fresh sub-agent with a short brief, and keep only its conclusion. Each sub-agent works under the same 150k cap. Don't read every file or issue yourself.
+1. **Plan in slices.** Before the first big read, split the work into areas. Give each area to a fresh sub-agent with a short brief, and keep only its conclusion. Each sub-agent works under the same 150k cap. Don't read every file or issue yourself. Brief, limit and never resume them as [`delegation.md`](delegation.md) says.
 2. **Watch the meter.** The context meter hook (`scripts/hooks/context-meter.mjs`, registered in `.claude/settings.json`) reads your context after every tool call. At **110k** it tells you to finish the step you're on and hand off; at **140k**, to hand off now. Do what it says, and don't start a new slice. `/context` or T3 Code's meter shows the same number.
 3. **Never poll.** To wait on CI or a PR, watch the PR and end the turn; you're woken when it changes. Don't `sleep`, loop on `gh run view`/`gh pr checks`, use `gh run watch`, or re-check a background task's status. Polling turns re-send the whole context every time and were 8% of main-thread spend in the 2026-12-06 baseline (#297).
 4. **Write the handoff into the GitHub issue you're working on**, as a comment headed `## Handoff`. Keep no local draft files.
