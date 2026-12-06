@@ -216,7 +216,8 @@ test("M0-02 CI runs each gate as its own job", () => {
   const workflow = parse(readFileSync(join(repoRoot, ".github/workflows/quality.yml"), "utf8")) as {
     jobs: Record<string, { steps: { run?: string }[] }>;
   };
-  // In gateScripts order; `migrations` (M0-05/AC8) and `map` (#282) come last and are checked in their own tests.
+  // In gateScripts order; `migrations` (M0-05/AC8), `map` (#282) and `agents` (#306) come last and are checked in
+  // their own tests.
   const jobs = [
     "format",
     "lint",
@@ -228,6 +229,7 @@ test("M0-02 CI runs each gate as its own job", () => {
     "python-types",
     "migrations",
     "map",
+    "agents",
   ];
   const runs = jobs.map((job) => workflow.jobs[job]?.steps.map((step) => step.run ?? "").join("\n") ?? "");
 
