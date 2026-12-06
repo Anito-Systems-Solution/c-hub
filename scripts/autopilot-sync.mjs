@@ -11,6 +11,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { syncTitle } from "./autopilot-sweep-read.mjs";
 
 /**
  * Builds `branch` as main merged into the integration branch. With an earlier sync, it starts from a commit with the
@@ -62,7 +63,7 @@ function cli(argv) {
     main: local.git("rev-parse", values.main),
     lastSynced: values["last-synced"] ? local.git("rev-parse", values["last-synced"]) : null,
     branch: values.branch,
-    title: values.title ?? `chore(sync): main into ${values.base}`,
+    title: values.title ?? syncTitle(values.base),
   });
   console.log(JSON.stringify(result.conflict ? { conflict: true } : { sha: result.sha }));
   return result.conflict ? 1 : 0;
