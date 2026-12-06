@@ -1,0 +1,50 @@
+name: map-pages
+
+# The system map page (#282): `pnpm map:render` builds one self-contained HTML page from main's map and GitHub's
+# live status, and this deploys it to GitHub Pages on every push to main, hourly (the status changes on GitHub, not
+# only in PRs), and by hand. Pushes to milestone/** don't trigger it: the github-pages environment only deploys from
+# main, and the page reads every Ticket's status from GitHub anyway. When GitHub can't be read the page still
+# renders from the repo, with a banner saying the live status is unavailable.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer one supersedes a waiting one (ADR 0024: free Actions limits).
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Render the map
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/map-render.mjs "$RUNNER_TEMP/site"
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
