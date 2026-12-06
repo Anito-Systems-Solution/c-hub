@@ -29,19 +29,19 @@ The one source for what is being built is `docs/agents/map.json` (schema: `map.s
 
 These are the components in `docs/agents/map.json`, with the same ids and names. The map also holds each one's code paths, upstream source, Tickets, dependencies, ADRs and requirements; its milestone and status come from its Tickets on GitHub.
 
-All TypeScript code is in one pnpm workspace: `apps/server`, `apps/web`, and `packages/{core,redact,cli,analysis,graph-query}`. The Python worker in `workers/graph` is the only other language (ADR 0004). Per-agent hook scripts live in `hooks/<agent>/` (`capture`).
+All TypeScript code is in one pnpm workspace: `apps/server`, `apps/web`, and `packages/{core,redact,cli,analysis,graph-query,playbook}`. The Python worker in `workers/graph` is the only other language (ADR 0004). Per-agent hook scripts live in `hooks/<agent>/` (`capture`).
 
 | Id | Name | Layer | Owns |
 |---|---|---|---|
 | `repo-machinery` | Repo machinery and CI | external | Monorepo scaffold, quality and layout gates, PR titles and release-please, the LIFTED.md check, the acceptance harness, the GitHub sandbox, Actions limits and licence files |
 | `stopgap-autopilot` | Stop-gap Autopilot | external | chub's own unattended builder until M11: Ticket builds, scheduling, milestone PRs, the staging gate, merge danger, Spec review, retros, the architecture pass, audits and the main sync |
-| `deploy` | Image, packages and deploy | external | Docker image and npm publishing, the Dokploy staging deploy and the Control instance |
+| `deploy` | Image, packages and deploy | external | Docker image and npm publishing, the Dokploy staging deploy, the Control instance, and the upgrade policy and self-hosting guide with their drills |
 | `core` | Core types and foundation | server | Shared domain types, errors and structured logging that every TypeScript module imports |
 | `event-protocol` | Event protocol and ingest | server | Versioned, idempotent event schemas and POST /v1/events, the only way activity reaches the server |
 | `server-foundation` | Server foundation | server | Fastify HTTP server, config, the health endpoint, the composition root and the job queue |
 | `postgres` | PostgreSQL store | store | The one database: SQL migrations, pgvector and pg_trgm, LISTEN/NOTIFY and the pg-boss tables |
 | `identity` | Sign-in and CLI tokens | server | Sign in with GitHub, device login, and CLI tokens that expire, can be revoked and name their machine |
-| `workspaces` | Workspaces and Projects | server | GitHub App installations as Workspaces, repos as Projects, repo access, the Workspaces page and settings resolved from git |
+| `workspaces` | Workspaces and Projects | server | GitHub App installations as Workspaces, repos as Projects, repo access, the Workspaces page and settings resolved from git, and what happens to their data on uninstall or Workspace deletion |
 | `web-shell` | Web shell | web | The React app frame, routing, sign-in and sign-out that every screen sits in |
 | `cli` | chub CLI | client | npm c-hub with binary chub: login, status, config and the command frame other client components plug into |
 | `capture` | Session capture | client | Agent hook scripts (hooks/<agent>/), chub hook, the offline spool and upload, capture policy, local diffs, install for Claude Code, Codex and OpenCode, and the pause switch |
@@ -61,13 +61,13 @@ All TypeScript code is in one pnpm workspace: `apps/server`, `apps/web`, and `pa
 | `vault` | Vault | server | Encrypted Secret storage, key rotation, scopes and access rules, resolve, the Vault pages, the secrets MCP tool, and chub secret set/import |
 | `secret-runner` | chub run and machine hardening | client | chub run injecting Secrets and masking output, Secret use on the Session, the PostToolUse masking hook and machine hardening |
 | `skills` | Skills and Agent Definitions | server | Skill sources, resolved Skills and Agent Definitions, chub sync to every Agent, pin bump PRs, use counts and the Skills page |
-| `learning-loop` | Learning Review | server | Detectors and Evidence, Personal Notes, case mining, Proposals with limits and a guard scan, the Learning Review and Project Script promotion |
-| `eval-runner` | Eval Suites | client | The Eval Case format, the local and Actions runner, Baselines, the Proof Gate and Project Scripts that need Secrets |
+| `learning-loop` | Learning loop | server | Detectors and Evidence, Personal Notes, case mining, Proposals with limits and a guard scan, the Learning Review and Project Script promotion |
+| `eval-runner` | Eval Suite runner and Proof Gate | client | The Eval Case format, the local and Actions runner, Baselines, the Proof Gate and Project Scripts that need Secrets |
 | `signals` | Signals | server | The Signal protocol and tokens, and code, scenario, runtime log, Agent struggle and feedback Signals |
-| `evolution-loop` | Opportunities and Scorecards | server | Evolution Detectors, regression bugs, Opportunity issues and triage, digests, the evolve workflow, Scorecards and the Opportunities page |
+| `evolution-loop` | Evolution loop | server | Evolution Detectors, regression bugs, Opportunity issues and triage, digests, the evolve workflow, Scorecards and the Opportunities page |
 | `playbook` | Playbook | server | The Playbook module: docs templates, layout, CI gates, Work Item templates, apply and upgrade PRs, and the evolution, release and audit parts |
 | `autopilot` | Autopilot | server | The product Autopilot for Projects: proven criteria, Spec review, planner and caps, build and merge workflows, milestones, staging, retros, the architecture pass and the automated approver |
-| `dogfood` | Dogfood and v1 | external | chub's repo adopting the product Playbook and Autopilot, its Workspace Skills Repo, licence notices, security, data, upgrade and self-hosting policies, and v1.0.0 |
+| `dogfood` | Dogfood and v1 | external | chub's repo adopting the product Playbook and Autopilot, its Workspace Skills Repo, licence notices, the security policy, and v1.0.0 |
 
 ## Contracts that tie modules together
 

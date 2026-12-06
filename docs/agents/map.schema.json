@@ -49,7 +49,7 @@
           "description": "Globs for its code. Planned paths may not exist yet. External components may have none.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "pattern": "^(apps|packages|workers)/" }
+          "items": { "type": "string", "pattern": "^(apps|packages|workers|hooks)/" }
         },
         "lifted_from": {
           "description": "Upstreams it lifts code from, each pointing at a heading in docs/research/lifting-map.md.",
