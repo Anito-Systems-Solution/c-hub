@@ -35,6 +35,9 @@ on:
       pr:
         type: string
         default: ""
+      model:
+        type: string
+        default: claude-opus-5-5
   workflow_dispatch:
     inputs:
       issue:
@@ -54,6 +57,12 @@ on:
         description: "The previous attempt's PR number (with retry)"
         type: string
         default: ""
+      # The model test (AE-12, #309): the dispatcher alternates Sonnet and Opus while AUTOPILOT_MODEL_TEST is on.
+      model:
+        description: "The model that builds"
+        type: choice
+        options: [claude-opus-5-5, claude-sonnet-5-5]
+        default: claude-opus-5-5
 
 permissions:
   contents: read
@@ -212,6 +221,7 @@ jobs:
       failure-reason: ${{ steps.reason.outputs.reason }}
     env:
       EFFORT: ${{ inputs.effort }}
+      MODEL: ${{ inputs.model || 'claude-opus-5-5' }}
       INTEGRATION: ${{ needs.prepare.outputs.integration }}
       BRANCH: ${{ needs.prepare.outputs.branch }}
       RETRY_PR: ${{ needs.prepare.outputs.pr }}
@@ -244,6 +254,8 @@ jobs:
         run: |
           case "$EFFORT" in medium | high) ;; *) echo "effort must be medium or high, got: $EFFORT"; exit 1 ;; esac
           echo "Effort: $EFFORT" >> "$GITHUB_STEP_SUMMARY"
+          case "$MODEL" in claude-opus-5-5 | claude-sonnet-5-5) ;; *) echo "model is not one the test allows: $MODEL"; exit 1 ;; esac
+          echo "Model: $MODEL" >> "$GITHUB_STEP_SUMMARY"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -342,7 +354,7 @@ jobs:
           # The dispatcher starts this run with `gh workflow run` on github.token, so its actor is github-actions[bot].
           allowed_bots: ${{ needs.prepare.outputs.app-slug }},github-actions
           claude_args: >-
-            --model claude-opus-5-5 --effort ${{ inputs.effort }}
+            --model ${{ env.MODEL }} --effort ${{ inputs.effort }}
             ${{ needs.prepare.outputs.kind == 'bug' && '--agent bug-fixer' || '' }}
             --add-dir ${{ runner.temp }}
             --allowedTools Bash,Read,Write,Edit,MultiEdit,Glob,Grep,Skill,Task,TodoWrite
@@ -385,7 +397,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/autopilot-cost"
           node scripts/agent-metrics/record.mjs record --execution-file "$EXECUTION_FILE" --issue "$ISSUE" \
-            --run "$GITHUB_RUN_ID" --effort "$EFFORT" --outcome "$OUTCOME" > "$RUNNER_TEMP/autopilot-cost/cost.json"
+            --run "$GITHUB_RUN_ID" --effort "$EFFORT" --model "$MODEL" --outcome "$OUTCOME" \
+            > "$RUNNER_TEMP/autopilot-cost/cost.json"
       # ADR 0028's context_overrun Signal: a comment on the Ticket when the peak passed 150k or the session compacted.
       - name: Signal a context overrun
         if: always() && steps.claude.outcome != 'skipped'

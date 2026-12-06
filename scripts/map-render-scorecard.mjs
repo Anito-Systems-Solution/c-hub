@@ -75,10 +75,10 @@ function nextToFix(report) {
 function modelPanel(report) {
   const rows = (report.models ?? []).map(
     (m) =>
-      `<tr><td><code>${escape(m.model)}</code></td><td>${escape(m.runs)}</td><td>${money(m.perRun)}</td><td>${formatValue(m.failedShare, "%")}</td></tr>`,
+      `<tr><td><code>${escape(m.model)}</code></td><td>${escape(m.runs)}</td><td>${money(m.perRun)}</td><td>${formatValue(m.failedShare, "%")}</td><td>${escape(m.merged ?? 0)}</td><td>${m.perMerged == null ? "–" : money(m.perMerged)}</td><td>${formatValue(m.firstTry ?? null, "%")}</td><td>${escape(m.bugs ?? 0)}</td></tr>`,
   );
   if (rows.length === 0) return `<p class="hint">No autopilot builds this week.</p>`;
-  return `<table class="models"><thead><tr><th>Model</th><th>Builds (n)</th><th>$ per build</th><th>Failed</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  return `<table class="models"><thead><tr><th>Model</th><th>Builds (n)</th><th>$ per build</th><th>Failed</th><th>Merged</th><th>$ per merged Ticket</th><th>First try</th><th>Bugs</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
 /** The section, or a short note when there is no metrics.json (the report couldn't run). */

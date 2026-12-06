@@ -21,17 +21,17 @@ const stdoutOf = (result: { status: number | null; stdout: string }) => {
   expect(result.status).toBe(0);
   return JSON.parse(result.stdout) as unknown;
 };
-const select = (name: string, max = "3") =>
-  autopilot(["select", "--max", max, "--now", NOW, "--from", recording(name)]);
+const select = (name: string, max = "3", env: Record<string, string> = {}) =>
+  autopilot(["select", "--max", max, "--now", NOW, "--from", recording(name)], env);
 const caps = (name: string, env: Record<string, string> = {}) =>
   autopilot(["caps", "--now", NOW, "--from", recording(name)], env);
 
 test("M0-15b/AC1 the frontier comes first in Spec order; bugs fill the slots left (ADR 0031)", () => {
   const result = select("select-frontier.json");
   expect(stdoutOf(result)).toEqual([
-    { issue: 20, kind: "ticket", next: "build", pr: null, effort: "medium" },
-    { issue: 21, kind: "ticket", next: "build", pr: null, effort: "medium" },
-    { issue: 219, kind: "bug", next: "build", pr: null, effort: "medium" },
+    { issue: 20, kind: "ticket", next: "build", pr: null, effort: "medium", model: "claude-opus-5-5" },
+    { issue: 21, kind: "ticket", next: "build", pr: null, effort: "medium", model: "claude-opus-5-5" },
+    { issue: 219, kind: "bug", next: "build", pr: null, effort: "medium", model: "claude-opus-5-5" },
   ]);
   const selected = event(result.logs, "autopilot.selected");
   expect(selected).toMatchObject({ count: 3 });
@@ -49,10 +49,35 @@ test("M0-15b/AC1 the frontier comes first in Spec order; bugs fill the slots lef
   expect(event(full.logs, "autopilot.selected")?.skipped).toContainEqual({ issue: 219, reason: "max-reached" });
 });
 
+test("AE-12 the model test alternates frontier Tickets by number, and is off without the variable", () => {
+  const modelsOf = (env: Record<string, string>) =>
+    (stdoutOf(select("select-frontier.json", "3", env)) as { issue: number; model: string }[]).map(
+      ({ issue, model }) => [issue, model],
+    );
+  // Off (unset, or anything but "true"): every build stays on Opus.
+  const allOpus = [
+    [20, "claude-opus-5-5"],
+    [21, "claude-opus-5-5"],
+    [219, "claude-opus-5-5"],
+  ];
+  expect(modelsOf({ AUTOPILOT_MODEL_TEST: "" })).toEqual(allOpus);
+  expect(modelsOf({ AUTOPILOT_MODEL_TEST: "yes" })).toEqual(allOpus);
+  // On: odd Tickets on Sonnet, even on Opus; the bug stays on Opus, so Tickets are compared with Tickets.
+  const on = select("select-frontier.json", "3", { AUTOPILOT_MODEL_TEST: "true" });
+  expect(modelsOf({ AUTOPILOT_MODEL_TEST: "true" })).toEqual([
+    [20, "claude-opus-5-5"],
+    [21, "claude-sonnet-5-5"],
+    [219, "claude-opus-5-5"],
+  ]);
+  expect(event(on.logs, "autopilot.selected")).toMatchObject({ model_test: true });
+});
+
 test("M0-15b/AC1 a red integration branch's bug still comes first (ADR 0031)", () => {
   // #226 is the sweep's red-branch bug for M0, filed after #219, a ready bug in M1.
   const one = select("select-red-branch.json", "1");
-  expect(stdoutOf(one)).toEqual([{ issue: 226, kind: "bug", next: "build", pr: null, effort: "medium" }]);
+  expect(stdoutOf(one)).toEqual([
+    { issue: 226, kind: "bug", next: "build", pr: null, effort: "medium", model: "claude-opus-5-5" },
+  ]);
   expect(event(one.logs, "autopilot.selected")?.skipped).toEqual(
     expect.arrayContaining([
       { issue: 20, reason: "integration-red" },
@@ -110,8 +135,8 @@ test("M0-15b/AC5 one failure means retry; two mean step aside (sad path)", () =>
 test("M0-15b/AC10 autopilot-script Tickets are serialized and untrusted bugs are skipped", () => {
   const result = select("select-serialized.json");
   expect(stdoutOf(result)).toEqual([
-    { issue: 20, kind: "ticket", next: "build", pr: null, effort: "medium" },
-    { issue: 29, kind: "ticket", next: "build", pr: null, effort: "medium" },
+    { issue: 20, kind: "ticket", next: "build", pr: null, effort: "medium", model: "claude-opus-5-5" },
+    { issue: 29, kind: "ticket", next: "build", pr: null, effort: "medium", model: "claude-opus-5-5" },
   ]);
   expect(event(result.logs, "autopilot.selected")?.skipped).toEqual(
     expect.arrayContaining([

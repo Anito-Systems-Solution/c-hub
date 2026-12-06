@@ -193,7 +193,7 @@ test("M0-15a/AC8 Builds run at medium effort; the effort is an input", () => {
   const claude = steps(".github/workflows/autopilot-ticket.yml").find((step) =>
     step.uses?.startsWith("anthropics/claude-code-action@"),
   );
-  expect(claude?.with?.["claude_args"]).toContain("--model claude-opus-5-5 --effort ${{ inputs.effort }}");
+  expect(claude?.with?.["claude_args"]).toContain("--model ${{ env.MODEL }} --effort ${{ inputs.effort }}");
   const summary = steps(".github/workflows/autopilot-ticket.yml").find((step) => step.name === "Check the effort");
   expect(summary?.run).toContain('echo "Effort: $EFFORT" >> "$GITHUB_STEP_SUMMARY"');
 });

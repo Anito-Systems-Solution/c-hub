@@ -18,7 +18,8 @@
 //                                               "runs":<n>,"spent_usd":<x>} (autopilot-caps.mjs)
 //   attempts       --issue <n>                  stdout {"next":"build"} | {"next":"retry","pr":<n|null>} |
 //                                               {"next":"step-aside","reasons":[...],"notify":"<login>"}
-//   select         --max <n> [--now <ISO>]      stdout the dispatcher's matrix: [{"issue","kind","next","pr","effort"}]
+//   select         --max <n> [--now <ISO>]      stdout the dispatcher's matrix: [{"issue","kind","next","pr","effort",
+//                                               "model"}]; AUTOPILOT_MODEL_TEST=true alternates the model
 //                                               (autopilot-select.mjs, autopilot-attempts.mjs)
 //   classify-failure --run <id> [--issue <n>] [--now <ISO>]
 //                                               stdout `attempt` | `infra next=<ISO>` (autopilot-classify.mjs)

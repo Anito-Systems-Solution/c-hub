@@ -74,6 +74,12 @@ test("the record keeps the old cost.json fields and adds the run's metrics", () 
   expect(r.subagents).toMatchObject({ count: 1, list: [{ agentType: "Explore", models: ["claude-haiku-5-5"] }] });
 });
 
+test("AE-12 the record names the model the build was started with, for the model test", () => {
+  expect(record(OVERRUN, ["--model", "claude-sonnet-5-5"])).toMatchObject({ model: "claude-sonnet-5-5" });
+  // Without the flag, the transcript's first model.
+  expect(record(OVERRUN)).toMatchObject({ model: "claude-opus-5-5" });
+});
+
 test("a run past 150k gets the context_overrun comment with peak, estimate and run link", () => {
   expect(overrun(OVERRUN)).toBe(
     [

@@ -6,8 +6,19 @@ interface Stage {
   dollars: number;
   reasons?: { reason: string; dollars: number }[];
 }
+interface ModelRow {
+  model: string;
+  runs: number;
+  perRun: number;
+  failedShare: number | null;
+  merged: number;
+  perMerged: number | null;
+  firstTry: number | null;
+  bugs: number;
+}
 interface Card {
   total: number;
+  models: ModelRow[];
   stages: Stage[];
   nextToFix: { stage: string; dollars: number }[];
   history: { week: string; stages: Record<string, string> }[];
@@ -116,4 +127,42 @@ test("a Ticket's estimate is its Context budget's Total row, not the table's fir
   expect(contextEstimate(table)).toBe(55_000);
   expect(contextEstimate("## Context budget\nAbout 70k.\n")).toBe(70_000);
   expect(contextEstimate("## Why\nNo budget.\n")).toBeNull();
+});
+
+test("AE-12 the model panel shows $ per merged Ticket, first-try merges and bugs for each model", () => {
+  const sonnet = "claude-sonnet-5-5";
+  const opus = "claude-opus-5-5";
+  const card = scorecard(
+    {
+      runs: [
+        // Sonnet: #21 merged after a failed first attempt, #23 merged on the first try, #25 never merged.
+        run({ issue: 21, model: sonnet, total_cost_usd: 1, failed: true, reason: "checks failed" }),
+        run({ issue: 21, model: sonnet, total_cost_usd: 1 }),
+        run({ issue: 23, model: sonnet, total_cost_usd: 1 }),
+        run({ issue: 25, model: sonnet, total_cost_usd: 1, failed: true, reason: "checks failed" }),
+        // Opus: #20 merged on the first try.
+        run({ issue: 20, model: opus, total_cost_usd: 3 }),
+      ],
+      tickets: [
+        { issue: 20, by: "autopilot" },
+        { issue: 21, by: "autopilot" },
+        { issue: 23, by: "autopilot" },
+        { issue: 99, by: "chat" },
+      ],
+      retries: [
+        { issue: 21, merged: true },
+        { issue: 25, merged: false },
+      ],
+      bugs: 2,
+      bugRefs: [23, 99],
+    },
+    { week: "2026-W49" },
+  );
+  expect(card.models).toEqual([
+    { model: sonnet, runs: 4, perRun: 1, failedShare: 0.5, merged: 2, perMerged: 2, firstTry: 0.5, bugs: 1 },
+    { model: opus, runs: 1, perRun: 3, failedShare: 0, merged: 1, perMerged: 3, firstTry: 1, bugs: 0 },
+  ]);
+  // A model with no merged Ticket has no $ per merged Ticket and no first-try share, not a zero.
+  const none = scorecard({ runs: [run({ model: sonnet, failed: true })] }, { week: "2026-W49" });
+  expect(none.models[0]).toMatchObject({ merged: 0, perMerged: null, firstTry: null, bugs: 0 });
 });

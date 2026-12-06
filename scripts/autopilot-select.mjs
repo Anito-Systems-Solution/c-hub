@@ -59,11 +59,25 @@ const STANDING_CHECKS = [
 const standingSkip = (candidate, redMilestones) =>
   STANDING_CHECKS.find(([, isSkipped]) => isSkipped(candidate, redMilestones))?.[0] ?? null;
 
+export const OPUS = "claude-opus-5-5";
+export const SONNET = "claude-sonnet-5-5";
+
+/**
+ * The model that builds a candidate (AE-12, #309). Opus, unless the repo variable AUTOPILOT_MODEL_TEST is "true":
+ * then frontier Tickets alternate by number, odd on Sonnet and even on Opus. Parity keeps a retry on its first
+ * attempt's model and needs no stored state. Bugs stay on Opus, so the test compares Tickets with Tickets.
+ */
+export function modelOf(candidate, isTestOn) {
+  if (!isTestOn || candidate.kind !== "ticket") return OPUS;
+  return candidate.issue.number % 2 === 1 ? SONNET : OPUS;
+}
+
 /** A matrix item for autopilot-ticket.yml: a retry continues the failed attempt's PR at high effort. */
-function itemOf(candidate, state) {
+function itemOf(candidate, state, isModelTest) {
   const isRetry = state.next === "retry";
   const item = { issue: candidate.issue.number, kind: candidate.kind, next: state.next };
-  return { ...item, pr: isRetry ? state.pr : null, effort: isRetry ? "high" : "medium" };
+  const effort = isRetry ? "high" : "medium";
+  return { ...item, pr: isRetry ? state.pr : null, effort, model: modelOf(candidate, isModelTest) };
 }
 
 /** Selects or skips one candidate; `pass` carries what earlier decisions settled. */
@@ -77,7 +91,7 @@ function decide(candidate, pass) {
   if (state.infraNext && new Date(state.infraNext) > pass.now) return { reason: "infra-backoff" };
   if (state.next === "step-aside") return { reason: "step-aside" };
   if (isSerialized) pass.isAutopilotTaken = true;
-  return { item: itemOf(candidate, state) };
+  return { item: itemOf(candidate, state, pass.isModelTest) };
 }
 
 function maxOf(options) {
@@ -87,7 +101,8 @@ function maxOf(options) {
 }
 
 export function select(options, read) {
-  const pass = { read, max: maxOf(options), now: nowOf(options), items: [] };
+  const isModelTest = process.env.AUTOPILOT_MODEL_TEST === "true";
+  const pass = { read, max: maxOf(options), now: nowOf(options), items: [], isModelTest };
   const { spec, candidates } = candidatesOf(read);
   const open = candidates.map((candidate) => candidate.issue);
   pass.redMilestones = new Set(candidates.filter((c) => isRedBranchBug(c.issue)).map((c) => c.milestone));
@@ -99,7 +114,13 @@ export function select(options, read) {
     if (item) pass.items.push(item);
     else skipped.push({ issue: candidate.issue.number, reason });
   }
-  log.info("autopilot.selected", { spec: spec?.number ?? null, count: pass.items.length, items: pass.items, skipped });
+  log.info("autopilot.selected", {
+    spec: spec?.number ?? null,
+    model_test: isModelTest,
+    count: pass.items.length,
+    items: pass.items,
+    skipped,
+  });
   console.log(JSON.stringify(pass.items));
   return 0;
 }

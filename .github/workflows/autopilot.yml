@@ -115,6 +115,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ALLOWED: ${{ steps.caps.outputs.allowed }}
           MAX: ${{ inputs.max }}
+          # The model test (AE-12, #309): "true" alternates frontier Tickets between Sonnet and Opus.
+          AUTOPILOT_MODEL_TEST: ${{ vars.AUTOPILOT_MODEL_TEST }}
         run: |
           max=$ALLOWED
           if [[ "$MAX" =~ ^[0-9]+$ ]] && (( MAX < max )); then max=$MAX; fi
@@ -122,7 +124,7 @@ jobs:
           selected=$(node scripts/autopilot.mjs select --max "$max")
           echo "matrix=$(jq -c . <<<"$selected")" >> "$GITHUB_OUTPUT"
           echo "count=$(jq 'length' <<<"$selected")" >> "$GITHUB_OUTPUT"
-          jq -r '"Selected: " + (map("#\(.issue) (\(.kind), \(.next))") | join(", ") | if . == "" then "nothing" else . end)' \
+          jq -r '"Selected: " + (map("#\(.issue) (\(.kind), \(.next), \(.model))") | join(", ") | if . == "" then "nothing" else . end)' \
             <<<"$selected" >> "$GITHUB_STEP_SUMMARY"
 
   # One fresh autopilot-ticket run per selected item, started with workflow_dispatch rather than called as a reusable
@@ -149,7 +151,8 @@ jobs:
           EFFORT: ${{ matrix.next == 'retry' && 'high' || 'medium' }}
           RETRY: ${{ matrix.next == 'retry' }}
           PR: ${{ matrix.pr && format('{0}', matrix.pr) || '' }}
+          MODEL: ${{ matrix.model || 'claude-opus-5-5' }}
         run: |
           gh workflow run autopilot-ticket.yml --ref main \
-            -f issue="$ISSUE" -f effort="$EFFORT" -f retry="$RETRY" -f pr="$PR"
-          echo "Started autopilot-ticket #$ISSUE (effort $EFFORT, retry $RETRY)." >> "$GITHUB_STEP_SUMMARY"
+            -f issue="$ISSUE" -f effort="$EFFORT" -f retry="$RETRY" -f pr="$PR" -f model="$MODEL"
+          echo "Started autopilot-ticket #$ISSUE (effort $EFFORT, retry $RETRY, model $MODEL)." >> "$GITHUB_STEP_SUMMARY"
