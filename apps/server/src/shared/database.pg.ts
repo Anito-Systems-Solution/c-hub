@@ -1,5 +1,5 @@
 import { errorFields, type Logger } from "@chub/core";
-import { type ColumnType, type Generated, Kysely, PostgresDialect } from "kysely";
+import { type ColumnType, type Generated, Kysely, PostgresDialect, type Transaction } from "kysely";
 import pg from "pg";
 
 /** The database's tables, typed for Kysely. Each feature's migration adds its own tables here. */
@@ -20,9 +20,37 @@ interface Tables {
     created_at: Date;
     last_seen_at: Date;
   };
+  webhook_deliveries: {
+    delivery_id: string;
+    event: string;
+    processed_at: Generated<Date>;
+  };
+  workspaces: {
+    id: Generated<string>;
+    github_account_id: ColumnType<string, number, number>;
+    github_login: string;
+    account_type: string;
+    installation_id: ColumnType<string, number, number>;
+    status: string;
+    created_at: Generated<Date>;
+    updated_at: ColumnType<Date, Date | undefined, Date>;
+  };
+  projects: {
+    id: Generated<string>;
+    workspace_id: string;
+    github_repo_id: ColumnType<string, number, number>;
+    remote: string;
+    default_branch: string | null;
+    is_private: boolean;
+    status: string;
+    created_at: Generated<Date>;
+    updated_at: ColumnType<Date, Date | undefined, Date>;
+  };
 }
 
 export type Database = Kysely<Tables>;
+/** A Database, or a transaction on it, for code that runs either way. */
+export type Executor = Database | Transaction<Tables>;
 
 const connectTimeoutMs = 2000;
 

@@ -8,7 +8,14 @@ import { migrationsFolder, useFreshDatabase } from "../fixtures/database.js";
 import { captureLogger } from "../fixtures/log-capture.js";
 
 const database = useFreshDatabase({ migrate: false });
-const shipped = ["0001_enable_extensions", "0002_create_people", "0003_create_sessions"];
+const shipped = [
+  "0001_enable_extensions",
+  "0002_create_people",
+  "0003_create_sessions",
+  "0004_create_webhook_deliveries",
+  "0005_create_workspaces",
+  "0006_create_projects",
+];
 
 async function migrationNames(): Promise<string[]> {
   const { rows } = await sql<{ name: string }>`select name from kysely_migration order by name`.execute(database().db);

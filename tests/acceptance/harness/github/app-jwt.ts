@@ -27,6 +27,12 @@ export function appCredentials(mode: GithubMode): AppCredentials {
   return { appId, privateKey };
 }
 
+/** chub's GitHub App as the server is given it: the test App in record and live, the throwaway key in replay. */
+export function appEnvironment(mode: GithubMode): Record<string, string> {
+  const { appId, privateKey } = appCredentials(mode);
+  return { CHUB_GITHUB_APP_ID: appId, CHUB_GITHUB_APP_PRIVATE_KEY: privateKey };
+}
+
 const base64url = (value: string | Buffer) => Buffer.from(value).toString("base64url");
 
 /** An App JWT valid for ten minutes, backdated a minute against clock drift (GitHub's own guidance). */
