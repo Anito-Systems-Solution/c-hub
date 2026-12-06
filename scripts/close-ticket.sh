@@ -2,8 +2,6 @@
 # Closes a finished Ticket with its completion comment (see docs/agents/working-on-tickets.md, step 8).
 # Usage: scripts/close-ticket.sh <issue-number> <commit-sha> <summary-file>
 #   CLOSE_TICKET_IGNORE_RUN_ID  a run id to leave out of the CI check: the autopilot's own, still-running closer run.
-#                               Set only by the autopilot, which also skips the chat metrics record (it writes cost.json).
-#   AGENT_METRICS_TRANSCRIPT    the session transcript to post metrics from; default this session's own (post.mjs).
 #   GH_RECORDING                tests only: serve every `gh` call from this JSON file instead of GitHub. Its keys are
 #                               `gh` command lines (without `gh`, bash patterns allowed); its values the output, a
 #                               string printed as is or JSON printed compact.
@@ -53,15 +51,3 @@ gh issue comment "$number" --repo "$repo" --body "$body" >/dev/null
 gh issue edit "$number" --repo "$repo" --remove-label in-progress >/dev/null
 gh issue close "$number" --repo "$repo" --reason completed >/dev/null
 echo "Closed #$number."
-
-# A chat session posts its metrics record on the Ticket it closed (#300). It never blocks the close.
-if [[ -z "${CLOSE_TICKET_IGNORE_RUN_ID:-}" ]]; then
-  metrics=$(node "$(dirname "$0")/agent-metrics/post.mjs" --issue "$number" --step close --print) || metrics=""
-  if [[ -n "$metrics" ]]; then
-    if gh issue comment "$number" --repo "$repo" --body "$metrics" >/dev/null; then
-      echo "Posted the session's metrics on #$number."
-    else
-      echo "Could not post the session's metrics on #$number." >&2
-    fi
-  fi
-fi

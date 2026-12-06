@@ -140,11 +140,11 @@ jobs:
         env:
           EXECUTION_FILE: ${{ steps.retro.outputs.execution_file }}
           ISSUE: ${{ steps.pr.outputs.issue }}
-          OUTCOME: ${{ steps.retro.outcome }}
         run: |
           mkdir -p "$RUNNER_TEMP/autopilot-cost"
-          node scripts/agent-metrics/record.mjs record --execution-file "$EXECUTION_FILE" --issue "$ISSUE" \
-            --run "$GITHUB_RUN_ID" --step retro --effort medium --outcome "$OUTCOME" \
+          cost=$(node scripts/autopilot.mjs cost --execution-file "$EXECUTION_FILE")
+          jq -n --argjson issue "$ISSUE" --argjson cost "$cost" --arg run "$GITHUB_RUN_ID" \
+            '{issue: $issue, run_id: $run, step: "retro", effort: "medium", total_cost_usd: $cost}' \
             > "$RUNNER_TEMP/autopilot-cost/cost.json"
       # The repo is public (ADR 0024): every artifact is scrubbed first; an unredactable hit skips its upload.
       - id: scan-cost
