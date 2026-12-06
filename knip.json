@@ -6,6 +6,7 @@
       "entry": [
         "scripts/*.mjs",
         "scripts/agent-metrics/*.mjs",
+        "scripts/hooks/*.mjs",
         "tests/acceptance/**/*.test.ts",
         "tests/acceptance/harness/index.ts"
       ],

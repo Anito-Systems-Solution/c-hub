@@ -5,8 +5,9 @@ Every Agent session on chub has a hard cap of about **150k tokens** of context (
 ## Today: attended sessions (T3 Code / Claude Code)
 
 1. **Plan in slices.** Before the first big read, split the work into areas. Give each area to a fresh sub-agent with a short brief, and keep only its conclusion. Each sub-agent works under the same 150k cap. Don't read every file or issue yourself.
-2. **Watch the meter.** Check context use with `/context` or T3 Code's context meter. When you pass about **120k**, finish the step you're on and hand off. Don't start a new slice.
-3. **Write the handoff into the GitHub issue you're working on**, as a comment headed `## Handoff`. Keep no local draft files.
+2. **Watch the meter.** The context meter hook (`scripts/hooks/context-meter.mjs`, registered in `.claude/settings.json`) reads your context after every tool call. At **110k** it tells you to finish the step you're on and hand off; at **140k**, to hand off now. Do what it says, and don't start a new slice. `/context` or T3 Code's meter shows the same number.
+3. **Never poll.** To wait on CI or a PR, watch the PR and end the turn; you're woken when it changes. Don't `sleep`, loop on `gh run view`/`gh pr checks`, use `gh run watch`, or re-check a background task's status. Polling turns re-send the whole context every time and were 8% of main-thread spend in the 2026-12-06 baseline (#297).
+4. **Write the handoff into the GitHub issue you're working on**, as a comment headed `## Handoff`. Keep no local draft files.
    - **Done:** what changed, with commit SHAs and the issue numbers touched.
    - **In flight:** anything half-done, and how to finish or undo it.
    - **Next:** the remaining steps, in order, each small enough for one slice.
@@ -25,8 +26,10 @@ Every Agent session on chub has a hard cap of about **150k tokens** of context (
    ```
 
    It finds the session's own transcript (`$CLAUDE_CODE_SESSION_ID`) and posts a hidden `<!-- agent-metrics {json} -->` record with a 3-line summary, which the weekly scorecard reads. `close-ticket.sh` posts one by itself. Without `--issue` it only prints the record, marked `unattributed`.
-4. **Launch the next session yourself.** In T3 Code, call `t3_thread_launch` with this project and a short prompt: "Continue issue #N in Anito-Systems-Solution/c-hub. Read AGENTS.md and docs/agents/sessions.md, then the latest `## Handoff` comment on #N. Stay under 150k tokens." Outside T3 Code, tell the owner the exact prompt to paste into a fresh session.
-5. **Stop.** Do no more work in the old session after launching the new one.
+5. **Launch the next session yourself.** In T3 Code, call `t3_thread_launch` with this project and a short prompt: "Continue issue #N in Anito-Systems-Solution/c-hub. Read AGENTS.md and docs/agents/sessions.md, then the latest `## Handoff` comment on #N. Stay under 150k tokens." Outside T3 Code, tell the owner the exact prompt to paste into a fresh session.
+6. **Stop.** Do no more work in the old session after launching the new one.
+
+The project settings also deny reads that only burn context or risk work: `pnpm-lock.yaml`, `.env*`, `node_modules/`, `dist/`, `coverage/`, plus `git push --force` and `git reset --hard`. Deny rules hold in every permission mode, bypass included.
 
 Finishing a Ticket works the same way without a Handoff comment: the closed Ticket's completion comment is the record, with the session's metrics record posted after it by `close-ticket.sh`, and the session chains to the next Ticket (`working-on-tickets.md`, lifecycle step 9).
 
