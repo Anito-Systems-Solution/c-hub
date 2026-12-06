@@ -3,6 +3,7 @@
 //
 //   show [<id>] [--json]                     `pnpm map`: a table of every component (id, layer, status, milestone,
 //                                            whether its code exists); with <id>, one component in full
+//   show --ticket <n> [--json]               the component that lists Ticket #<n>, in full; exit 2 if none does
 //   check [--offline] [--base <ref>] [--json]
 //                                            `pnpm check:map`: every rule in map-checks*.mjs; exit 1 with the exact
 //                                            mismatches. --offline skips the GitHub rules; --base also checks that
@@ -60,13 +61,25 @@ function formatComponent(view) {
   ].join("\n");
 }
 
+/** The views `show` prints: all of them, the one with `id`, or the one listing Ticket `ticket`. */
+function pick(views, id, ticket) {
+  if (ticket !== undefined) {
+    const owner = views.filter((view) => view.tickets.some((t) => String(t.number) === ticket.replace(/^#/, "")));
+    if (owner.length === 0) throw new Error(`issue #${ticket} is in no component; \`pnpm map\` lists them`);
+    return owner;
+  }
+  if (id === undefined) return views;
+  const chosen = views.filter((view) => view.id === id);
+  if (chosen.length === 0) throw new Error(`no component "${id}"; \`pnpm map\` lists them`);
+  return chosen;
+}
+
 function show(options, [id]) {
   const facts = { ...readLocalFacts(root), github: readGitHubFacts(githubReader(options.from)) };
-  const views = componentViews(facts, codeFiles(root));
-  const chosen = id === undefined ? views : views.filter((view) => view.id === id);
-  if (chosen.length === 0) throw new Error(`no component "${id}"; \`pnpm map\` lists them`);
-  if (options.json) return console.log(JSON.stringify(id === undefined ? chosen : chosen[0], null, 2));
-  return console.log(id === undefined ? formatTable(chosen) : formatComponent(chosen[0]));
+  const single = id !== undefined || options.ticket !== undefined;
+  const chosen = pick(componentViews(facts, codeFiles(root)), id, options.ticket);
+  if (options.json) return console.log(JSON.stringify(single ? chosen[0] : chosen, null, 2));
+  return console.log(single ? formatComponent(chosen[0]) : formatTable(chosen));
 }
 
 function check(options) {
@@ -90,10 +103,12 @@ function main() {
       offline: { type: "boolean" },
       base: { type: "string" },
       from: { type: "string" },
+      ticket: { type: "string" },
     },
   });
   const [command, ...rest] = positionals;
-  if (!(command in COMMANDS)) throw new Error(`usage: map.mjs show [<id>] | check [--offline] [--base <ref>]`);
+  if (!(command in COMMANDS))
+    throw new Error(`usage: map.mjs show [<id> | --ticket <n>] | check [--offline] [--base <ref>]`);
   COMMANDS[command](values, rest);
 }
 

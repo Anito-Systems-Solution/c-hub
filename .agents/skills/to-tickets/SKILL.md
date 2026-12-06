@@ -74,6 +74,8 @@ Do NOT close or modify any parent issue.
 
 **Blocked by:** the numbers/titles of the tickets that gate this one, or "None (can start immediately)".
 
+**Map:** the `docs/agents/map.json` component id this ticket builds.
+
 **Status:** ready-for-agent
 
 - [ ] Acceptance criterion 1
@@ -86,6 +88,10 @@ Do NOT close or modify any parent issue.
 ## Parent (optional)
 
 The parent issue's title followed by its reference on the tracker.
+
+Map: <component id>
+
+The `docs/agents/map.json` component this ticket builds (`pnpm map` lists them). Add the issue number to that component's `tickets` once the issue exists.
 
 ## What to build
 

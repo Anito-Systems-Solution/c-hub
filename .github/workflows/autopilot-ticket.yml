@@ -247,6 +247,18 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" > "$RUNNER_TEMP/ticket/issue.json"
           jq -r '"# #\(.number) \(.title)\n\n\(.body // "")"' "$RUNNER_TEMP/ticket/issue.json" > "$RUNNER_TEMP/ticket/ticket.md"
           jq -r '.comments[] | "\n## Comment by \(.author)\n\n\(.body)"' "$RUNNER_TEMP/ticket/trusted.json" >> "$RUNNER_TEMP/ticket/ticket.md"
+      # Where the Ticket fits in the system map (#282): its component, or for a bug (in no component) the whole map.
+      # Fail-soft: a map that can't be read leaves a note in the brief and the build goes on.
+      - name: Write the map for the brief
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          map="$RUNNER_TEMP/ticket/map.md"
+          if node scripts/map.mjs show --ticket "$ISSUE" > "$map" 2>/dev/null; then :
+          elif { echo "#$ISSUE is in no map component (a bug never is). Find the one its code falls under:"; echo
+            node scripts/map.mjs show; } > "$map" 2>/dev/null; then :
+          else echo "The map could not be read here; run \`pnpm map\` yourself." > "$map"; fi
+          echo "Map: $(head -n 1 "$map")" >> "$GITHUB_STEP_SUMMARY"
       # A retry's brief: the last failure marker (from trusted comments only) and the failure bundles of the PR's
       # failed CI runs. Missing bundles never stop the retry.
       - name: Bring the previous failure
@@ -312,6 +324,7 @@ jobs:
             1. Read AGENTS.md.
             2. Read the Ticket in ${{ runner.temp }}/ticket/ticket.md: its body plus the comments of trusted authors.
                Don't read the Ticket's comments any other way.
+               Read where it fits in the system map in ${{ runner.temp }}/ticket/map.md (`pnpm map` output).
             3. ${{ needs.prepare.outputs.kind == 'bug' && format('#{0} is a bug. Fix it as your bug-fixer instructions say: reproduce it with a red loop, find the root cause, fix it behind a regression test, and handle out-of-scope discoveries as working-on-tickets.md step 5 says. If there is nothing to fix, write the one-line verdict to {1}/bug-verdict.md and make no commits.', inputs.issue, runner.temp) || format('Follow docs/agents/working-on-tickets.md steps 4 and 5 for Ticket #{0}: build it with the `tdd` skill at the named seam, touch only what the Ticket lists, and handle out-of-scope discoveries as step 5 says.', inputs.issue) }}
             4. Run the gate commands from docs/agents/verification.md and CODING_STANDARDS.md until they pass.
             5. Commit your work on this branch, so nothing is lost if the run stops early.
