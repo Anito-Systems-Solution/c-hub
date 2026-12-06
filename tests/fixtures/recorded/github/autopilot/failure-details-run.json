@@ -1,0 +1,339 @@
+{
+  "actions/runs/47622901569/jobs?per_page=100": {
+    "status": 200,
+    "body": {
+      "total_count": 4,
+      "jobs": [
+        {
+          "id": 145997773002,
+          "name": "prepare",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
+              "conclusion": "success"
+            },
+            {
+              "name": "Kill switch",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run names=$(node scripts/autopilot.mjs names --issue \"$ISSUE\")",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run kind=$(gh api \"repos/$GITHUB_REPOSITORY/issues/$ISSUE\" --jq 'if any(.labels[]; .name == \"bug\") then \"bug\" else \"ticket\" end')",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run trusted=$(node scripts/autopilot.mjs trusted --issue \"$ISSUE\")",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run id=$(gh api \"users/${APP_SLUG}%5Bbot%5D\" --jq .id)",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run if ! [[ \"$PR\" =~ ^[0-9]+$ ]]; then",
+              "conclusion": "success"
+            },
+            {
+              "name": "Kill switch",
+              "conclusion": "success"
+            },
+            {
+              "name": "Create the integration branch",
+              "conclusion": "success"
+            },
+            {
+              "name": "Kill switch",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run if scripts/claim-ticket.sh \"$ISSUE\" \"$BRANCH\"; then",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145997871588,
+          "name": "build",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Kill switch",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check the effort",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run pnpm install --frozen-lockfile",
+              "conclusion": "success"
+            },
+            {
+              "name": "Write the Ticket for the brief",
+              "conclusion": "success"
+            },
+            {
+              "name": "Bring the previous failure",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Start the Ticket branch",
+              "conclusion": "success"
+            },
+            {
+              "name": "Bring the bug-fixer agent",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19",
+              "conclusion": "success"
+            },
+            {
+              "name": "Restore trusted scripts",
+              "conclusion": "success"
+            },
+            {
+              "name": "Record the cost",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node scripts/scan-bundle.mjs \"$RUNNER_TEMP/autopilot-cost\"",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+              "conclusion": "success"
+            },
+            {
+              "name": "Copy the transcript",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node scripts/scan-bundle.mjs \"$RUNNER_TEMP/session\"",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+              "conclusion": "success"
+            },
+            {
+              "name": "Export the commits",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node scripts/scan-bundle.mjs --refuse-secrets \"$RUNNER_TEMP/patch\"",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run if [[ -s \"$RUNNER_TEMP/failure-reason\" ]]; then reason=$(head -n1 \"$RUNNER_TEMP/failure-reason\")",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145999848959,
+          "name": "publish",
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
+              "conclusion": "success"
+            },
+            {
+              "name": "Kill switch",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+              "conclusion": "success"
+            },
+            {
+              "name": "Apply the commits",
+              "conclusion": "failure"
+            },
+            {
+              "name": "Run actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Kill switch",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Push",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Kill switch",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Open the PR",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Kill switch",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Enable auto-merge",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145999901027,
+          "name": "release",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Classify the failure",
+              "conclusion": "success"
+            },
+            {
+              "name": "Release the claim",
+              "conclusion": "success"
+            },
+            {
+              "name": "Count the attempts",
+              "conclusion": "success"
+            },
+            {
+              "name": "Step aside",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "check-runs/145999848959/annotations": {
+    "status": 200,
+    "body": [
+      {
+        "annotation_level": "warning",
+        "message": "Input 'app-id' has been deprecated with message: Use 'client-id' instead."
+      },
+      {
+        "annotation_level": "failure",
+        "message": "Process completed with exit code 128."
+      }
+    ]
+  },
+  "actions/jobs/145999848959/logs": {
+    "status": 200,
+    "body": "2026-12-06T07:35:02.0333592Z (Use `node --trace-deprecation ...` to show where the warning was created)\n2026-12-06T07:35:02.0726904Z SHA256 digest of downloaded artifact is d42bd7aff3a9f059b06fd27b84b246d757a1d83000ee84fe6d9611ae76a70305\n2026-12-06T07:35:02.0727520Z Artifact download completed successfully.\n2026-12-06T07:35:02.0727891Z Total of 1 artifact(s) downloaded\n2026-12-06T07:35:02.0730893Z Download artifact has finished successfully\n2026-12-06T07:35:02.0835379Z ##[group]Run shopt -s nullglob\n2026-12-06T07:35:02.0835754Z \u001b[36;1mshopt -s nullglob\u001b[0m\n2026-12-06T07:35:02.0836120Z \u001b[36;1mpatches=(\"$RUNNER_TEMP\"/patch/commits/*.patch)\u001b[0m\n2026-12-06T07:35:02.0836636Z \u001b[36;1mif (( ${#patches[@]} == 0 )); then echo \"Claude produced no commits.\"; exit 1; fi\u001b[0m\n2026-12-06T07:35:02.0837194Z \u001b[36;1mbase=HEAD # the integration branch, not the worktree's HEAD\u001b[0m\n2026-12-06T07:35:02.0837612Z \u001b[36;1mif [[ -n \"$RETRY_PR\" ]]; then\u001b[0m\n2026-12-06T07:35:02.0838107Z \u001b[36;1m  git fetch --no-tags --depth=1 origin \"+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH\"\u001b[0m\n2026-12-06T07:35:02.0838603Z \u001b[36;1m  base=\"origin/$BRANCH\"\u001b[0m\n2026-12-06T07:35:02.0838910Z \u001b[36;1mfi\u001b[0m\n2026-12-06T07:35:02.0839227Z \u001b[36;1mgit worktree add -b \"$BRANCH\" \"$WORK\" \"$base\"\u001b[0m\n2026-12-06T07:35:02.0839805Z \u001b[36;1mgit -C \"$WORK\" -c core.hooksPath=/dev/null -c user.name=\"${APP_SLUG}[bot]\" -c user.email=\"$APP_EMAIL\" \\\u001b[0m\n2026-12-06T07:35:02.0840601Z \u001b[36;1m  am --quiet \"${patches[@]}\"\u001b[0m\n2026-12-06T07:35:02.0840973Z \u001b[36;1mcount=$(git rev-list --count \"$base..$BRANCH\")\u001b[0m\n2026-12-06T07:35:02.0841453Z \u001b[36;1mif (( count == 0 )); then echo \"The patches carried no commits.\"; exit 1; fi\u001b[0m\n2026-12-06T07:35:02.0872606Z shell: /usr/bin/bash -e {0}\n2026-12-06T07:35:02.0872906Z env:\n2026-12-06T07:35:02.0873177Z   CHUB_CORRELATION_ID: 47622901569-1\n2026-12-06T07:35:02.0873497Z   ISSUE: 200\n2026-12-06T07:35:02.0873757Z   RETRY: true\n2026-12-06T07:35:02.0874009Z   PR: \n2026-12-06T07:35:02.0874273Z   INTEGRATION: milestone/M0-foundations\n2026-12-06T07:35:02.0874852Z   BRANCH: bug/200-clarify-where-app-level-infra-routes-live-and-which-log-fields-startup-lines-carry\n2026-12-06T07:35:02.0875405Z   RETRY_PR: \n2026-12-06T07:35:02.0875687Z   WORK: /home/runner/work/c-hub/c-hub/../work\n2026-12-06T07:35:02.0876033Z   APP_SLUG: c-hub-autopilot\n2026-12-06T07:35:02.0876589Z   APP_EMAIL: 365153784+c-hub-autopilot[bot]@users.noreply.github.com\n2026-12-06T07:35:02.0876992Z ##[endgroup]\n2026-12-06T07:35:02.0942612Z Preparing worktree (new branch 'bug/200-clarify-where-app-level-infra-routes-live-and-which-log-fields-startup-lines-carry')\n2026-12-06T07:35:02.1207276Z HEAD is now at e535b24 feat(server): sign in with GitHub and keep a server-side session (#285)\n2026-12-06T07:35:02.1328105Z error: patch failed: tests/acceptance/M0/server.test.ts:28\n2026-12-06T07:35:02.1328596Z error: tests/acceptance/M0/server.test.ts: patch does not apply\n2026-12-06T07:35:02.1329105Z hint: Use 'git am --show-current-patch=diff' to see the failed patch\n2026-12-06T07:35:02.1329597Z hint: When you have resolved this problem, run \"git am --continue\".\n2026-12-06T07:35:02.1330084Z hint: If you prefer to skip this patch, run \"git am --skip\" instead.\n2026-12-06T07:35:02.1330839Z hint: To restore the original branch and stop patching, run \"git am --abort\".\n2026-12-06T07:35:02.1331387Z hint: Disable this message with \"git config set advice.mergeConflict false\"\n2026-12-06T07:35:02.1332000Z Patch failed at 0001 fix(server): process-lifecycle log lines carry feature \"server\"\n2026-12-06T07:35:02.1336696Z ##[error]Process completed with exit code 128.\n2026-12-06T07:35:02.1519310Z ##[warning]Input 'app-id' has been deprecated with message: Use 'client-id' instead.\n2026-12-06T07:35:02.1554007Z Post job cleanup.\n2026-12-06T07:35:02.4905492Z Token revoked\n2026-12-06T07:35:02.5295646Z Post job cleanup.\n2026-12-06T07:35:02.6006507Z [command]/usr/bin/git version\n2026-12-06T07:35:02.6045130Z git version 2.56.1\n2026-12-06T07:35:02.6074397Z Temporarily overriding HOME='/home/runner/work/_temp/417ebcbb-bcbd-4abe-acd2-d7972793d88e' before making global git config changes\n2026-12-06T07:35:02.6075845Z Adding repository directory to the temporary git global config as a safe directory\n2026-12-06T07:35:02.6078579Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/c-hub/c-hub\n2026-12-06T07:35:02.6111339Z Removing SSH command configuration\n2026-12-06T07:35:02.6112776Z [command]/usr/bin/git config --local --name-only --get-regexp core\\.sshCommand\n2026-12-06T07:35:02.6146113Z [command]/usr/bin/git submodule foreach --recursive sh -c \"git config --local --name-only --get-regexp 'core\\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\"\n2026-12-06T07:35:02.6432132Z Removing HTTP extra header\n2026-12-06T07:35:02.6437068Z [command]/usr/bin/git config --local --name-only --get-regexp http\\.https\\:\\/\\/github\\.com\\/\\.extraheader\n2026-12-06T07:35:02.6472758Z [command]/usr/bin/git submodule foreach --recursive sh -c \"git config --local --name-only --get-regexp 'http\\.https\\:\\/\\/github\\.com\\/\\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\"\n2026-12-06T07:35:02.6744778Z Removing includeIf entries pointing to credentials config files\n2026-12-06T07:35:02.6750957Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\\.gitdir:\n2026-12-06T07:35:02.6779726Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url\n2026-12-06T07:35:02.7138209Z Evaluate and set job outputs\n2026-12-06T07:35:02.7143038Z Cleaning up orphan processes\n"
+  }
+}
