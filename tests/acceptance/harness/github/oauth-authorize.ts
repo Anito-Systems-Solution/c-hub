@@ -42,7 +42,8 @@ function appears(locator: Locator): Promise<boolean> {
   );
 }
 
-async function signInAndAuthorise(page: Page): Promise<void> {
+/** Signs the machine user into github.com on `page` and authorises the test App (record and live only). */
+export async function signInAndAuthorise(page: Page): Promise<void> {
   if (await appears(page.locator("#login_field"))) {
     await page.fill("#login_field", required("BOT_GITHUB_LOGIN"));
     await page.fill("#password", required("BOT_GITHUB_PASSWORD"));

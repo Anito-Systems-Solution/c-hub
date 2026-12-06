@@ -8,8 +8,10 @@ import { healthzRoute } from "./shared/healthz.route.js";
 import { createHttpServer } from "./shared/http-server.js";
 import { loadServerConfig, type ServerConfig } from "./shared/server-config.js";
 import { migrateToLatest } from "./shared/sql-migrator.pg.js";
+import { webAppRoute } from "./shared/web-app.route.js";
 
 const migrationsFolder = fileURLToPath(new URL("../migrations/", import.meta.url));
+const webAppFolder = fileURLToPath(new URL("../../web/dist/public/", import.meta.url));
 const rootManifest = new URL("../../../package.json", import.meta.url);
 
 function releaseVersion(): string {
@@ -47,7 +49,11 @@ async function serve(config: ServerConfig, db: Database, logger: Logger): Promis
   const server = createHttpServer({
     logger,
     now: () => performance.now(),
-    routes: [healthzRoute({ db, logger, version }), ...signInRoutes(config, db, logger)],
+    routes: [
+      healthzRoute({ db, logger, version }),
+      ...signInRoutes(config, db, logger),
+      webAppRoute({ root: webAppFolder }),
+    ],
   });
   const shutdown = (): void => {
     void server

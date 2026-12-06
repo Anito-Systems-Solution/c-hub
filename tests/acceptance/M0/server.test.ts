@@ -39,7 +39,8 @@ test("M0-05/AC1 Compose brings up a healthy server", async () => {
 
 test("M0-05/AC4 Unknown routes never give a bare 500", async () => {
   const chub = await system();
-  const response = await chub.request("/no-such-route");
+  // Unknown non-API paths serve the web app's index.html (M0-07b), so an unknown API path stands for "unknown route".
+  const response = await chub.request("/v1/no-such-route");
   const id = response.headers.get("x-chub-correlation-id");
   expect(response.status).toBe(404);
   expect(await response.json()).toMatchObject({ error: { code: "CHUB_E_NOT_FOUND", correlation_id: id } });
