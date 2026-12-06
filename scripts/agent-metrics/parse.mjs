@@ -5,8 +5,9 @@
 //
 // Claude Code writes one line per content block, so one API reply shows up as several `assistant` lines that
 // repeat the same usage. Everything here is counted once per `message.id`, or the totals come out 1.6–2× high.
+// A claude-code-action execution file (`.json`) is read by execution.mjs (#299).
 //
-//   node scripts/agent-metrics/parse.mjs <transcript.jsonl> [--subagents <dir>] [--json]
+//   node scripts/agent-metrics/parse.mjs <transcript.jsonl | execution.json> [--subagents <dir>] [--json]
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,7 +23,12 @@ const CHARS_PER_TOKEN = 4;
 export function parseTranscript(file, { subagentsDir } = {}) {
   const record = summarise(readLines(file), basename(file));
   const dir = subagentsDir ?? join(dirname(file), basename(file, ".jsonl"), "subagents");
-  record.subagents = existsSync(dir) ? subagentSummary(dir) : emptySubagents();
+  return withSubagents(record, existsSync(dir) ? subagentsFromDir(dir) : []);
+}
+
+/** Adds the sub-agents (`{ id, agentType, lines: { records, skipped } }`) and the session's total to a record. */
+export function withSubagents(record, subagents) {
+  record.subagents = subagents.length ? subagentSummary(subagents) : emptySubagents();
   record.total = { cost: round(record.cost.total + record.subagents.cost) };
   return record;
 }
@@ -44,7 +50,7 @@ function readLines(file) {
   return { records, skipped: partial ? 1 : 0 };
 }
 
-function summarise({ records, skipped }, source) {
+export function summarise({ records, skipped }, source) {
   const turns = collectTurns(records);
   const seenCommands = new Set();
   for (const turn of turns) {
@@ -69,6 +75,7 @@ function summarise({ records, skipped }, source) {
     pastContext: Object.fromEntries(
       Object.entries(THRESHOLDS).map(([key, limit]) => [key, spend(turns.filter((t) => t.context >= limit))]),
     ),
+    compactions: records.filter((r) => r.type === "system" && r.subtype === "compact_boundary").length,
     skippedLines: skipped,
   };
 }
@@ -101,10 +108,10 @@ function collectTurns(records) {
 }
 
 /** A line of a real API reply: the harness's own `<synthetic>` replies carry no usage worth counting. */
-const isApiReply = (r) =>
+export const isApiReply = (r) =>
   r.type === "assistant" && Boolean(r.message?.id && r.message.usage) && r.message.model !== "<synthetic>";
 
-const toolUses = (content) =>
+export const toolUses = (content) =>
   (Array.isArray(content) ? content : [])
     .filter((b) => b.type === "tool_use")
     .map((b) => ({ id: b.id, name: b.name, input: b.input ?? {} }));
@@ -198,25 +205,35 @@ function textLength(content) {
   return content.reduce((sum, part) => sum + (typeof part.text === "string" ? part.text.length : 0), 0);
 }
 
-function subagentSummary(dir) {
-  const list = readdirSync(dir)
+/** A transcript folder's sub-agents: `agent-<id>.jsonl`, with the agent type in `agent-<id>.meta.json`. */
+function subagentsFromDir(dir) {
+  return readdirSync(dir)
     .filter((name) => /^agent-.+\.jsonl$/.test(name))
     .sort()
     .map((name) => {
-      const lines = readLines(join(dir, name));
-      const own = summarise(lines, name);
       const metaFile = join(dir, name.replace(/\.jsonl$/, ".meta.json"));
       const meta = existsSync(metaFile) ? JSON.parse(readFileSync(metaFile, "utf8")) : {};
       return {
         id: name.replace(/^agent-|\.jsonl$/g, ""),
         agentType: meta.agentType ?? null,
-        models: own.models,
-        turns: own.turns,
-        cost: own.cost.total,
-        peakContext: own.context.peak,
-        resumed: promptCount(lines.records) > 1,
+        lines: readLines(join(dir, name)),
       };
     });
+}
+
+function subagentSummary(subagents) {
+  const list = subagents.map(({ id, agentType, lines }) => {
+    const own = summarise(lines, id);
+    return {
+      id,
+      agentType,
+      models: own.models,
+      turns: own.turns,
+      cost: own.cost.total,
+      peakContext: own.context.peak,
+      resumed: promptCount(lines.records) > 1,
+    };
+  });
   return {
     count: list.length,
     turns: list.reduce((sum, a) => sum + a.turns, 0),
@@ -236,9 +253,7 @@ function promptCount(records) {
   }).length;
 }
 
-function emptySubagents() {
-  return { count: 0, turns: 0, cost: 0, resumed: 0, resumedCost: 0, list: [] };
-}
+const emptySubagents = () => ({ count: 0, turns: 0, cost: 0, resumed: 0, resumedCost: 0, list: [] });
 
 const zero = () => Object.fromEntries(TOKEN_TYPES.map((t) => [t, 0]));
 const unique = (values) => [...new Set(values)];
@@ -258,7 +273,7 @@ function formatSummary(r) {
   ].join("\n");
 }
 
-function main(argv) {
+async function main(argv) {
   const args = [...argv];
   const json = args.includes("--json");
   const at = args.indexOf("--subagents");
@@ -266,7 +281,7 @@ function main(argv) {
   const file = args.find((a, i) => !a.startsWith("--") && (at < 0 || i !== at + 1));
   if (!file) {
     process.stderr.write(
-      "Usage: node scripts/agent-metrics/parse.mjs <transcript.jsonl> [--subagents <dir>] [--json]\n",
+      "Usage: node scripts/agent-metrics/parse.mjs <transcript.jsonl | execution.json> [--subagents <dir>] [--json]\n",
     );
     return 2;
   }
@@ -274,10 +289,12 @@ function main(argv) {
     process.stderr.write(`No transcript at ${file}. Pass the path of a Claude Code session .jsonl file.\n`);
     return 1;
   }
-  const record = parseTranscript(file, { subagentsDir });
+  // Imported here, once this module has finished loading: execution.mjs builds on its exports.
+  const { parseExecution } = await import("./execution.mjs");
+  const record = file.endsWith(".json") ? parseExecution(file) : parseTranscript(file, { subagentsDir });
   process.stdout.write(json ? `${JSON.stringify(record, null, 2)}\n` : `${formatSummary(record)}\n`);
   return 0;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1])
-  process.exitCode = main(process.argv.slice(2));
+  void main(process.argv.slice(2)).then((code) => (process.exitCode = code)); // no top-level await: see main
