@@ -35,7 +35,7 @@ Break the work into **tracer bullet** tickets.
 
 </vertical-slice-rules>
 
-**Size each ticket from measured peaks.** Give every ticket a `## Context budget` estimate (for example "About 35k"), then multiply it by the measured ratio of real peak to estimate: **2.3×** today. That figure is the median over the 7 Tickets that had both an estimate and a metrics record on 2026-12-06 (#19 1.5×, #301 1.8×, #300 1.8×, #302 2.3×, #20 3.4×, #21 3.5×, #214 3.8×); it lives as `SIZING_RATIO` in `scripts/agent-metrics/sizing.mjs`, and the weekly scorecard's "Real peak ÷ estimate (median)" is where a new value comes from. **If estimate × ratio passes 90k, split the ticket** (ADR 0028). At 2.3× that means an estimate over about 39k. `node scripts/agent-metrics/sizing.mjs --park` lists the open tickets that break the rule as one line on the parking issue, never a new issue.
+**Size each ticket from measured peaks.** Give every ticket a `## Context budget` estimate (for example "About 35k"), then multiply it by the measured ratio of real peak to estimate: **1.8×** today. That figure is the scorecard's median for 2026-W49 over 14 Tickets, set by the AE-13 calibration review (#310); it lives as `SIZING_RATIO` in `scripts/agent-metrics/sizing.mjs`, and the weekly scorecard's "Real peak ÷ estimate (median)" is where a new value comes from. **If estimate × ratio passes 90k, split the ticket** (ADR 0028). At 1.8× that means an estimate over 50k. `node scripts/agent-metrics/sizing.mjs --park` lists the open tickets that break the rule as one line on the parking issue, never a new issue.
 
 Give each ticket its **blocking edges**: the other tickets that must complete before it can start. A ticket with no blockers can start immediately.
 

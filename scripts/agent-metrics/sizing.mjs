@@ -15,11 +15,11 @@ import { contextEstimate } from "./record.mjs";
 import { PARKING_ISSUE } from "./report-collect.mjs";
 
 /**
- * Median real peak ÷ `## Context budget` estimate, measured 2026-12-06 over the 7 Tickets that had both an estimate
- * and a metrics record: #19 1.5×, #301 1.8×, #300 1.8×, #302 2.3×, #20 3.4×, #21 3.5×, #214 3.8×. Update it from
- * the scorecard's "Real peak ÷ estimate (median)" once more Tickets are measured.
+ * Median real peak ÷ `## Context budget` estimate. First set to 2.3 from 7 Tickets (2026-12-06); recalibrated by
+ * AE-13 (#310) to the scorecard's "Real peak ÷ estimate (median)" for 2026-W49: 1.84× over 14 Tickets. Update it from
+ * that scorecard line at each calibration review.
  */
-export const SIZING_RATIO = 2.3;
+export const SIZING_RATIO = 1.8;
 /** A calibrated estimate over this is split (ADR 0028's planning estimate). */
 export const SPLIT_OVER = 90_000;
 

@@ -35,8 +35,8 @@ test("flags Tickets whose estimate times the ratio passes 90k, biggest first", (
 test("the default ratio is the measured one, and the split line is ADR 0028's 90k", () => {
   expect(SIZING_RATIO).toBeGreaterThan(1);
   expect(SPLIT_OVER).toBe(90_000);
-  expect(oversize([ticket(1, "About 40k.")]).map((t) => t.number)).toEqual([1]);
-  expect(oversize([ticket(1, "About 35k.")])).toEqual([]);
+  expect(oversize([ticket(1, "About 55k.")]).map((t) => t.number)).toEqual([1]);
+  expect(oversize([ticket(1, "About 45k.")])).toEqual([]);
 });
 
 test("pull requests in the issues listing are ignored", () => {

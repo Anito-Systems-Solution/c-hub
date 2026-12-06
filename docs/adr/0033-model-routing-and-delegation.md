@@ -15,4 +15,4 @@ The 2026-12-06 baseline (#297) showed sub-agents eating money without saving con
 ## Consequences
 
 - The scorecard's Delegate stage should show 0 resumes from the week after this lands.
-- The Sonnet-versus-Opus result for autopilot builds (AE-12, #309) is recorded here when it lands.
+- **Sonnet versus Opus for autopilot builds (AE-12, #309), decided at the AE-13 review (#310) on 2026-12-06: builds stay on Opus.** The switch rule is Sonnet only if at least 30% cheaper per merged Ticket, within 10 points on first-try merges, and not higher on bugs. The test (`AUTOPILOT_MODEL_TEST=true`) was switched on the same day, so the 2026-W49 scorecard has no Sonnet builds yet (Opus: 29 builds, 17 merged, $3.71 per merged Ticket, 64.7% first try), and the rule cannot pass. The test keeps running. Once it has 20 Tickets, rerun the rule against the scorecard's model panel and update this line; that recheck is a line on #268.
