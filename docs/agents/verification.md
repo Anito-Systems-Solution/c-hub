@@ -114,6 +114,6 @@ A bug fix without a reproducing scenario isn't done.
   3. The release is deployed to the Dokploy staging server.
   4. The milestone's **staging smoke scenarios** pass against the deployed staging URL. These are the same scenario format, written in the Spec, and they do what a person would do on staging.
 
-  If any step fails, the release is rolled back on staging, and a bug issue (`ready-for-agent`, with the failure bundle) goes to the front of the queue for the autopilot. A rollback must leave a version that can start: migrations follow expand/contract, so the older image runs on the newer schema, or the database is restored from the snapshot taken before deploy. If the milestone PR had already merged, the Spec takes the `released-with-fixes` path (`working-on-tickets.md`, milestone lifecycle step 7).
+  If any step fails, the release is rolled back on staging, and a bug issue (`ready-for-agent`, with the failure bundle) goes to the front of the queue for the autopilot. A rollback must leave a version that can start: migrations follow expand/contract, so the older image runs on the newer schema, or the database is restored from the snapshot taken before deploy. If the milestone PR had already merged, the Spec takes the `released-with-fixes` path (`autopilot.md`, milestone lifecycle step 7).
 
 Nothing is "released" until it has worked on a real deployment.

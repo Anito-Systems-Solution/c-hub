@@ -3,7 +3,7 @@
 Workflow: grill-with-docs → to-spec + to-tickets → implement (`tdd`) → code-review → **retro**, which loops back so the next run goes better. One Spec per milestone, Tickets as sub-issues. Stay inside your Ticket; anything else is a line on the parking issue #268, or a `bug` issue if it's a real breakage (ADR 0031). See `docs/agents/working-on-tickets.md`.
 
 Where things are:
-- **Your work:** `scripts/next-ticket.sh`, then `scripts/claim-ticket.sh <n>`. Finish with `/retro`, then `scripts/close-ticket.sh`.
+- **Your work:** `scripts/next-ticket.sh`, then `scripts/claim-ticket.sh <n>`. Finish with `/retro`, then `scripts/close-ticket.sh`. Milestones and the autopilot: `docs/agents/autopilot.md`.
 - **Session limit:** about 150k tokens per session. Slice the work across sub-agents, and near the cap hand off through the issue and a new thread. See `docs/agents/sessions.md`.
 - **Domain words:** `GLOSSARY.md`. **Decisions:** `docs/adr/`. **Requirements:** `docs/requirements.md`. Don't reopen them inside a Ticket.
 - **What's being built and where your Ticket fits:** `pnpm map`, `docs/agents/map.json`.

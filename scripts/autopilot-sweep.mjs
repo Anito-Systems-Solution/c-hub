@@ -1,5 +1,5 @@
 // `sweep`: frees stuck work before every dispatcher selection, so no Ticket stays stuck and a hand-off never stops
-// the line (ADR 0013, working-on-tickets.md §The autopilot). It reads the state (autopilot-sweep-read.mjs), plans
+// the line (ADR 0013, docs/agents/autopilot.md). It reads the state (autopilot-sweep-read.mjs), plans
 // with a pure function, and unless `--dry-run` carries the plan out (autopilot-sweep-actions.mjs). Actions:
 //   release-claim       an autopilot claim with no live autopilot-ticket run, no open PR and no successful run: its
 //                       ended run is classified and marked, the claim given back; a second real failure steps aside

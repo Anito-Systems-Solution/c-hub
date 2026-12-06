@@ -1,6 +1,6 @@
 name: autopilot
 
-# The dispatcher (ADR 0013, working-on-tickets.md §The autopilot): keeps the line moving with nobody watching and
+# The dispatcher (ADR 0013, docs/agents/autopilot.md): keeps the line moving with nobody watching and
 # never lets it run away. Hourly, when an issue closes, when a PR merges into an integration branch, and on demand,
 # it checks the kill switch, sweeps stuck work, checks the daily caps, selects the next bugs and frontier Tickets and
 # builds each in its own autopilot-ticket job. Every decision is made by scripts/autopilot.mjs; this file only calls it.

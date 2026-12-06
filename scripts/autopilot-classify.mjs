@@ -1,5 +1,5 @@
 // `classify-failure`: whether an ended autopilot run failed for an infrastructure reason (no attempt used) or as an
-// attempt (ADR 0013, working-on-tickets.md §The autopilot). Reads the run, its jobs, each failed job's annotations
+// attempt (ADR 0013, docs/agents/autopilot.md). Reads the run, its jobs, each failed job's annotations
 // and log tail, and the claude-code-action execution file: the run's `session-<issue>` artifact
 // (`claude-execution-output.json`, uploaded by autopilot-ticket.yml), which also names the issue when `--issue`
 // isn't given. `infra` is an Anthropic usage limit, an HTTP 429 or 529 (overloaded), a GitHub 5xx, a lost runner,
