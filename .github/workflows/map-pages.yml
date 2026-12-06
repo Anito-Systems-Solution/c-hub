@@ -5,6 +5,10 @@ name: map-pages
 # only in PRs), and by hand. Pushes to milestone/** don't trigger it: the github-pages environment only deploys from
 # main, and the page reads every Ticket's status from GitHub anyway. When GitHub can't be read the page still
 # renders from the repo, with a banner saying the live status is unavailable.
+#
+# "How the agents are doing" (#301): scripts/agent-metrics/report.mjs reads this week and last week from GitHub into
+# metrics.json, carrying older weeks on from the copy the live page publishes. It never stops the deploy: when it
+# fails the page shows a short note instead. A stage red two weeks running gets one line on #268 (issues: write).
 on:
   push:
     branches: [main]
@@ -14,7 +18,9 @@ on:
 
 permissions:
   contents: read
-  issues: read
+  issues: write
+  actions: read
+  pull-requests: read
   pages: write
   id-token: write
 
@@ -38,11 +44,31 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      - id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Restore downloaded autopilot artifacts
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/agent-metrics-cache
+          key: agent-metrics-${{ github.run_id }}
+          restore-keys: agent-metrics-
+      - name: Score the agents' week
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGENT_METRICS_CACHE: ${{ runner.temp }}/agent-metrics-cache
+          HISTORY_URL: ${{ steps.pages.outputs.base_url }}/metrics.json
+        run: node scripts/agent-metrics/report.mjs --out "$RUNNER_TEMP/metrics.json" --history "$HISTORY_URL" --park
+      - name: Save downloaded autopilot artifacts
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/agent-metrics-cache
+          key: agent-metrics-${{ github.run_id }}
       - name: Render the map
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/map-render.mjs "$RUNNER_TEMP/site"
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        run: node scripts/map-render.mjs "$RUNNER_TEMP/site" --metrics "$RUNNER_TEMP/metrics.json"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/site
