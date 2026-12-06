@@ -71,6 +71,21 @@ test("an unknown component is an error, with exit 2 (sad path)", () => {
   expect(result.stderr).toContain('map: no component "kernel"; `pnpm map` lists them');
 });
 
+test("--ticket prints the component that lists the Ticket, as `pnpm map <id>` does", () => {
+  const dir = mapRepo();
+
+  expect(map(dir, ["--ticket", "15"]).stdout).toBe(map(dir, ["core"]).stdout);
+  expect(JSON.parse(map(dir, ["--ticket", "#15", "--json"]).stdout)).toMatchObject({ id: "core" });
+});
+
+test("--ticket on an issue no component lists is an error, with exit 2 (sad path)", () => {
+  const result = map(mapRepo(), ["--ticket", "99999"]);
+
+  expect(result.status).toBe(2);
+  expect(result.stdout).not.toContain("Layer:");
+  expect(result.stderr).toContain("map: issue #99999 is in no component; `pnpm map` lists them");
+});
+
 test("map.mjs runs from its own folder: the script exists where package.json points", () => {
   const result = spawnSync("node", [join(repoRoot, "scripts/map.mjs")], { encoding: "utf8" });
 

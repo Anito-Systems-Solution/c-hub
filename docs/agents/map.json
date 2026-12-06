@@ -1,7 +1,7 @@
 {
   "$schema": "./map.schema.json",
   "version": 1,
-  "cross_cutting_adrs": ["0013", "0028", "0031"],
+  "cross_cutting_adrs": ["0013", "0028", "0031", "0032"],
   "components": [
     {
       "id": "repo-machinery",

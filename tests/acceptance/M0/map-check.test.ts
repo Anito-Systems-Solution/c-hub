@@ -72,9 +72,9 @@ test.each<[string, (dir: string) => void, Mismatch[]]>([
   [
     "an ADR nothing cites",
     (dir) => {
-      writeFileSync(join(dir, "docs/adr/0032-new-decision.md"), "# A new decision\n");
+      writeFileSync(join(dir, "docs/adr/0999-new-decision.md"), "# A new decision\n");
     },
-    [{ rule: "adrs", message: "ADR 0032 is cited by no component and is not in cross_cutting_adrs" }],
+    [{ rule: "adrs", message: "ADR 0999 is cited by no component and is not in cross_cutting_adrs" }],
   ],
   [
     "a requirement that does not exist",
