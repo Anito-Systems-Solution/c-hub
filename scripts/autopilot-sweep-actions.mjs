@@ -23,7 +23,10 @@ function writers(repo) {
   const edit = (issue, flags) => gh(["issue", "edit", String(issue), "--repo", repo, ...flags]);
   const get = (path) => JSON.parse(gh(["api", `repos/${repo}/${path}`]));
   const pr = (verb, number, flags = []) => gh(["pr", verb, String(number), "--repo", repo, ...flags]);
-  return { api, get, comment, edit, pr, repo };
+  // A PR's labels go through REST: `gh pr edit` reads review requests' team and org fields, which need `read:org`,
+  // and the machine user's token has only `repo` (#279).
+  const label = (number, name) => api("POST", `issues/${number}/labels`, { labels: [name] });
+  return { api, get, comment, edit, label, pr, repo };
 }
 
 function releaseClaim(action, w) {
@@ -88,8 +91,9 @@ function githubGit(w) {
   };
 }
 
+/** Flags the sync PR; `action.pr` is its number, or its URL straight from `gh pr create`. */
 function flagSyncConflict(action, w, reason = "it conflicts") {
-  w.pr("edit", action.pr, ["--add-label", "ready-for-human"]);
+  w.label(String(action.pr).split("/").pop(), "ready-for-human");
   w.pr("comment", action.pr, [
     "--body",
     `@${action.notify} this sync PR can't merge into \`${action.base}\` (${reason}) and needs a person to resolve it.`,

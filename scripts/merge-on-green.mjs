@@ -107,11 +107,14 @@ function runOf(check) {
   return { runId, attempt: ghJson(["api", `repos/${repo}/actions/runs/${runId}`, "--jq", "{a:.run_attempt}"]).a };
 }
 
+// Labels go through REST: `gh pr edit` reads review requests' team and org fields, which need `read:org` (#279).
+const labels = (number) => `repos/${repo}/issues/${number}/labels`;
+
 function escalate(pr, reason) {
   if (pr.labels.includes(HUMAN_LABEL)) return;
   const owner = process.env.OWNER ? `@${process.env.OWNER} ` : "";
   const body = `${owner}merge-on-green can't merge this PR on its own: ${reason}.\n\nFix it and push; merge-on-green merges it as soon as every check is green, and removes \`${HUMAN_LABEL}\`.`;
-  act(["pr", "edit", String(pr.number), "--repo", repo, "--add-label", HUMAN_LABEL]);
+  act(["api", "-X", "POST", labels(pr.number), "-f", `labels[]=${HUMAN_LABEL}`]);
   act(["pr", "comment", String(pr.number), "--repo", repo, "--body-file", "-"], { input: body });
 }
 
@@ -143,7 +146,7 @@ function step(pr, workflows) {
   } else if (decision.action === "escalate") return escalate(pr, decision.reason);
   // Only once the step has worked: if it throws, the label stays and the PR is still with a person.
   if (decision.action !== "skip" && pr.labels.includes(HUMAN_LABEL)) {
-    act(["pr", "edit", number, "--repo", repo, "--remove-label", HUMAN_LABEL]);
+    act(["api", "-X", "DELETE", `${labels(number)}/${HUMAN_LABEL}`]);
   }
 }
 

@@ -1,0 +1,8 @@
+{
+  "pr edit *": {
+    "exit": 1,
+    "stderr": "GraphQL: Your token has not been granted the required scopes to execute this query. The 'login' field requires one of the following scopes: ['read:org'], but your token has only been granted the: ['repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens., Your token has not been granted the required scopes to execute this query. The 'name' field requires one of the following scopes: ['read:org', 'read:discussion'], but your token has only been granted the: ['repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens., Your token has not been granted the required scopes to execute this query. The 'slug' field requires one of the following scopes: ['read:org', 'read:discussion'], but your token has only been granted the: ['repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens."
+  },
+  "api -X POST repos/Anito-Systems-Solution/c-hub/issues/274/labels --input -": "[{\"id\":13350756510,\"node_id\":\"LA_kwDOWHH3nM8AAAADG8Rgng\",\"url\":\"https://api.github.com/repos/Anito-Systems-Solution/c-hub/labels/ready-for-human\",\"name\":\"ready-for-human\",\"color\":\"b60205\",\"default\":false,\"description\":\"Needs a person\"}]",
+  "pr comment 274 --repo Anito-Systems-Solution/c-hub --body *": "https://github.com/Anito-Systems-Solution/c-hub/pull/274#issuecomment-3620000001\n"
+}
