@@ -166,3 +166,22 @@ test("AE-12 the model panel shows $ per merged Ticket, first-try merges and bugs
   const none = scorecard({ runs: [run({ model: sonnet, failed: true })] }, { week: "2026-W49" });
   expect(none.models[0]).toMatchObject({ merged: 0, perMerged: null, firstTry: null, bugs: 0 });
 });
+
+test("AE-13 Outcome shows autopilot Tickets merged on first try, the plan's guard number", () => {
+  const card = scorecard(
+    {
+      tickets: [
+        { issue: 1, by: "autopilot" },
+        { issue: 2, by: "autopilot" },
+        { issue: 3, by: "autopilot" },
+        { issue: 4, by: "chat" },
+      ],
+      retries: [{ issue: 3, merged: true }],
+    },
+    { week: "2026-W50" },
+  );
+  const outcome = card.stages.find((s) => s.stage === "Outcome") as Stage & {
+    metrics: { id: string; value: number | null; n: number; status: string }[];
+  };
+  expect(outcome.metrics.find((m) => m.id === "first-try")).toMatchObject({ value: 0.667, n: 3, status: "amber" });
+});

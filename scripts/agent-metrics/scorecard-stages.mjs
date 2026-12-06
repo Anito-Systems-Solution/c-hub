@@ -89,6 +89,8 @@ export const METRICS = [
     measure: (f) => perTicket(f, "autopilot") },
   { stage: "Outcome", id: "chat-cost", label: "$ per merged Ticket (chat)", unit: "$", target: "< $3", rule: low(3, 5),
     measure: (f) => perTicket(f, "chat") },
+  { stage: "Outcome", id: "first-try", label: "Autopilot Tickets merged on first try", unit: "%", target: "≥ 70%", rule: high(0.7, 0.5),
+    measure: (f) => { const retried = new Set(f.retries.map((t) => t.issue)); return share(f.tickets.filter((t) => t.by === "autopilot"), (t) => !retried.has(t.issue)); } },
   { stage: "Outcome", id: "bugs", label: "Bugs within 14 days, per 10 Tickets", unit: "", target: "≤ 1", rule: low(1, 2),
     measure: (f) => [ratio(f.bugs * 10, f.tickets.length), f.tickets.length] },
   { stage: "Learn", id: "parking", label: "#268 items done ÷ added", unit: "×", target: "≥ 1", rule: high(1, 0.01),
