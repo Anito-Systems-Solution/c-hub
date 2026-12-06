@@ -107,3 +107,13 @@ test("a stage red two weeks running is reported once; history keeps one entry pe
   const next = scorecard({ parking: { done: 0, added: 5 } }, { week: "2026-W49", history: again.history });
   expect(redTwoWeeks(next.history)).toEqual(["Learn"]);
 });
+
+test("a Ticket's estimate is its Context budget's Total row, not the table's first item", async () => {
+  const RECORD = "../../../scripts/agent-metrics/record.mjs";
+  const { contextEstimate } = (await import(RECORD)) as { contextEstimate: (text: string) => number | null };
+  const table =
+    "## Context budget\n| Item | ≈ tokens |\n|---|---|\n| Spec | 10k |\n| **Total** | **≈ 55k (≤ 90k)** |\n";
+  expect(contextEstimate(table)).toBe(55_000);
+  expect(contextEstimate("## Context budget\nAbout 70k.\n")).toBe(70_000);
+  expect(contextEstimate("## Why\nNo budget.\n")).toBeNull();
+});

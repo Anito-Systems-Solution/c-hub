@@ -111,6 +111,21 @@ function failedReasons(runs) {
     .sort((a, b) => b.dollars - a.dollars);
 }
 
+/** Autopilot builds by model, for the model-test panel (AE-12). */
+function byModel(runs) {
+  const models = [...new Set(runs.map((r) => r.model ?? "unknown"))];
+  return models.map((model) => {
+    const own = runs.filter((r) => (r.model ?? "unknown") === model);
+    const spend = sum(own.map(totalCost));
+    return {
+      model,
+      runs: own.length,
+      perRun: cents(spend / own.length),
+      failedShare: ratio(own.filter((r) => r.failed).length, own.length),
+    };
+  });
+}
+
 const DEFAULTS = { runs: [], chats: [], tickets: [], retries: [], ci: [], stops: { cap: 0, infra: 0 }, bugs: 0 };
 
 /** The scorecard for one week. `history` is earlier weeks' { week, stages: { name: status } }, oldest first. */
@@ -137,6 +152,7 @@ export function scorecard(input, { week, history = [] } = {}) {
     to: facts.to ?? null,
     total,
     buckets: money,
+    models: byModel(facts.runs),
     stages,
     nextToFix,
     history: kept,
