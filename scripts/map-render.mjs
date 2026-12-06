@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// `pnpm map:render <outDir> [--from <recording>]` (#282): writes <outDir>/index.html, the system map page the owner
+// `pnpm map:render <outDir> [--from <recording>] [--metrics <metrics.json>]` (#282): writes <outDir>/index.html, the system map page the owner
 // opens on GitHub Pages (.github/workflows/map-pages.yml). Facts come from the repo and from GitHub, as for
 // `pnpm map`; when GitHub can't be read the page still renders from the repo alone, with a banner saying the live
-// status is unavailable. The page itself is built by map-render-html.mjs, a pure function of these facts.
+// status is unavailable. With --metrics <metrics.json> (scripts/agent-metrics/report.mjs, #301) it adds "How the
+// agents are doing" and publishes that file next to the page, so the next report can carry the weekly trend on.
+// The page itself is built by map-render-html.mjs, a pure function of these facts.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { githubReader, log } from "./autopilot-github.mjs";
@@ -34,8 +36,22 @@ const adrFiles = () =>
       .map((file) => [file.slice(0, 4), file]),
   );
 
+/** `{ scorecard }` for the page: the report, null when --metrics names no readable file, or nothing without it. */
+function scorecardOf(file) {
+  if (!file) return {};
+  try {
+    return { scorecard: JSON.parse(readFileSync(file, "utf8")) };
+  } catch (error) {
+    log.warn("map.render.metrics_unavailable", { file, error: { message: String(error.message ?? error) } });
+    return { scorecard: null };
+  }
+}
+
 function main() {
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { from: { type: "string" } } });
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: { from: { type: "string" }, metrics: { type: "string" } },
+  });
   const [outDir] = positionals;
   if (!outDir) throw new Error("usage: map-render.mjs <outDir> [--from <recording>]");
   const { github, githubError } = readGitHub(values.from);
@@ -48,9 +64,11 @@ function main() {
     sha: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
     generatedAt: new Date().toISOString(),
     adrFiles: adrFiles(),
+    ...scorecardOf(values.metrics),
   });
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, "index.html"), html);
+  if (values.metrics && existsSync(values.metrics)) copyFileSync(values.metrics, join(outDir, "metrics.json"));
   log.info("map.rendered", { out: join(outDir, "index.html"), isLive: github !== null });
 }
 

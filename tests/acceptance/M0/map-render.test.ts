@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { pnpm } from "./repo-fixture.js";
@@ -81,4 +81,65 @@ test("still renders from the repo, with status unknown, when GitHub can't be rea
   expect(html).toContain('<section class="banner warn" role="status"><strong>Live status unavailable.</strong>');
   expect(boxClass(html, "core")).toBe("s-unknown");
   expect(html).toContain("Status unknown");
+});
+
+// "How the agents are doing" (#301): the weekly scorecard from report.mjs's metrics.json.
+const METRICS = {
+  week: "2026-W49",
+  from: "2026-11-30T00:00:00.000Z",
+  to: "2026-12-06T09:00:00.000Z",
+  total: 25,
+  buckets: { useful: 15, failed: 10, polling: 0, subagents: 0, overhead: 0, past120k: 0, unattributed: 0 },
+  models: [{ model: "claude-opus-5-5", runs: 4, perRun: 6.25, failedShare: 0.25 }],
+  nextToFix: [{ stage: "Recover", dollars: 10 }],
+  stages: [
+    {
+      stage: "Recover",
+      question: "How much goes on failed runs?",
+      status: "red",
+      dollars: 10,
+      reasons: [{ reason: "missing <workflows> permission", dollars: 10 }],
+      metrics: [
+        {
+          id: "failed-share",
+          label: "Spend on failed runs",
+          unit: "%",
+          target: "< 10%",
+          value: 0.4,
+          n: 4,
+          status: "red",
+        },
+      ],
+    },
+  ],
+  history: [
+    { week: "2026-W48", stages: { Recover: "amber" } },
+    { week: "2026-W49", stages: { Recover: "red" } },
+  ],
+};
+
+test("adds the agents' scorecard from --metrics, with n on every number, and publishes metrics.json beside it", () => {
+  const dir = mapRepo();
+  writeFileSync(join(dir, "metrics.json"), JSON.stringify(METRICS));
+  const result = pnpm(dir, ["map:render", "site", "--from", RECORDING, "--metrics", "metrics.json"]);
+  expect(result.status, result.stderr).toBe(0);
+  const html = readFileSync(join(dir, "site/index.html"), "utf8");
+
+  expect(html).toContain("<h2>How the agents are doing</h2>");
+  expect(html).toContain("Spend on failed runs: <strong>40%</strong>");
+  expect(html).toContain("target &lt; 10%, n=4");
+  expect(html).toContain("missing &lt;workflows&gt; permission $10.00");
+  expect(html).toMatch(/<h3>Next to fix<\/h3><ol><li><strong>Recover<\/strong>/);
+  expect(html).toContain('class="seg b-failed" style="width:40.00%"');
+  expect(html).toContain('title="2026-W48: Watch"');
+  expect(JSON.parse(readFileSync(join(dir, "site/metrics.json"), "utf8"))).toEqual(METRICS);
+});
+
+test("without --metrics there is no scorecard; an unreadable one shows a short note", () => {
+  const dir = mapRepo();
+  expect(render(dir)).not.toContain("How the agents are doing");
+  const result = pnpm(dir, ["map:render", "site", "--from", RECORDING, "--metrics", "missing.json"]);
+  expect(result.status, result.stderr).toBe(0);
+  expect(readFileSync(join(dir, "site/index.html"), "utf8")).toContain("The scorecard couldn't be read this time.");
+  expect(existsSync(join(dir, "site/metrics.json"))).toBe(false);
 });
