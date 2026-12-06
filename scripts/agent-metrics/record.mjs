@@ -53,10 +53,12 @@ function resultCost(text) {
   return typeof result?.total_cost_usd === "number" ? result.total_cost_usd : null;
 }
 
-/** The Ticket's own estimate, from its `## Context budget` section ("About 70k"), or null when it has none. */
+/** The Ticket's own estimate, from its `## Context budget` section ("About 70k", or a table's Total row), or null. */
 export function contextEstimate(ticketText) {
   const section = /^##\s+Context budget\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/im.exec(ticketText)?.[1] ?? "";
-  const match = /(\d+(?:\.\d+)?)\s*k\b/i.exec(section);
+  // A table of items ends with a **Total** row; its first number is the estimate, not the first item's.
+  const total = section.split("\n").find((line) => /\btotal\b/i.test(line)) ?? section;
+  const match = /(\d+(?:\.\d+)?)\s*k\b/i.exec(total);
   return match ? Math.round(Number(match[1]) * 1000) : null;
 }
 
