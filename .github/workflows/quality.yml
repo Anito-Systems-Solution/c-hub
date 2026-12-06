@@ -146,3 +146,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
+
+  # Every .claude/agents/*.md header loads in Claude Code and names a full model ID, so no agent silently disappears
+  # or runs on the parent's model (#306).
+  agents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - run: pnpm check:agents --format=json

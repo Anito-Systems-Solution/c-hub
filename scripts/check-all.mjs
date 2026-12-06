@@ -23,6 +23,7 @@ const CHECKS = [
   ["python-types", "pnpm py:type"],
   ["migrations", 'pnpm check:migrations --base "$BASE"'],
   ["map", 'pnpm check:map --base "$BASE"'],
+  ["agents", "pnpm check:agents"],
   ["layout", "pnpm check:layout"],
   ["lifted", "pnpm check:lifted"],
   ["test", "pnpm test"],
