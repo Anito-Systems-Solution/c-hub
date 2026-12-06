@@ -1,8 +1,8 @@
 # chub architecture map
 
-The map every Ticket points to. It says which modules exist, what each owns, how they talk, where each one's code is lifted from, and which milestone builds it. Vocabulary is from `GLOSSARY.md`, and decisions are in `docs/adr/`. Upstream line references are in `docs/research/lifting-map.md`.
+The text map: how the system fits together, the contracts between its parts, and the tech defaults. Vocabulary is from `GLOSSARY.md`, and decisions are in `docs/adr/`. Upstream line references are in `docs/research/lifting-map.md`.
 
-Until the M4 Blueprint exists, this file is the map. After that, `docs/agents/blueprint.json` holds the parts, and this file keeps only the module boundaries and contracts.
+The one source for what is being built is `docs/agents/map.json` (schema: `map.schema.json`). Each component there has its code paths, upstream source, Tickets, dependencies, ADRs and requirements. When the M4 Blueprint exists, `docs/agents/blueprint.json` takes the map over.
 
 ## The whole system
 
@@ -25,21 +25,49 @@ Until the M4 Blueprint exists, this file is the map. After that, `docs/agents/bl
                                                  Docs, Vault, Skills, Learning Review
 ```
 
-## Modules
+## Components
 
-All TypeScript modules are in one pnpm workspace. The Python worker is the only other language (ADR 0004).
+These are the components in `docs/agents/map.json`, with the same ids and names. The map also holds each one's code paths, upstream source, Tickets, dependencies, ADRs and requirements; its milestone and status come from its Tickets on GitHub.
 
-| Module | Owns | Talks to | Lifted from | Milestone |
-|---|---|---|---|---|
-| `packages/core` | Domain types and the **event protocol** (zod schemas, versioned): Session, Prompt, ToolCall, Change, Work Item, Claim, Secret Reference… | everyone imports it | ai-memory `AgentKind`, `HookEvent::parse` (ported) | M0, M1 |
-| `packages/redact` | Pattern redaction plus masking of exact values chub handed out | used by cli and server | ai-memory `sanitize.rs` patterns and test vectors (ported) | M1, M6 |
-| `packages/cli` → npm `c-hub`, binary `chub` | `install`, `login`, `status`, `hook` (capture entry), spool and upload, local diffs, `claim`, `create`, `run`, `secret`, `sync`, `eval`, and from M9–M10 `signals`, `autopilot`, `audit` | server API, the agents' config files | ai-memory hook scripts (copied), capture policy and transcript parsers (ported) | M0–M10 |
-| `apps/server` | HTTP API, event ingest, GitHub App (auth, webhooks, throttled write queue), MCP server, job queue, Vault crypto, access checks, evolution loop, Playbook | Postgres, GitHub, workers/graph, Actions | ai-memory synth/router ideas (rewritten) | M0–M10 |
-| `packages/analysis` | Routes, HTTP-call↔route matching, screens, Blueprint parts drafting, graph@1 builder, Health checks, likely-unused | consumes graph JSON; used by server jobs | Floorplan `scan.mjs`, `lib/*.mjs`, `health.mjs`, `build.mjs` (copied or ported) | M4 |
-| `packages/graph-query` | Graph queries for `trace`: search, BFS/DFS, paths, cycles, edge explanations | used by server | Graphify `serve.py` query functions (ported to TS on graphology) | M3 |
-| `workers/graph` (Python) | `chub-graph extract <repo> → graph.json` for TS/JS and Python, deterministic | invoked by a server job | Graphify extractors, resolution, ids, build (trimmed to 2 languages) | M3 |
-| `apps/web` | Every human screen, including the Blueprint viewer | server API | Floorplan `viewer.html`, `assets/ui/*`, ELK (copied or edited) | M0–M10 |
-| `hooks/` | Per-agent hook shell scripts that call `chub hook` | cli | ai-memory `hooks/<agent>/*` (copied) | M1 |
+All TypeScript code is in one pnpm workspace: `apps/server`, `apps/web`, and `packages/{core,redact,cli,analysis,graph-query,playbook}`. The Python worker in `workers/graph` is the only other language (ADR 0004). Per-agent hook scripts live in `hooks/<agent>/` (`capture`).
+
+| Id | Name | Layer | Owns |
+|---|---|---|---|
+| `repo-machinery` | Repo machinery and CI | external | Monorepo scaffold, quality and layout gates, PR titles and release-please, the LIFTED.md check, the acceptance harness, the GitHub sandbox, Actions limits and licence files |
+| `stopgap-autopilot` | Stop-gap Autopilot | external | chub's own unattended builder until M11: Ticket builds, scheduling, milestone PRs, the staging gate, merge danger, Spec review, retros, the architecture pass, audits and the main sync |
+| `deploy` | Image, packages and deploy | external | Docker image and npm publishing, the Dokploy staging deploy, the Control instance, and the upgrade policy and self-hosting guide with their drills |
+| `core` | Core types and foundation | server | Shared domain types, errors and structured logging that every TypeScript module imports |
+| `event-protocol` | Event protocol and ingest | server | Versioned, idempotent event schemas and POST /v1/events, the only way activity reaches the server |
+| `server-foundation` | Server foundation | server | Fastify HTTP server, config, the health endpoint, the composition root and the job queue |
+| `postgres` | PostgreSQL store | store | The one database: SQL migrations, pgvector and pg_trgm, LISTEN/NOTIFY and the pg-boss tables |
+| `identity` | Sign-in and CLI tokens | server | Sign in with GitHub, device login, and CLI tokens that expire, can be revoked and name their machine |
+| `workspaces` | Workspaces and Projects | server | GitHub App installations as Workspaces, repos as Projects, repo access, the Workspaces page and settings resolved from git, and what happens to their data on uninstall or Workspace deletion |
+| `web-shell` | Web shell | web | The React app frame, routing, sign-in and sign-out that every screen sits in |
+| `cli` | chub CLI | client | npm c-hub with binary chub: login, status, config and the command frame other client components plug into |
+| `capture` | Session capture | client | Agent hook scripts (hooks/<agent>/), chub hook, the offline spool and upload, capture policy, local diffs, install for Claude Code, Codex and OpenCode, and the pause switch |
+| `redaction` | Redaction and masking | client | Pattern redaction and masking of exact Secret values, on the machine and at server ingest |
+| `sessions` | Sessions | server | Session records with Prompts, replies, summaries and Changes, and the Session pages |
+| `mcp` | MCP server and Provenance | server | The MCP endpoint and its tool registry, and Provenance from a file back to its Sessions and Prompts |
+| `github-sync` | GitHub mirror and write queue | server | Issues mirrored as Work Items through webhooks and reconciliation, and the one throttled GitHub App write queue |
+| `claims` | Claims and overlap warnings | server | Binding Sessions to Work Items, atomic Claims with a lease, next_ticket, live overlap warnings and the Work list page |
+| `briefing` | Briefing and Work Item creation | server | briefing at session start, create_work_item with templates and a duplicate check, and the chub-flavoured tracker doc |
+| `graph-extract` | Graph worker | worker | chub-graph extract: deterministic TS/JS and Python graph JSON v1 from repo@sha, plus code metrics |
+| `code-analysis` | Analysis on push | server | The job that analyses each pushed commit with the graph worker, stores the code graph and applies retention |
+| `graph-query` | Graph queries and trace | server | Search, BFS/DFS, paths, cycles and edge explanations over the code graph, behind the trace tool |
+| `blueprint` | Blueprint | server | Routes and HTTP-call matching, Screens, Parts drafting into blueprint.json, the graph@1 builder, the draft PR and likely-unused code |
+| `blueprint-viewer` | Blueprint viewer | web | The Blueprint page with edge explanations, Health and Screens panels and broken connections |
+| `health` | Health checks | server | Health checks on every analysed commit, dismissals, the PR check run with Playbook rules, the health MCP tool and the Health page |
+| `docs-index` | Doc index | server | Indexing Docs from each repo, stray and stale Docs, doc_check with duplicate warnings, and changelog provenance |
+| `vault` | Vault | server | Encrypted Secret storage, key rotation, scopes and access rules, resolve, the Vault pages, the secrets MCP tool, and chub secret set/import |
+| `secret-runner` | chub run and machine hardening | client | chub run injecting Secrets and masking output, Secret use on the Session, the PostToolUse masking hook and machine hardening |
+| `skills` | Skills and Agent Definitions | server | Skill sources, resolved Skills and Agent Definitions, chub sync to every Agent, pin bump PRs, use counts and the Skills page |
+| `learning-loop` | Learning loop | server | Detectors and Evidence, Personal Notes, case mining, Proposals with limits and a guard scan, the Learning Review and Project Script promotion |
+| `eval-runner` | Eval Suite runner and Proof Gate | client | The Eval Case format, the local and Actions runner, Baselines, the Proof Gate and Project Scripts that need Secrets |
+| `signals` | Signals | server | The Signal protocol and tokens, and code, scenario, runtime log, Agent struggle and feedback Signals |
+| `evolution-loop` | Evolution loop | server | Evolution Detectors, regression bugs, Opportunity issues and triage, digests, the evolve workflow, Scorecards and the Opportunities page |
+| `playbook` | Playbook | server | The Playbook module: docs templates, layout, CI gates, Work Item templates, apply and upgrade PRs, and the evolution, release and audit parts |
+| `autopilot` | Autopilot | server | The product Autopilot for Projects: proven criteria, Spec review, planner and caps, build and merge workflows, milestones, staging, retros, the architecture pass and the automated approver |
+| `dogfood` | Dogfood and v1 | external | chub's repo adopting the product Playbook and Autopilot, its Workspace Skills Repo, licence notices, the security policy, and v1.0.0 |
 
 ## Contracts that tie modules together
 

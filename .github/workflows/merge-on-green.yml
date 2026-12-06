@@ -39,7 +39,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Merges and branch updates go through the App, so the push triggers CI and release-please (GITHUB_TOKEN
-      # pushes trigger nothing).
+      # pushes trigger nothing). `workflows: write` lets it merge or update PRs that change workflow files (#237).
       - id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
@@ -47,6 +47,7 @@ jobs:
           private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          permission-workflows: write
       - env:
           GH_TOKEN: ${{ github.token }}
           APP_TOKEN: ${{ steps.app-token.outputs.token }}

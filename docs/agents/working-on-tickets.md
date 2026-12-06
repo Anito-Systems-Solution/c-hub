@@ -21,7 +21,8 @@ The repo now belongs to the org `Anito-Systems-Solution`, but the labels `spec` 
 | Script | What it does |
 |---|---|
 | `scripts/dev-status.sh` | done/total per milestone, the current milestone's open Tickets with who's on them, and the next Ticket |
-| `scripts/next-ticket.sh` | the next Ticket: in the earliest open milestone, open, unassigned, not `ready-for-human`, and with no open blockers, in Spec order |
+| `scripts/next-ticket.sh` | the next Ticket: in the earliest open milestone, open, unassigned, not `ready-for-human`, and with no open blockers, in Spec order; then its map component |
+| `pnpm map --ticket <n>` | the Ticket's component in the system map (`docs/agents/map.json`): its Tickets, dependencies and code paths |
 | `scripts/claim-ticket.sh <n>` | refuses if the Ticket is assigned or blocked; otherwise assigns you, adds `in-progress`, comments who/what/branch, then re-reads to catch a race |
 | `scripts/close-ticket.sh <n> <commit> <summary-file>` | refuses unless each workflow's latest run on that commit is green; posts the completion comment with the CI run link, removes `in-progress` and closes the Ticket |
 
