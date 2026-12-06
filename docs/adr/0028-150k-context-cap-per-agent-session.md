@@ -9,6 +9,8 @@ Long contexts make Agents slower, costlier and less reliable. So **every Agent s
 - The Ticket's retro notes when a build went past its 90k estimate, so Ticket sizing improves over time.
 - `context_overrun` Signals feed the evolution loop (ADR 0018). Repeats on similar Tickets point at Tickets that need splitting, or at docs that load too much.
 
+**How sizing is enforced (#303).** Estimates run under real use, so a Ticket's estimate is multiplied by the measured ratio of real peak to estimate (2.3× on 2026-12-06, the median over 7 Tickets, kept as `SIZING_RATIO` in `scripts/agent-metrics/sizing.mjs`). The to-tickets skill splits any Ticket whose calibrated estimate passes 90k. `node scripts/agent-metrics/sizing.mjs --park` keeps one line on the parking issue listing the open Tickets that break the rule. The ratio is updated from the weekly scorecard's "Real peak ÷ estimate" figure.
+
 ## Considered Options
 
 - **No cap, and rely on compaction:** rejected. Compaction loses detail without saying what it lost, and failures after compaction are hard to explain.
