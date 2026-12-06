@@ -192,7 +192,9 @@ test("M0-15b/AC11 main is merged back into the integration branch", () => {
         base: "milestone/M0-foundations",
         title: "chore(sync): main into milestone/M0-foundations",
         ahead_by: 3,
+        last_synced: null,
         auto_merge: true,
+        notify: "Anito-Systems-Solution",
       },
     ],
     paused: false,
@@ -220,6 +222,15 @@ test("M0-15b/AC11 a merged sync PR isn't reopened while main has nothing new", (
   expect(event(merged.logs, "autopilot.sync_opened")).toBeUndefined();
 });
 
+test("M0-15b/AC11 the next sync counts from the main commit its branch is named for (#273)", () => {
+  // #221's head is a commit built by hand on the integration branch, not on main; its branch, sync/main-5a65862, says
+  // which main commit it carried.
+  const since = sweep("sweep-sync-since.json");
+  expect(stdoutOf(since)).toMatchObject({
+    actions: [{ type: "sync-pr", ahead_by: 2, last_synced: "5a65862d1f0e3c6b9a7a4f2c8e1b0d9f7c6a5b43" }],
+  });
+});
+
 test("M0-15b bugs without a milestone are built on bug/ branches in the current milestone", () => {
   const result = autopilot(["names", "--issue", "188", "--from", recording("names-bug-no-milestone.json")]);
   expect(result.status).toBe(0);
@@ -227,4 +238,28 @@ test("M0-15b bugs without a milestone are built on bug/ branches in the current 
     integration: "milestone/M0-foundations",
     branch: "bug/188-share-the-json-log-helper-across-project-scripts",
   });
+});
+
+test("M0-15b bugs that touch only machinery are built on main; mixed bugs stay on the integration branch (ADR 0030)", () => {
+  const machinery = autopilot(["names", "--issue", "188", "--from", recording("names-bug-machinery.json")]);
+  expect(stdoutOf(machinery)).toEqual({
+    integration: "main",
+    branch: "bug/188-share-the-json-log-helper-across-project-scripts",
+  });
+  expect(event(machinery.logs, "autopilot.names.resolved")).toMatchObject({ issue: 188, machinery: true });
+  const mixed = autopilot(["names", "--issue", "189", "--from", recording("names-bug-machinery.json")]);
+  expect(stdoutOf(mixed)).toEqual({
+    integration: "milestone/M0-foundations",
+    branch: "bug/189-startup-lines-name-the-wrong-port",
+  });
+});
+
+test("M0-15b on main only the App's bug PRs close their bug; attended and Ticket merges are left alone", () => {
+  const prFor = (sha: string) =>
+    stdoutOf(
+      autopilot(["pr-for-commit", "--sha", sha.repeat(40), "--branch", "main", "--from", recording("pulls-main.json")]),
+    );
+  expect(prFor("1")).toEqual({ issue: 188, pr: 301 });
+  expect(prFor("2")).toEqual({ skip: "not-the-autopilot" });
+  expect(prFor("3")).toEqual({ skip: "not-a-bug-branch" });
 });

@@ -8,7 +8,9 @@
 //                       `<!-- autopilot:attempt conflict -->` and released so it is rebuilt
 //   file-red-bug        the latest `required` push run on a `milestone/**` branch failed: one `bug` issue
 //   sync-pr             main has commits the last merged sync PR didn't carry (with none merged: commits the
-//                       current milestone's integration branch lacks) and no sync PR is open
+//                       current milestone's integration branch lacks) and no sync PR is open. Its head merges main
+//                       into the integration branch with the last synced main commit as the base (#273); a conflict
+//                       still opens it, flagged `ready-for-human`
 //   flag-sync-conflict  the open sync PR conflicts: `ready-for-human` and the owner @mentioned
 //   defer               a Ticket `ready-for-human` for over AUTOPILOT_DEFER_AFTER_HOURS (default 24) moves, with the
 //                       old Spec's open Tickets it blocks, to the top of the next Spec; its comment carries
@@ -82,7 +84,9 @@ function syncActions(sync, owner) {
       base: sync.base,
       title: syncTitle(sync.base),
       ahead_by: sync.aheadBy,
+      last_synced: sync.lastSynced,
       auto_merge: true,
+      notify: owner,
     },
   ];
 }

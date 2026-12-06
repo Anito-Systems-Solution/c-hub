@@ -162,13 +162,18 @@ function redBranches(read) {
 }
 
 /**
- * The head of the last merged sync PR into `base`, or null when none has merged. A sync branch's head is a commit
- * whose only parent is the `main` commit it carried, so comparing from it counts the same commits.
+ * The `main` commit the last merged sync PR into `base` carried, or null when none has merged. A sync branch is named
+ * for it (`sync/main-<sha7>`); its head commit may not have it as a parent (one built by hand, or a merge whose first
+ * parent is the integration branch), so the name, not the head, says which main commit was synced.
  */
 function lastSyncedSha(read, { base }) {
   const path = `pulls?state=closed&base=${base}&per_page=100`;
   const merged = ok(read(path), path).filter((pull) => pull.merged_at && isSyncHead(pull));
-  return merged.sort((a, b) => b.merged_at.localeCompare(a.merged_at))[0]?.head.sha ?? null;
+  const last = merged.sort((a, b) => b.merged_at.localeCompare(a.merged_at))[0];
+  if (!last) return null;
+  if (last.head.ref === "main") return last.head.sha;
+  const commit = `commits/${last.head.ref.slice(SYNC_BRANCH.length)}`;
+  return ok(read(commit), commit).sha;
 }
 
 /**
@@ -189,10 +194,11 @@ function syncState(read, { specs, pulls }) {
     };
     return { base, aheadBy: null, pr };
   }
-  const path = `compare/${lastSyncedSha(read, { base }) ?? base}...main`;
+  const lastSynced = lastSyncedSha(read, { base });
+  const path = `compare/${lastSynced ?? base}...main`;
   const compare = read(path);
   if (compare.status === 404) return null;
-  return { base, aheadBy: ok(compare, path).ahead_by, pr: null };
+  return { base, aheadBy: ok(compare, path).ahead_by, lastSynced, pr: null };
 }
 
 /** The last time `ready-for-human` was put on an issue. */
