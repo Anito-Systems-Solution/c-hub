@@ -1,0 +1,85 @@
+name: map
+
+# Drift happens on GitHub too: a Ticket moved to another milestone, a Spec closed, a Ticket deferred. So `check:map`
+# runs on `main` hourly and on every issue and milestone change, not only on PRs (#282). When the map is out of sync
+# it opens, or updates, the one open `bug` "The map is out of sync" with the exact mismatches, `ready-for-agent` and a
+# `## Where the code goes` naming `docs/agents/`, so the autopilot builds the fix on `main` (ADR 0030). When the map
+# is back in sync it closes that bug. The run itself stays green on mismatches: the bug is the report, and a red run
+# on main's head commit would read as a failed merge to the autopilot.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  issues:
+  milestone:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+
+# One check at a time; a newer event's run supersedes a waiting one (ADR 0024: free Actions limits).
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  TITLE: The map is out of sync
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - id: check
+        name: Check the map
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Exit 1 is mismatches, reported below; anything else is an unexpected error and fails the run.
+        run: |
+          status=0
+          node scripts/map.mjs check > "$RUNNER_TEMP/mismatches.txt" || status=$?
+          cat "$RUNNER_TEMP/mismatches.txt"
+          if (( status > 1 )); then exit "$status"; fi
+          echo "in-sync=$([[ $status == 0 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      # As the machine user, a collaborator, so the autopilot trusts the bug it files (ADR 0024). The body is only
+      # rewritten when it changes: that edit is itself an `issues` event, and an unchanged body ends the loop.
+      - name: Report
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          IN_SYNC: ${{ steps.check.outputs.in-sync }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label bug --limit 100 --json number,title \
+            --jq "[.[] | select(.title == env.TITLE)][0].number // empty")
+          if [[ "$IN_SYNC" == true ]]; then
+            if [[ -n "$open" ]]; then
+              gh issue close "$open" --repo "$GITHUB_REPOSITORY" --comment "The map is back in sync ($RUN_URL)."
+            fi
+            exit 0
+          fi
+          {
+            echo "\`pnpm check:map\` finds the system map out of sync with the repo or GitHub on \`main\`."
+            echo "Each line is one mismatch; fix whichever side is wrong until \`pnpm check:map\` passes (#282)."
+            echo
+            echo "## Mismatches"
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/mismatches.txt"
+            echo
+            echo "## Where the code goes"
+            echo
+            echo "\`docs/agents/\`"
+          } > "$RUNNER_TEMP/body.md"
+          if [[ -z "$open" ]]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label bug --label ready-for-agent \
+              --body-file "$RUNNER_TEMP/body.md"
+          elif [[ "$(gh issue view "$open" --repo "$GITHUB_REPOSITORY" --json body --jq .body)" != "$(cat "$RUNNER_TEMP/body.md")" ]]; then
+            gh issue edit "$open" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          echo "map.out_of_sync: reported on the bug \"$TITLE\" ($RUN_URL)." >> "$GITHUB_STEP_SUMMARY"

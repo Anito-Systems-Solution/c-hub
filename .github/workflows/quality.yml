@@ -123,3 +123,24 @@ jobs:
       - run: pnpm check:migrations --base "$BASE" --format=json
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
+
+  # The system map agrees with the repo and GitHub, and every file the PR adds under apps/, packages/, workers/ or
+  # hooks/ is covered by some component's paths, so a Ticket that adds code updates the map in the same PR (#282).
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - *pnpm
+      - *node
+      - *install
+      - run: pnpm check:map --base "$BASE"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
