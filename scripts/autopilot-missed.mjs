@@ -20,7 +20,7 @@ export function ticketOf(pr, branch) {
  * `sha` itself, its issue is open and wasn't closed after the merge (closed and reopened is a person's call), and its
  * merge commit is an ancestor of `sha`. Oldest merge first.
  */
-function missed({ pulls, sha, branch }, read) {
+function missedMerges({ pulls, sha, branch }, read) {
   return pulls
     .filter((pull) => pull.merged_at && pull.merge_commit_sha !== sha)
     .map((pull) => ({ pull, ticket: ticketOf(pull, branch) }))
@@ -43,7 +43,7 @@ export function missedCloses(options, read) {
   const branch = required(options, "branch");
   // The last 100 closed PRs into the branch: a missed close is caught by the next green merge, so it is never older.
   const path = `pulls?state=closed&base=${branch}&sort=updated&direction=desc&per_page=100`;
-  const result = missed({ pulls: ok(read(path), path), sha, branch }, read);
+  const result = missedMerges({ pulls: ok(read(path), path), sha, branch }, read);
   log.info("autopilot.missed_closes", { sha, branch, count: result.length, issues: result.map((item) => item.issue) });
   console.log(JSON.stringify(result));
   return 0;

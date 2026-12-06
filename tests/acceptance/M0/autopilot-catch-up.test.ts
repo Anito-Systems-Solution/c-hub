@@ -15,7 +15,9 @@ const GREEN = "8852d3c1465b652404351697539736ce3f8bbc89";
 const BRANCH = "milestone/M0-foundations";
 
 interface Step {
+  id?: string;
   name?: string;
+  if?: string;
   run?: string;
   env?: Record<string, string>;
 }
@@ -31,6 +33,7 @@ function run(command: string, args: string[], env: Record<string, string> = {}) 
   return { status: result.status, stdout: result.stdout.trim(), logs: jsonLines(result.stderr) };
 }
 const autopilot = (args: string[]) => run("node", ["scripts/autopilot.mjs", ...args]);
+const errors = (logs: Record<string, unknown>[]) => logs.filter((line) => line.level === "error");
 
 test("BUG-281/AC1 No check on a push to main or milestone/** is cancelled by the next merge's push", () => {
   // GitHub cancels a pending run in the same group even with cancel-in-progress off, so a push's group must be its
@@ -73,6 +76,7 @@ test("BUG-281/AC2 the green commit closes its own merge and catches up the earli
     { issue: 213, pr: 270, merge_commit: "3e8d250f6230c887bde0dbcc6a4603aa672e8ef1" },
   ]);
   expect(missed.logs.find((line) => line.event === "autopilot.missed_closes")).toMatchObject({ sha: GREEN, count: 2 });
+  expect(errors([...own.logs, ...missed.logs])).toEqual([]);
 });
 
 test("BUG-281/AC2 close-ticket closes a caught-up Ticket against the green commit", () => {
@@ -83,6 +87,23 @@ test("BUG-281/AC2 close-ticket closes a caught-up Ticket against the green commi
     CLOSE_TICKET_IGNORE_RUN_ID: "47549900001",
   });
   expect(closed).toMatchObject({ status: 0, stdout: "Closed #213." });
+  expect(errors(closed.logs)).toEqual([]);
+});
+
+test("BUG-281/AC2 a GitHub error while catching up fails loudly and closes nothing (sad path)", () => {
+  const missed = autopilot([
+    "missed-closes",
+    "--sha",
+    GREEN,
+    "--branch",
+    BRANCH,
+    "--from",
+    recording("missed-closes-error.json"),
+  ]);
+  expect(missed).toMatchObject({ status: 2, stdout: "" });
+  expect(errors(missed.logs)).toEqual([
+    expect.objectContaining({ event: "autopilot.failed", command: "missed-closes" }),
+  ]);
 });
 
 test("BUG-281/AC2 on main only the App's bug PRs are caught up", () => {
@@ -98,6 +119,7 @@ test("BUG-281/AC2 on main only the App's bug PRs are caught up", () => {
   expect(JSON.parse(missed.stdout)).toEqual([
     { issue: 213, pr: 270, merge_commit: "3e8d250f6230c887bde0dbcc6a4603aa672e8ef1" },
   ]);
+  expect(errors(missed.logs)).toEqual([]);
 });
 
 test("BUG-281/AC2 post-merge runs the catch-up close after its own, behind the kill switch, as the machine user", () => {
@@ -106,7 +128,11 @@ test("BUG-281/AC2 post-merge runs the catch-up close after its own, behind the k
   const catchUp = steps.findIndex((step) => step.name === "Close missed Tickets");
   expect(catchUp).toBeGreaterThan(own);
   expect(own).toBeGreaterThan(-1);
-  expect(steps[catchUp - 1]?.run).toBe("node scripts/autopilot.mjs enabled");
+  // The own close skips a Ticket a newer commit's catch-up already closed.
+  expect(steps[own]?.run).toContain('if [[ "$state" != OPEN ]]');
+  // The catch-up runs even when the own close failed, but never past a failed kill switch.
+  expect(steps[catchUp - 1]).toMatchObject({ id: "catch-up-switch", run: "node scripts/autopilot.mjs enabled" });
+  expect(steps[catchUp]?.if).toBe("${{ !cancelled() && steps.catch-up-switch.outcome == 'success' }}");
   expect(steps[catchUp]?.run).toContain('node scripts/autopilot.mjs missed-closes --sha "$SHA" --branch "$BRANCH"');
   expect(steps[catchUp]?.run).toContain('scripts/close-ticket.sh "$issue" "$SHA"');
   expect(steps[catchUp]?.env?.["GH_TOKEN"]).toBe("${{ secrets.BOT_GITHUB_TOKEN }}");

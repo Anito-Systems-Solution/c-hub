@@ -1,0 +1,196 @@
+{
+  "pulls?state=closed&base=milestone/M0-foundations&sort=updated&direction=desc&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "head": {
+          "ref": "bug/194-agents-can-t-invoke-retro-themselves"
+        },
+        "merge_commit_sha": "3702b2ceca0e7ae2ab317d00255a4d30030c9d8d",
+        "merged_at": "2026-12-05T18:11:20Z",
+        "number": 242,
+        "state": "closed",
+        "user": {
+          "type": "Bot"
+        }
+      },
+      {
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "head": {
+          "ref": "sync/main-42562f5"
+        },
+        "merge_commit_sha": "8220c3290000000000000000000000000000000a",
+        "merged_at": "2026-12-05T17:58:11Z",
+        "number": 265,
+        "state": "closed",
+        "user": {
+          "type": "User"
+        }
+      },
+      {
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "head": {
+          "ref": "bug/211-acceptance-harness-start-docker-only-when-a-scenario-calls-usechub"
+        },
+        "merge_commit_sha": "8852d3c1465b652404351697539736ce3f8bbc89",
+        "merged_at": "2026-12-05T17:39:57Z",
+        "number": 271,
+        "state": "closed",
+        "user": {
+          "type": "Bot"
+        }
+      },
+      {
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "head": {
+          "ref": "bug/213-failure-bundles-of-org-and-personal-runs-of-one-scenario-share-a-folder"
+        },
+        "merge_commit_sha": "3e8d250f6230c887bde0dbcc6a4603aa672e8ef1",
+        "merged_at": "2026-12-05T17:38:59Z",
+        "number": 270,
+        "state": "closed",
+        "user": {
+          "type": "Bot"
+        }
+      },
+      {
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "head": {
+          "ref": "bug/238-merge-on-green-crashes-when-updating-a-pr-that-changes-a-workflow-file"
+        },
+        "merge_commit_sha": "8abcaae779ba1de4774e6276b8741b985aa425d8",
+        "merged_at": "2026-12-05T17:38:46Z",
+        "number": 269,
+        "state": "closed",
+        "user": {
+          "type": "Bot"
+        }
+      },
+      {
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "head": {
+          "ref": "bug/198-layout-acceptance-tests-fail-locally"
+        },
+        "merge_commit_sha": "853123bf0000000000000000000000000000000b",
+        "merged_at": "2026-12-05T17:34:23Z",
+        "number": 261,
+        "state": "closed",
+        "user": {
+          "type": "Bot"
+        }
+      },
+      {
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "head": {
+          "ref": "ticket/22-github-app-installation-creates-a-workspace-and-projects"
+        },
+        "merge_commit_sha": "aad62ef3b5056c87cb794618ddbbb4bbde94d976",
+        "merged_at": null,
+        "number": 316,
+        "state": "closed",
+        "user": {
+          "type": "Bot"
+        }
+      }
+    ]
+  },
+  "issues/194": {
+    "status": 200,
+    "body": {
+      "number": 194,
+      "state": "open",
+      "closed_at": null,
+      "labels": [
+        {
+          "name": "bug"
+        },
+        {
+          "name": "in-progress"
+        }
+      ]
+    }
+  },
+  "issues/213": {
+    "status": 200,
+    "body": {
+      "number": 213,
+      "state": "open",
+      "closed_at": null,
+      "labels": [
+        {
+          "name": "bug"
+        },
+        {
+          "name": "in-progress"
+        }
+      ]
+    }
+  },
+  "issues/238": {
+    "status": 200,
+    "body": {
+      "number": 238,
+      "state": "open",
+      "closed_at": null,
+      "labels": [
+        {
+          "name": "bug"
+        },
+        {
+          "name": "in-progress"
+        }
+      ]
+    }
+  },
+  "issues/198": {
+    "status": 200,
+    "body": {
+      "number": 198,
+      "state": "open",
+      "closed_at": "2026-12-05T17:45:00Z",
+      "labels": [
+        {
+          "name": "bug"
+        },
+        {
+          "name": "ready-for-agent"
+        }
+      ]
+    }
+  },
+  "compare/3702b2ceca0e7ae2ab317d00255a4d30030c9d8d...8852d3c1465b652404351697539736ce3f8bbc89?per_page=1": {
+    "status": 200,
+    "body": {
+      "status": "behind",
+      "ahead_by": 0,
+      "behind_by": 2
+    }
+  },
+  "compare/3e8d250f6230c887bde0dbcc6a4603aa672e8ef1...8852d3c1465b652404351697539736ce3f8bbc89?per_page=1": {
+    "status": 200,
+    "body": {
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0
+    }
+  },
+  "compare/8abcaae779ba1de4774e6276b8741b985aa425d8...8852d3c1465b652404351697539736ce3f8bbc89?per_page=1": {
+    "status": 500,
+    "body": null
+  }
+}
