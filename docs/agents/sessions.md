@@ -18,11 +18,18 @@ Every Agent session on chub has a hard cap of about **150k tokens** of context (
    gh issue view N --repo Anito-Systems-Solution/c-hub --json comments \
      --jq '[.comments[] | select(.body | startswith("## Handoff"))] | last | .body'
    ```
+   Then post this session's metrics record on the same issue:
+
+   ```sh
+   node scripts/agent-metrics/post.mjs --issue N --step handoff
+   ```
+
+   It finds the session's own transcript (`$CLAUDE_CODE_SESSION_ID`) and posts a hidden `<!-- agent-metrics {json} -->` record with a 3-line summary, which the weekly scorecard reads. `close-ticket.sh` posts one by itself. Without `--issue` it only prints the record, marked `unattributed`.
 4. **Launch the next session yourself.** In T3 Code, call `t3_thread_launch` with this project and a short prompt: "Continue issue #N in Anito-Systems-Solution/c-hub. Read AGENTS.md and docs/agents/sessions.md, then the latest `## Handoff` comment on #N. Stay under 150k tokens." Outside T3 Code, tell the owner the exact prompt to paste into a fresh session.
 5. **Stop.** Do no more work in the old session after launching the new one.
 
-Finishing a Ticket works the same way without a Handoff comment: the closed Ticket's completion comment is the record, and the session chains to the next Ticket (`working-on-tickets.md`, lifecycle step 9).
+Finishing a Ticket works the same way without a Handoff comment: the closed Ticket's completion comment is the record, with the session's metrics record posted after it by `close-ticket.sh`, and the session chains to the next Ticket (`working-on-tickets.md`, lifecycle step 9).
 
 ## Long term: the autopilot
 
-The autopilot (M0-15a/b) makes this structural. Every Ticket runs as its own fresh job, so no session grows past one Ticket's budget. Each build's execution file records its peak context. The `context_overrun` check (ADR 0028, and the stop-gap audit workflow under ADR 0029) flags any job that went over 150k, and that Ticket gets split before it runs again.
+The autopilot (M0-15a/b) makes this structural. Every Ticket runs as its own fresh job, so no session grows past one Ticket's budget. Each build's execution file records its peak context. The `context_overrun` check (ADR 0028, and the stop-gap audit workflow under ADR 0029) flags any job that went over 150k or compacted, with a `<!-- autopilot:context_overrun -->` comment on the Ticket (peak, estimate, run link), and that Ticket gets split before it runs again. The numbers sit in the build's `autopilot-cost` artifact (`cost.json`, written by `scripts/agent-metrics/record.mjs`).

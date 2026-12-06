@@ -13,6 +13,7 @@
     "check:lifted": "node scripts/check-lifted.mjs",
     "check:migrations": "node scripts/check-migrations.mjs",
     "map": "node scripts/map.mjs show",
+    "metrics": "node scripts/agent-metrics/parse.mjs",
     "check:map": "node scripts/map.mjs check",
     "map:render": "node scripts/map-render.mjs",
     "new": "node scripts/new.mjs",
