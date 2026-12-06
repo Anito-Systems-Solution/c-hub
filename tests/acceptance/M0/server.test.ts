@@ -11,7 +11,14 @@ const version = (JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")
 type LogLine = Record<string, unknown>;
 const withId = (lines: LogLine[], id: string | null) => lines.filter((line) => line.correlation_id === id);
 const errorLines = (lines: LogLine[]) => lines.filter((line) => line.level === "error");
-const shipped = ["0001_enable_extensions", "0002_create_people", "0003_create_sessions"];
+const shipped = [
+  "0001_enable_extensions",
+  "0002_create_people",
+  "0003_create_sessions",
+  "0004_create_webhook_deliveries",
+  "0005_create_workspaces",
+  "0006_create_projects",
+];
 
 // This file stops its database (AC2), so it gets its own Postgres instead of the run's shared one.
 const system = () => useChub({ ownPostgres: true });
@@ -123,7 +130,17 @@ test("M0-05/AC3 An invalid configuration stops the server with a clear error", a
     expect.objectContaining({
       event: "config.invalid",
       error: expect.objectContaining({ code: "CHUB_E_CONFIG_INVALID" }) as unknown,
-      details: { variables: ["DATABASE_URL", "CHUB_PORT", "CHUB_GITHUB_CLIENT_ID", "CHUB_GITHUB_CLIENT_SECRET"] },
+      details: {
+        variables: [
+          "DATABASE_URL",
+          "CHUB_PORT",
+          "CHUB_GITHUB_CLIENT_ID",
+          "CHUB_GITHUB_CLIENT_SECRET",
+          "CHUB_GITHUB_APP_ID",
+          "CHUB_GITHUB_APP_PRIVATE_KEY",
+          "CHUB_GITHUB_WEBHOOK_SECRET",
+        ],
+      },
     }),
   ]);
   expect(output).not.toContain(TEST_SECRETS.masterKey);

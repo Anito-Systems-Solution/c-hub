@@ -7,6 +7,7 @@ import { join, relative } from "node:path";
 import { expect, inject } from "vitest";
 import { linesFor, onFileEnd, onScenarioFailure, recordCorrelationId, repoRoot } from "./failure-bundle.js";
 import { docker, ensureRunStarted, startPostgres, type StartedRun } from "./run.js";
+import { appEnvironment } from "./github/app-jwt.js";
 import { oauthClientEnvironment } from "./github/oauth-authorize.js";
 import { githubMode } from "./github/proxy-session.js";
 import { useGithubProxy, type ReplayProxy } from "./github/replay-proxy.js";
@@ -79,6 +80,8 @@ export interface Chub {
   restart(): Promise<void>;
   /** Replaces the server container with one running `image` on the same database. */
   replaceImage(image: string): Promise<void>;
+  /** Replaces the server container with one on the same image and database, with `env` as its only overrides. */
+  reconfigure(env: Readonly<Record<string, string>>): Promise<void>;
   /** Stops this file's own Postgres (needs `ownPostgres`). */
   stopDatabase(): void;
   stop(): void;
@@ -116,7 +119,7 @@ class ChubSystem implements Chub {
   private readonly retiredLogs: LogText[] = [];
   private readonly container: string;
   private readonly postgres: PostgresHandle;
-  private readonly envOverrides: Readonly<Record<string, string>>;
+  private envOverrides: Readonly<Record<string, string>>;
   private readonly github: ReplayProxy;
 
   constructor(
@@ -149,6 +152,7 @@ class ChubSystem implements Chub {
       CHUB_GITHUB_WEB_URL: this.github.containerUrls.web,
       ...secretEnvironment(),
       ...oauthClientEnvironment(githubMode()),
+      ...appEnvironment(githubMode()),
       ...this.envOverrides,
     };
     const envArgs = Object.entries(env).flatMap(([key, value]) => ["-e", `${key}=${value}`]);
@@ -197,6 +201,12 @@ class ChubSystem implements Chub {
   async replaceImage(image: string): Promise<void> {
     this.retire();
     this.image = image;
+    await this.start();
+  }
+
+  async reconfigure(env: Readonly<Record<string, string>>): Promise<void> {
+    this.retire();
+    this.envOverrides = env;
     await this.start();
   }
 

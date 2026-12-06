@@ -4,10 +4,14 @@ import { fileURLToPath } from "node:url";
 import { ChubError, createLogger, type Logger } from "@chub/core";
 import { createDatabase, type Database } from "./shared/database.pg.js";
 import { GithubAppIdentity, peopleRoutes, PgPersonStore, PgSessionStore } from "./people/index.js";
+import { GithubApp } from "./shared/github-app.github.js";
+import { githubWebhookRoute } from "./shared/github-webhook.route.js";
+import { PgWebhookDeliveries } from "./shared/webhook-deliveries.pg.js";
 import { healthzRoute } from "./shared/healthz.route.js";
 import { createHttpServer } from "./shared/http-server.js";
 import { loadServerConfig, type ServerConfig } from "./shared/server-config.js";
 import { migrateToLatest } from "./shared/sql-migrator.pg.js";
+import { GithubInstallationRepos, PgWorkspaceStore, workspaceWebhookHandlers } from "./workspaces/index.js";
 
 const migrationsFolder = fileURLToPath(new URL("../migrations/", import.meta.url));
 const rootManifest = new URL("../../../package.json", import.meta.url);
@@ -41,13 +45,33 @@ function signInRoutes(config: ServerConfig, db: Database, logger: Logger) {
   });
 }
 
+/** `POST /v1/github/webhooks`, with each feature's handlers registered by event name. */
+function webhookRoute(config: ServerConfig, db: Database, logger: Logger) {
+  const app = new GithubApp({
+    appId: config.github.appId,
+    privateKey: config.github.appPrivateKey,
+    apiUrl: config.github.apiUrl,
+  });
+  const workspaces = { store: new PgWorkspaceStore(db), repos: new GithubInstallationRepos(app) };
+  return githubWebhookRoute({
+    secret: config.github.webhookSecret,
+    deliveries: new PgWebhookDeliveries(db),
+    handlers: workspaceWebhookHandlers(workspaces, logger.child({ feature: "workspaces" })),
+    logger: logger.child({ feature: "github-webhooks" }),
+  });
+}
+
 async function serve(config: ServerConfig, db: Database, logger: Logger): Promise<void> {
   await migrateToLatest(db, migrationsFolder, logger);
   const version = releaseVersion();
   const server = createHttpServer({
     logger,
     now: () => performance.now(),
-    routes: [healthzRoute({ db, logger, version }), ...signInRoutes(config, db, logger)],
+    routes: [
+      healthzRoute({ db, logger, version }),
+      ...signInRoutes(config, db, logger),
+      webhookRoute(config, db, logger),
+    ],
   });
   const shutdown = (): void => {
     void server
