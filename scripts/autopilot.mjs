@@ -7,6 +7,8 @@
 //   checks-verdict --sha <sha> --self <name>    stdout `pending` | `success` (exit 0) | `failure: <names>` (exit 1)
 //   pr-for-commit  --sha <sha> [--branch <b>]   stdout {"issue":<n>,"pr":<n>} | {"skip":"<reason>"}; --branch: the
 //                                               branch merged into (on `main` only the App's bug PRs count)
+//   missed-closes  --sha <sha> --branch <b>     stdout [{"issue":<n>,"pr":<n>,"merge_commit":"<sha>"}]: earlier merges
+//                                               into <b> that the green <sha> contains whose Ticket is still open (autopilot-missed.mjs)
 //   cost           --execution-file <file>      stdout the run's total_cost_usd, or 0 when it can't be read (exit 0)
 //   enabled        [--value <v>]                exit 0 only when CHUB_AUTOPILOT_ENABLED is `true`; fails closed.
 //                                               --value: decide on the `vars` value, for a job with no token for it
@@ -52,6 +54,7 @@ import { frontier, select } from "./autopilot-select.mjs";
 import { classifyFailure } from "./autopilot-classify.mjs";
 import { failureDetails, latestByName, previousFailure } from "./autopilot-failure.mjs";
 import { sweep } from "./autopilot-sweep.mjs";
+import { missedCloses, ticketOf } from "./autopilot-missed.mjs";
 
 const GREEN = new Set(["success", "skipped", "neutral"]);
 
@@ -82,18 +85,10 @@ function checksVerdict(listing, self) {
   return { verdict: "success" };
 }
 
-/**
- * The Ticket a merge closes: only a merged PR from `ticket/<n>-*` or `bug/<n>-*` maps to one. On `main` only the App's
- * machinery bugs do (ADR 0030); a person's merge there is attended work that closes itself.
- */
+/** The Ticket a merge commit closes. */
 function prForCommit(pulls, sha, branch) {
   const pr = pulls.find((pull) => pull.merged_at && pull.merge_commit_sha === sha);
-  if (!pr) return { skip: "no-merged-pr" };
-  const match = /^(ticket|bug)\/(\d+)(?:-|$)/.exec(pr.head.ref);
-  if (!match) return { skip: "not-a-ticket-branch" };
-  if (branch === "main" && match[1] !== "bug") return { skip: "not-a-bug-branch" };
-  if (branch === "main" && pr.user?.type !== "Bot") return { skip: "not-the-autopilot" };
-  return { issue: Number(match[2]), pr: pr.number };
+  return pr ? ticketOf(pr, branch) : { skip: "no-merged-pr" };
 }
 
 /** total_cost_usd from the last `result` message of a claude-code-action execution file (a JSON array). */
@@ -218,6 +213,7 @@ const COMMANDS = {
   names,
   "checks-verdict": checks,
   "pr-for-commit": pullRequest,
+  "missed-closes": missedCloses,
   cost,
   enabled,
   trusted,

@@ -1,0 +1,22 @@
+{
+  "commits/8852d3c1465b652404351697539736ce3f8bbc89/pulls": {
+    "status": 200,
+    "body": [
+      {
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "head": {
+          "ref": "bug/211-acceptance-harness-start-docker-only-when-a-scenario-calls-usechub"
+        },
+        "merge_commit_sha": "8852d3c1465b652404351697539736ce3f8bbc89",
+        "merged_at": "2026-12-05T17:39:57Z",
+        "number": 271,
+        "state": "closed",
+        "user": {
+          "type": "Bot"
+        }
+      }
+    ]
+  }
+}
