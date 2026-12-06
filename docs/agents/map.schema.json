@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Anito-Systems-Solution/c-hub/docs/agents/map.schema.json",
+  "title": "chub system map",
+  "description": "The one map of what is being built. Milestone, Spec and status are not stored here: they come from each component's Tickets on GitHub.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "version", "cross_cutting_adrs", "components"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "cross_cutting_adrs": {
+      "description": "Process ADRs that no single component owns.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/adr" }
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/component" }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+    "adr": { "type": "string", "pattern": "^[0-9]{4}$" },
+    "issue": { "type": "integer", "minimum": 1 },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "layer",
+        "owns",
+        "paths",
+        "lifted_from",
+        "tickets",
+        "depends_on",
+        "adrs",
+        "requirements"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "layer": { "enum": ["client", "server", "worker", "web", "store", "external"] },
+        "owns": { "description": "What the component owns, in one line.", "type": "string", "minLength": 1 },
+        "paths": {
+          "description": "Globs for its code. Planned paths may not exist yet. External components may have none.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^(apps|packages|workers)/" }
+        },
+        "lifted_from": {
+          "description": "Upstreams it lifts code from, each pointing at a heading in docs/research/lifting-map.md.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["upstream", "section"],
+            "properties": {
+              "upstream": { "enum": ["ai-memory", "graphify", "floorplan"] },
+              "section": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "tickets": {
+          "description": "Issue numbers of its Tickets. Each Ticket belongs to exactly one component.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/issue" }
+        },
+        "depends_on": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+        "adrs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/adr" } },
+        "requirements": {
+          "description": "docs/requirements.md numbers it delivers.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  }
+}
