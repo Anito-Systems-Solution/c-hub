@@ -73,7 +73,10 @@ export async function addAndRemoveSecondRepo(kind: SandboxKind): Promise<void> {
 /**
  * Uninstalls the test App from the sandbox: an `installation.deleted` delivery. The sandbox stays without the App
  * until its owner installs it again on github.com, which also gives the next recording a fresh `created` delivery.
+ * Refuses without SANDBOX_ADMIN_GITHUB_TOKEN, so a recording that can't finish never uninstalls.
  */
 export async function uninstallApp(kind: SandboxKind): Promise<void> {
+  // Without the admin token AC4 can't record, so the run fails anyway: don't also leave the sandbox uninstalled.
+  adminToken();
   await ok({ method: "DELETE", path: `/app/installations/${String(await installationIdOf(kind))}`, token: jwt() });
 }
