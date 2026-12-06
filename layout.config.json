@@ -40,6 +40,7 @@
     { "pattern": "reference/README.md", "purpose": "how to re-create the gitignored upstream clones" },
     { "pattern": "scripts/*.{sh,mjs}", "purpose": "Project Scripts" },
     { "pattern": "scripts/*.json", "purpose": "rule data and schemas the Project Scripts read" },
+    { "pattern": "scripts/agent-metrics/*.{mjs,json}", "purpose": "the shared agent-metrics parser and its price table (#297)" },
     { "pattern": "<module>/{package.json,tsconfig.json}", "purpose": "a TypeScript module's manifest and compiler config" },
     { "pattern": "apps/web/{vite.config.ts,index.html}", "purpose": "web app build config and HTML entry" },
     { "pattern": "packages/cli/tsup.config.ts", "purpose": "CLI bundle config" },
