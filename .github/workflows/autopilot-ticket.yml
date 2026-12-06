@@ -300,8 +300,11 @@ jobs:
             ${{ needs.prepare.outputs.kind == 'bug' && '--agent bug-fixer' || '' }}
             --add-dir ${{ runner.temp }}
             --allowedTools Bash,Read,Write,Edit,MultiEdit,Glob,Grep,Skill,Task,TodoWrite
+            --disallowedTools ScheduleWakeup,Monitor,CronCreate,PushNotification
           prompt: |
             You are the chub autopilot building Ticket #${{ inputs.issue }} unattended. No person will answer questions.
+            Never end your turn while work is still running: this run stops the moment you do, and background agents,
+            shells and anything uncommitted are lost. Run sub-agents and long commands in the foreground and wait for them.
             You are on branch ${{ needs.prepare.outputs.branch }}, which merges into ${{ needs.prepare.outputs.integration }}.
             The Ticket is already claimed for you; don't claim, push, open a PR or close anything.
             ${{ needs.prepare.outputs.pr != '' && format('This is the second attempt. The branch already holds the first attempt''s commits, and PR #{0} is open for it. Read why it failed in {1}/retry/previous-failure.md and the CI failure bundles (if any) in {1}/retry/failure-bundles, fix the cause, and add new commits on top; don''t rewrite, squash or drop the existing ones.', needs.prepare.outputs.pr, runner.temp) || '' }}
@@ -311,8 +314,8 @@ jobs:
                Don't read the Ticket's comments any other way.
             3. ${{ needs.prepare.outputs.kind == 'bug' && format('#{0} is a bug. Fix it as your bug-fixer instructions say: reproduce it with a red loop, find the root cause, fix it behind a regression test, and handle out-of-scope discoveries as working-on-tickets.md step 5 says. If there is nothing to fix, write the one-line verdict to {1}/bug-verdict.md and make no commits.', inputs.issue, runner.temp) || format('Follow docs/agents/working-on-tickets.md steps 4 and 5 for Ticket #{0}: build it with the `tdd` skill at the named seam, touch only what the Ticket lists, and handle out-of-scope discoveries as step 5 says.', inputs.issue) }}
             4. Run the gate commands from docs/agents/verification.md and CODING_STANDARDS.md until they pass.
-            5. Run `/code-review` against ${{ needs.prepare.outputs.integration }} and fix its findings.
-            6. Commit your work on this branch.
+            5. Commit your work on this branch, so nothing is lost if the run stops early.
+            6. Run `/code-review` against ${{ needs.prepare.outputs.integration }}, fix its findings and commit the fixes.
             7. Write the PR title to ${{ runner.temp }}/pr-title.txt: one line, Conventional Commits, scope from the
                module, checked with `pnpm check:pr-title "<title>"`. Write the PR body to ${{ runner.temp }}/pr-body.md:
                a short summary, the scenario IDs the change proves, and the line `Part of #${{ inputs.issue }}`.
