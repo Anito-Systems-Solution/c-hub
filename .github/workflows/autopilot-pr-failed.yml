@@ -37,7 +37,11 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
+      # failure-details reads the failing checks' jobs, annotations and logs.
+      actions: read
+      checks: read
     env:
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
       HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
       FAILED_RUN: ${{ github.event.workflow_run.html_url }}
     steps:
@@ -78,16 +82,21 @@ jobs:
         if: always() && steps.enabled.outcome == 'success' && steps.resolve.outputs.issue != ''
         env:
           GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          READ_TOKEN: ${{ github.token }}
           ISSUE: ${{ steps.resolve.outputs.issue }}
           PR: ${{ steps.resolve.outputs.pr }}
         run: |
           reason="required / all-checks failed on the PR."
+          # The failing checks, their failed steps and last error lines, for the retry's brief (#302); best effort.
+          details=$(GH_TOKEN="$READ_TOKEN" node scripts/autopilot.mjs failure-details --sha "$HEAD_SHA" --self all-checks \
+            2>/dev/null) || details=""
+          if [[ -n "$details" ]]; then details=$'\n'"$details"$'\n'; fi
           jq -nc --arg reason "$reason" --argjson issue "$ISSUE" --argjson pr "$PR" '{time: (now | todate), level: "warn",
             module: "autopilot", feature: "ticket", event: "autopilot.attempt_failed",
             correlation_id: env.CHUB_CORRELATION_ID, issue: $issue, pr: $pr, reason: $reason}' >&2
           gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$(printf \
-            '<!-- autopilot:attempt failed -->\nAutopilot attempt failed.\n\nReason: %s\nPR: #%s\nRun: %s\n' \
-            "$reason" "$PR" "$FAILED_RUN")"
+            '<!-- autopilot:attempt failed -->\nAutopilot attempt failed.\n\nReason: %s\nPR: #%s\nRun: %s\n%s' \
+            "$reason" "$PR" "$FAILED_RUN" "$details")"
       - name: Release the claim
         if: always() && steps.enabled.outcome == 'success' && steps.resolve.outputs.issue != ''
         env:

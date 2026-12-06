@@ -215,6 +215,19 @@ jobs:
       INTEGRATION: ${{ needs.prepare.outputs.integration }}
       BRANCH: ${{ needs.prepare.outputs.branch }}
       RETRY_PR: ${{ needs.prepare.outputs.pr }}
+      DATABASE_URL: postgres://chub:chub@localhost:5432/postgres
+    # The tools CI's checks need, ready before Claude starts, so `pnpm check:all` runs here as it does in CI (#302):
+    # the same Postgres as test.yml, uv, actionlint and Chromium as acceptance.yml.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+        env:
+          POSTGRES_USER: chub
+          POSTGRES_PASSWORD: chub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chub" --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       # A retry starts from its PR's branch; fetch-depth 0 brings the integration branch along.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -237,6 +250,27 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: true
+      - name: Install actionlint
+        env:
+          VERSION: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLo actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v${VERSION}/actionlint_${VERSION}_linux_amd64.tar.gz"
+          echo "${SHA256}  actionlint.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin" && tar xzf actionlint.tar.gz -C "$RUNNER_TEMP/bin" actionlint
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - id: playwright
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: pnpm exec playwright install --with-deps chromium
       # The brief carries the Ticket body and only the comments of trusted authors (ADR 0024).
       - name: Write the Ticket for the brief
         env:
@@ -268,8 +302,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/retry/failure-bundles"
-          jq -r '[.comments[] | select(.body | startswith("<!-- autopilot:attempt failed -->"))] | last | .body // "Unknown."' \
-            "$RUNNER_TEMP/ticket/trusted.json" > "$RUNNER_TEMP/retry/previous-failure.md"
+          node scripts/autopilot.mjs previous-failure --trusted "$RUNNER_TEMP/ticket/trusted.json" \
+            > "$RUNNER_TEMP/retry/previous-failure.md"
           sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$RETRY_PR" --jq .head.sha)
           runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&status=failure&event=pull_request&per_page=100" \
             --jq '.workflow_runs[] | select(.head_repository.full_name == env.GITHUB_REPOSITORY) | .id')
@@ -326,7 +360,8 @@ jobs:
                Don't read the Ticket's comments any other way.
                Read where it fits in the system map in ${{ runner.temp }}/ticket/map.md (`pnpm map` output).
             3. ${{ needs.prepare.outputs.kind == 'bug' && format('#{0} is a bug. Fix it as your bug-fixer instructions say: reproduce it with a red loop, find the root cause, fix it behind a regression test, and handle out-of-scope discoveries as working-on-tickets.md step 5 says. If there is nothing to fix, write the one-line verdict to {1}/bug-verdict.md and make no commits.', inputs.issue, runner.temp) || format('Follow docs/agents/working-on-tickets.md steps 4 and 5 for Ticket #{0}: build it with the `tdd` skill at the named seam, touch only what the Ticket lists, and handle out-of-scope discoveries as step 5 says.', inputs.issue) }}
-            4. Run the gate commands from docs/agents/verification.md and CODING_STANDARDS.md until they pass.
+            4. Run `pnpm check:all --base origin/${{ needs.prepare.outputs.integration }}` (every CI check, in CI's
+               order) until it passes. Postgres, uv, actionlint and Chromium are already installed; don't install them.
             5. Commit your work on this branch, so nothing is lost if the run stops early.
             6. Run `/code-review` against ${{ needs.prepare.outputs.integration }}, fix its findings and commit the fixes.
             7. Write the PR title to ${{ runner.temp }}/pr-title.txt: one line, Conventional Commits, scope from the
@@ -415,6 +450,7 @@ jobs:
             cp "$RUNNER_TEMP/$file" "$RUNNER_TEMP/patch/"
           done
           git format-patch --binary --output-directory "$RUNNER_TEMP/patch/commits" "$base..HEAD"
+          git rev-parse "$base" > "$RUNNER_TEMP/patch/base-sha" # publish applies onto the commit Claude built on
       - id: scan-patch
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -473,6 +509,8 @@ jobs:
           name: patch-${{ inputs.issue }}
           path: ${{ runner.temp }}/patch
       # Hooks off: nothing from the patches runs. A commit-less or unappliable patch fails the job (and release runs).
+      # A first build applies onto the commit Claude built on, not the integration branch's newer tip, which a merge
+      # in between can make conflict (run 47622901569); the PR then shows any conflict and the sweep updates it.
       # A retry applies its new commits on top of the PR's branch, so the push is a fast-forward.
       - name: Apply the commits
         env:
@@ -482,7 +520,9 @@ jobs:
           shopt -s nullglob
           patches=("$RUNNER_TEMP"/patch/commits/*.patch)
           if (( ${#patches[@]} == 0 )); then echo "Claude produced no commits."; exit 1; fi
-          base=HEAD # the integration branch, not the worktree's HEAD
+          base=$(cat "$RUNNER_TEMP/patch/base-sha")
+          [[ "$base" =~ ^[0-9a-f]{40}$ ]] || { echo "The patch names no base commit."; exit 1; }
+          git fetch --no-tags --depth=1 origin "$base"
           if [[ -n "$RETRY_PR" ]]; then
             git fetch --no-tags --depth=1 origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
             base="origin/$BRANCH"
@@ -492,8 +532,9 @@ jobs:
             am --quiet "${patches[@]}"
           count=$(git rev-list --count "$base..$BRANCH")
           if (( count == 0 )); then echo "The patches carried no commits."; exit 1; fi
-      # Contents and pull requests only, so the push triggers CI (GITHUB_TOKEN pushes trigger nothing). No workflows
-      # permission: a Ticket that changes .github/workflows can't be pushed by the autopilot.
+      # An App token, so the push triggers CI (GITHUB_TOKEN pushes trigger nothing). A token that names its permissions
+      # gets only those, so it also names workflows: without it GitHub refuses any push that touches .github/workflows
+      # (the App holds workflows: write; the same fix as merge-on-green's, #288).
       - id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
@@ -501,6 +542,7 @@ jobs:
           private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          permission-workflows: write
       - name: Kill switch
         env:
           GH_TOKEN: ${{ steps.guard-token.outputs.token }}
@@ -583,6 +625,7 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          READ_TOKEN: ${{ github.token }}
           BUILD: ${{ needs.build.result }}
           PUBLISH: ${{ needs.publish.result }}
           BUILD_REASON: ${{ needs.build.outputs.failure-reason }}
@@ -597,6 +640,10 @@ jobs:
             level: "warn", module: "autopilot", feature: "ticket", event: "autopilot.claim_released",
             correlation_id: env.CHUB_CORRELATION_ID, issue: $issue, reason: $reason, verdict: $verdict}' >&2
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          # The failed step and its last error lines, for the owner and the retry's brief (#302); best effort.
+          details=$(GH_TOKEN="$READ_TOKEN" node scripts/autopilot.mjs failure-details --run "$GITHUB_RUN_ID" 2>/dev/null) ||
+            details=""
+          if [[ -n "$details" ]]; then details=$'\n'"$details"$'\n'; fi
           pr_line=""
           if [[ -n "$PR_NUMBER" ]]; then pr_line="PR: #$PR_NUMBER"$'\n'; fi
           case "${VERDICT:-attempt}" in
@@ -606,8 +653,8 @@ jobs:
                 "$VERDICT" "$reason" "$run_url")" ;;
             attempt)
               gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$(printf \
-                '<!-- autopilot:attempt failed -->\nAutopilot attempt failed.\n\nReason: %s\n%sRun: %s\n' \
-                "$reason" "$pr_line" "$run_url")" ;;
+                '<!-- autopilot:attempt failed -->\nAutopilot attempt failed.\n\nReason: %s\n%sRun: %s\n%s' \
+                "$reason" "$pr_line" "$run_url" "$details")" ;;
           esac
           gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label in-progress --remove-assignee "@me"
       - id: attempts

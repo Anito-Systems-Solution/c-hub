@@ -29,7 +29,8 @@
     "py:lint": "uv run --locked --project workers/graph ruff format --check . && uv run --locked --project workers/graph ruff check .",
     "py:type": "uv run --locked --directory workers/graph mypy",
     "py:test": "uv run --locked --directory workers/graph pytest",
-    "check:pr-title": "node scripts/check-pr-title.mjs"
+    "check:pr-title": "node scripts/check-pr-title.mjs",
+    "check:all": "node scripts/check-all.mjs"
   },
   "devDependencies": {
     "@commitlint/config-conventional": "21.3.0",

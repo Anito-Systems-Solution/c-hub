@@ -20,6 +20,11 @@
 //                                               (autopilot-select.mjs, autopilot-attempts.mjs)
 //   classify-failure --run <id> [--issue <n>] [--now <ISO>]
 //                                               stdout `attempt` | `infra next=<ISO>` (autopilot-classify.mjs)
+//   failure-details (--run <id> | --sha <sha> [--self <name>])
+//                                               stdout a Markdown block: failing checks, failed steps, last error
+//                                               lines; "" when nothing is known (autopilot-failure.mjs)
+//   previous-failure --trusted <file>           stdout the newest failed-attempt marker in `trusted` output, for a
+//                                               retry's brief; `Unknown.` when there is none
 //   sweep          [--dry-run] [--now <ISO>]    stdout {"actions":[{"type",…}],"paused":<bool>}; writes as the machine
 //                                               user unless --dry-run (autopilot-sweep*.mjs)
 //
@@ -45,6 +50,7 @@ import { attempts } from "./autopilot-attempts.mjs";
 import { caps } from "./autopilot-caps.mjs";
 import { frontier, select } from "./autopilot-select.mjs";
 import { classifyFailure } from "./autopilot-classify.mjs";
+import { failureDetails, latestByName, previousFailure } from "./autopilot-failure.mjs";
 import { sweep } from "./autopilot-sweep.mjs";
 
 const GREEN = new Set(["success", "skipped", "neutral"]);
@@ -54,15 +60,6 @@ function branchNames(ticket, spec) {
   const integration = integrationBranch(ticket.milestone?.title ?? spec?.milestone?.title);
   if (!integration) return { error: `no milestone named "M<n> <title>" on #${ticket.number} or its Spec` };
   return { integration, branch: ticketBranch(ticket) };
-}
-
-/** Keeps only the newest check run of each name (a rerun replaces the first attempt); ids only grow. */
-function latestByName(checkRuns) {
-  const byName = new Map();
-  for (const run of checkRuns) {
-    if ((byName.get(run.name)?.id ?? -1) < run.id) byName.set(run.name, run);
-  }
-  return [...byName.values()];
 }
 
 /** Waits for every other check on the commit, then passes only when all of them are green. */
@@ -228,9 +225,11 @@ const COMMANDS = {
   select,
   attempts,
   "classify-failure": classifyFailure,
+  "failure-details": failureDetails,
+  "previous-failure": previousFailure,
   sweep,
 };
-const OPTIONS = ["issue", "sha", "self", "from", "execution-file", "value", "max", "now", "run", "branch"];
+const OPTIONS = ["issue", "sha", "self", "from", "execution-file", "value", "max", "now", "run", "branch", "trusted"];
 const FLAGS = ["dry-run"];
 
 function main(argv) {
@@ -244,7 +243,8 @@ function main(argv) {
         ...FLAGS.map((name) => [name, { type: "boolean" }]),
       ]),
     });
-    const offline = command === cost || (command === enabled && values.value !== undefined);
+    const offline =
+      command === cost || command === previousFailure || (command === enabled && values.value !== undefined);
     return command(values, offline ? null : githubReader(values.from));
   } catch (error) {
     // The kill switch fails closed with its own event; everything else is an unexpected error.
