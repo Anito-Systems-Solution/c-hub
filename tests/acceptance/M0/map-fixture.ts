@@ -46,6 +46,7 @@ const FILES = [
   "scripts/map-checks-github.mjs",
   "scripts/map-schema.mjs",
   "scripts/autopilot-github.mjs",
+  "scripts/log.mjs",
   "docs/agents/map.json",
   "docs/agents/map.schema.json",
   "docs/agents/architecture.md",
