@@ -2,7 +2,8 @@ name: autopilot-post-merge
 
 # Closes a Ticket on evidence (ADR 0013): when `required` passes on a push to an integration branch (or to main, for a
 # machinery bug), the merged PR's Ticket gets its retro (on the build's session transcript) and is closed by
-# close-ticket.sh with the CI links.
+# close-ticket.sh with the CI links. The same green commit also closes every earlier merge it contains whose own
+# close was skipped (a newer push cancelled that merge's checks, say).
 # A missing transcript or a failed retro is logged and never blocks the close. Kill switch: the job's `if:` checks it,
 # `autopilot.mjs enabled` is the first command and runs again, live, right before the retro and before the close.
 # create-github-app-token can't request the repository-variables permission, so the token the switch reads with
@@ -210,5 +211,48 @@ jobs:
           PR: ${{ steps.pr.outputs.number }}
           CLOSE_TICKET_IGNORE_RUN_ID: ${{ github.run_id }}
         run: |
+          # A newer green commit's catch-up may already have closed it, while this merge's checks were still running.
+          state=$(gh issue view "$ISSUE" --repo "$GITHUB_REPOSITORY" --json state --jq .state)
+          if [[ "$state" != OPEN ]]; then echo "#$ISSUE is already closed."; exit 0; fi
           gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/summary.md"
           scripts/close-ticket.sh "$ISSUE" "$SHA" "$RUNNER_TEMP/summary.md"
+      # A merge whose own push's checks didn't pass (a newer push cancelled them) skipped its close: the next green
+      # commit that contains it closes it here, against that green commit (#281). No retro for these. It runs even
+      # when this merge's own close failed, but never when its kill switch did. One failed close doesn't stop the rest.
+      - id: catch-up-switch
+        name: Kill switch
+        if: ${{ !cancelled() && steps.guard-token.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.guard-token.outputs.token }}
+        run: node scripts/autopilot.mjs enabled
+      - name: Close missed Tickets
+        if: ${{ !cancelled() && steps.catch-up-switch.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CLOSE_TICKET_IGNORE_RUN_ID: ${{ github.run_id }}
+        run: |
+          log() {
+            jq -nc --arg level "$1" --arg event "$2" --argjson extra "$3" '{time: (now | todate), level: $level,
+              module: "autopilot", feature: "catch-up-close", event: $event, correlation_id: env.CHUB_CORRELATION_ID}
+              + $extra' >&2
+          }
+          close_missed() {
+            local issue=$1 pr=$2 merge=$3 state
+            # Another post-merge run may have closed it since the list was read.
+            state=$(gh issue view "$issue" --repo "$GITHUB_REPOSITORY" --json state --jq .state) || return 1
+            if [[ "$state" != OPEN ]]; then log info catch_up.already_closed "{\"issue\":$issue}"; return 0; fi
+            { gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json body --jq .body || return 1
+              printf '\nRode in on %s: merged as %s (PR #%s), whose own checks did not pass.\n' "$SHA" "$merge" "$pr"
+            } > "$RUNNER_TEMP/summary-$issue.md"
+            scripts/close-ticket.sh "$issue" "$SHA" "$RUNNER_TEMP/summary-$issue.md" || return 1
+            log info catch_up.closed "{\"issue\":$issue,\"pr\":$pr,\"merge_commit\":\"$merge\"}"
+          }
+          missed=$(node scripts/autopilot.mjs missed-closes --sha "$SHA" --branch "$BRANCH")
+          failed=0
+          while read -r -u 3 issue pr merge; do
+            if ! close_missed "$issue" "$pr" "$merge" </dev/null; then
+              log error catch_up.failed "{\"issue\":$issue,\"pr\":$pr}"; failed=1
+            fi
+          done 3< <(jq -r '.[] | "\(.issue) \(.pr) \(.merge_commit)"' <<<"$missed")
+          exit "$failed"
