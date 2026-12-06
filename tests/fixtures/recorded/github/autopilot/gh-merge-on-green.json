@@ -1,0 +1,13 @@
+{
+  "pr list --repo Anito-Systems-Solution/c-hub --base main --state open --json number,isDraft,mergeable,labels,headRefOid,statusCheckRollup": "[{\"number\":301,\"isDraft\":false,\"mergeable\":\"CONFLICTING\",\"labels\":[],\"headRefOid\":\"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\",\"statusCheckRollup\":[]},{\"number\":302,\"isDraft\":false,\"mergeable\":\"MERGEABLE\",\"labels\":[{\"id\":\"LA_kwDOWHH3nM8AAAADG8Rgng\",\"name\":\"ready-for-human\",\"description\":\"Needs a person\",\"color\":\"b60205\"}],\"headRefOid\":\"b1c2d3e4f5a60718293a4b5c6d7e8f9012345678\",\"statusCheckRollup\":[]}]\n",
+  "api repos/Anito-Systems-Solution/c-hub/compare/main...a1b2c3d4e5f60718293a4b5c6d7e8f9012345678 --jq {b:.behind_by}": "{\"b\":0}\n",
+  "api repos/Anito-Systems-Solution/c-hub/compare/main...b1c2d3e4f5a60718293a4b5c6d7e8f9012345678 --jq {b:.behind_by}": "{\"b\":2}\n",
+  "pr edit *": {
+    "exit": 1,
+    "stderr": "GraphQL: Your token has not been granted the required scopes to execute this query. The 'login' field requires one of the following scopes: ['read:org'], but your token has only been granted the: ['repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens., Your token has not been granted the required scopes to execute this query. The 'name' field requires one of the following scopes: ['read:org', 'read:discussion'], but your token has only been granted the: ['repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens., Your token has not been granted the required scopes to execute this query. The 'slug' field requires one of the following scopes: ['read:org', 'read:discussion'], but your token has only been granted the: ['repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens."
+  },
+  "api -X POST repos/Anito-Systems-Solution/c-hub/issues/301/labels -f labels[]=ready-for-human": "[{\"id\":13350756510,\"node_id\":\"LA_kwDOWHH3nM8AAAADG8Rgng\",\"url\":\"https://api.github.com/repos/Anito-Systems-Solution/c-hub/labels/ready-for-human\",\"name\":\"ready-for-human\",\"color\":\"b60205\",\"default\":false,\"description\":\"Needs a person\"}]",
+  "pr comment 301 --repo Anito-Systems-Solution/c-hub --body-file -": "https://github.com/Anito-Systems-Solution/c-hub/pull/301#issuecomment-3620000002\n",
+  "api -X PUT repos/Anito-Systems-Solution/c-hub/pulls/302/update-branch -f expected_head_sha=b1c2d3e4f5a60718293a4b5c6d7e8f9012345678": "{\"message\":\"Updating pull request branch.\",\"url\":\"https://github.com/Anito-Systems-Solution/c-hub/pull/302\"}",
+  "api -X DELETE repos/Anito-Systems-Solution/c-hub/issues/302/labels/ready-for-human": "[]"
+}

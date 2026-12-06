@@ -1,8 +1,9 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { parse } from "yaml";
+import { ghReplay } from "./gh-replay.js";
 import { repoRoot } from "./repo-fixture.js";
 
 interface Check {
@@ -73,4 +74,20 @@ describe("merge-on-green: no PR waits silently", () => {
     };
     expect([...self.on.workflow_run.workflows].sort()).toEqual(required);
   });
+});
+
+test("the escalation label lands and lifts with only the `repo` scope (#279, sad path)", () => {
+  // `gh pr edit` reads review requests' team and org fields, which need `read:org`: the replayed `gh` refuses it.
+  const gh = ghReplay(join(repoRoot, "tests/fixtures/recorded/github/autopilot/gh-merge-on-green.json"));
+  const env = { ...process.env, ...gh.env, GITHUB_REPOSITORY: "Anito-Systems-Solution/c-hub", OWNER: "owner" };
+  const result = spawnSync("node", [script], { cwd: repoRoot, encoding: "utf8", env });
+
+  expect(result.stdout).not.toContain('"level":"error"');
+  expect(result.status).toBe(0);
+  const writes = gh.calls().map((call) => call.args.join(" "));
+  expect(writes).not.toContainEqual(expect.stringMatching(/^pr edit /));
+  const labels = "repos/Anito-Systems-Solution/c-hub/issues";
+  expect(writes).toContain(`api -X POST ${labels}/301/labels -f labels[]=ready-for-human`);
+  expect(writes).toContain("pr comment 301 --repo Anito-Systems-Solution/c-hub --body-file -");
+  expect(writes).toContain(`api -X DELETE ${labels}/302/labels/ready-for-human`);
 });
