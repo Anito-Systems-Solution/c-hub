@@ -56,16 +56,17 @@ function download(dir) {
   ]);
   for (const line of listing.split("\n").filter(Boolean)) {
     const [id, name, runId] = line.split(" ");
-    const folder = join(dir, `${name}@${runId}`);
-    if (existsSync(folder)) continue;
-    mkdirSync(folder, { recursive: true });
-    const zip = `${folder}.zip`;
-    writeFileSync(
-      zip,
-      execFileSync("gh", ["api", `repos/${repo}/actions/artifacts/${id}/zip`], { maxBuffer: 1 << 30 }),
-    );
-    execFileSync("unzip", ["-o", "-q", zip, "-d", folder]);
+    downloadArtifact(repo, id, join(dir, `${name}@${runId}`));
   }
+}
+
+/** Downloads artifact <id> and unzips it into <folder>, unless that folder is already there. */
+export function downloadArtifact(repo, id, folder) {
+  if (existsSync(folder)) return;
+  mkdirSync(folder, { recursive: true });
+  const zip = `${folder}.zip`;
+  writeFileSync(zip, execFileSync("gh", ["api", `repos/${repo}/actions/artifacts/${id}/zip`], { maxBuffer: 1 << 30 }));
+  execFileSync("unzip", ["-o", "-q", zip, "-d", folder]);
 }
 
 const gh = (args) => execFileSync("gh", args, { encoding: "utf8", maxBuffer: 1 << 28 }).trim();

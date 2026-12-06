@@ -3,6 +3,7 @@
 // from GitHub goes through `escapeHtml`, and each component's side panel is rendered here, so the script only
 // shows and hides what's already escaped. Written for the owner: plain labels, light and dark, usable on a phone.
 import { PAGE_CSS, PAGE_SCRIPT } from "./map-render-assets.mjs";
+import { SCORECARD_CSS, scorecardSection } from "./map-render-scorecard.mjs";
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ESCAPES[char]);
@@ -140,7 +141,7 @@ export function renderMapPage(page) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>chub system map</title>
-<style>${PAGE_CSS}</style>
+<style>${PAGE_CSS}${SCORECARD_CSS}</style>
 </head>
 <body>
 ${banner(page)}
@@ -152,6 +153,7 @@ ${bands(page.views)}
 <aside id="panel" hidden aria-label="Details"><button type="button" class="close" aria-label="Close details">×</button>
 ${page.views.map((view) => detail(view, page)).join("\n")}
 </aside>
+${"scorecard" in page ? scorecardSection(page.scorecard) : ""}
 <script>${PAGE_SCRIPT}</script>
 </body>
 </html>
