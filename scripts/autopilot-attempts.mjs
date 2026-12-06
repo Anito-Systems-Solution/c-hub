@@ -1,4 +1,4 @@
-// `attempts`: retry once, then step aside (ADR 0013, working-on-tickets.md §The autopilot).
+// `attempts`: retry once, then step aside (ADR 0013, docs/agents/autopilot.md).
 // The autopilot marks each ended attempt with a comment whose first line is a marker:
 //   <!-- autopilot:attempt failed -->              an attempt used. Then `Autopilot attempt failed: <reason>` (or
 //                                                  `Reason: <reason>`), optionally `PR: #<n>` (the attempt's PR),

@@ -16,7 +16,7 @@ A fix without a root cause is a guess. A root cause without a failing test is a 
 
 ## Before you start
 
-1. Read `AGENTS.md`, then `docs/agents/architecture.md` for the module and its test seams, `docs/agents/verification.md` for the gates and logs, and `CODING_STANDARDS.md`.
+1. Read `docs/agents/architecture.md` for the module and its test seams, `docs/agents/verification.md` for the gates and logs, and `CODING_STANDARDS.md`.
 2. Read the bug: its body and the comments of trusted authors. The autopilot hands you a file. In a person's session, run `gh issue view <n> --comments`.
 3. Find the component the bug's code falls under in the system map. A bug is in no component, so the autopilot hands you the whole map (`map.md` next to the bug's file). In a person's session, run `pnpm map`, then `pnpm map <id>` for that component's Tickets, dependencies and paths.
 4. Check that the bug is still real on your branch. Search closed issues and recent commits (`git log -S`, `gh issue list --state closed --search`) for a fix or a duplicate.

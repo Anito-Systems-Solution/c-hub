@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The autopilot's decisions (ADR 0013, docs/agents/working-on-tickets.md §The autopilot). The workflows only call
+// The autopilot's decisions (ADR 0013, docs/agents/autopilot.md). The workflows only call
 // this CLI; every rule lives here as a pure function so it can be tested on recorded real `gh api` responses.
 //
 //   names          --issue <n>                  stdout {"integration":"milestone/<Mx>-<slug>","branch":"ticket/<n>-<slug>"};

@@ -1,4 +1,4 @@
-// `select`: what the dispatcher builds next (ADR 0013, ADR 0031, working-on-tickets.md §The autopilot).
+// `select`: what the dispatcher builds next (ADR 0013, ADR 0031, docs/agents/autopilot.md).
 // A red integration branch's bug first (it blocks its milestone), then the frontier Tickets of the earliest open Spec
 // that still has open sub-issues, in sub-issue order, then the other ready bugs (oldest first) in the slots left. Comments (attempt markers) are read only for items that pass every other check.
 import { allComments, allPages, log, nowOf, TRUSTED, whereTheCodeGoes } from "./autopilot-github.mjs";

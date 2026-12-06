@@ -1,6 +1,6 @@
 name: autopilot-pr-failed
 
-# Counts a red PR as a failed attempt (ADR 0013, working-on-tickets.md §The autopilot): when `required / all-checks`
+# Counts a red PR as a failed attempt (ADR 0013, docs/agents/autopilot.md): when `required / all-checks`
 # fails on an autopilot PR from ticket/<n>-* or bug/<n>-*, the Ticket gets a `<!-- autopilot:attempt failed -->`
 # comment, loses `in-progress` and is unassigned, so the dispatcher retries it on the same PR. On the second failure
 # (`autopilot.mjs attempts` says step-aside) it gets `ready-for-human`, goes to the owner and the PR becomes a draft.

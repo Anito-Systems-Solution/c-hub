@@ -2,8 +2,8 @@ name: autopilot-ticket
 # The issue in the run title is how the sweep matches a claim to its live run.
 run-name: "autopilot-ticket #${{ inputs.issue }}"
 
-# Builds one Ticket with no person involved, following the Ticket lifecycle (ADR 0013, working-on-tickets.md
-# §The autopilot): claim as the machine user, build with Claude Code on ticket/<n>-<slug>, open a PR into the
+# Builds one Ticket with no person involved, following the Ticket loop (ADR 0013, docs/agents/autopilot.md):
+# claim as the machine user, build with Claude Code on ticket/<n>-<slug>, open a PR into the
 # integration branch and enable auto-merge. autopilot-post-merge closes the Ticket once the merge is green.
 #
 # Jobs: prepare (claim) → build (Claude, no write token) → publish (fresh runner: push, PR, auto-merge), and release,
@@ -355,7 +355,8 @@ jobs:
             The Ticket is already claimed for you; don't claim, push, open a PR or close anything.
             ${{ needs.prepare.outputs.pr != '' && format('This is the second attempt. The branch already holds the first attempt''s commits, and PR #{0} is open for it. Read why it failed in {1}/retry/previous-failure.md and the CI failure bundles (if any) in {1}/retry/failure-bundles, fix the cause, and add new commits on top; don''t rewrite, squash or drop the existing ones.', needs.prepare.outputs.pr, runner.temp) || '' }}
 
-            1. Read AGENTS.md.
+            1. AGENTS.md is already in your context. Build as steps 4 and 5 of docs/agents/working-on-tickets.md say;
+               skip its claim, PR, close and chain steps: this run does those.
             2. Read the Ticket in ${{ runner.temp }}/ticket/ticket.md: its body plus the comments of trusted authors.
                Don't read the Ticket's comments any other way.
                Read where it fits in the system map in ${{ runner.temp }}/ticket/map.md (`pnpm map` output).
