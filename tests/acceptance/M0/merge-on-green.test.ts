@@ -91,3 +91,15 @@ test("the escalation label lands and lifts with only the `repo` scope (#279, sad
   expect(writes).toContain("pr comment 301 --repo Anito-Systems-Solution/c-hub --body-file -");
   expect(writes).toContain(`api -X DELETE ${labels}/302/labels/ready-for-human`);
 });
+
+test("the merge token may push workflow files, so PRs that change them still merge (#237, sad path)", () => {
+  // The App holds `workflows: write`, but a token that names its permissions gets only those: without it GitHub
+  // refuses to merge or update any PR touching `.github/workflows/**` (HTTP 403).
+  const workflow = parse(readFileSync(join(repoRoot, ".github/workflows/merge-on-green.yml"), "utf8")) as {
+    jobs: Record<string, { steps: { id?: string; with?: Record<string, string> }[] }>;
+  };
+  const appToken = Object.values(workflow.jobs)
+    .flatMap((job) => job.steps)
+    .find((step) => step.id === "app-token");
+  expect(appToken?.with).toMatchObject({ "permission-workflows": "write" });
+});
