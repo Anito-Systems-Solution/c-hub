@@ -14,6 +14,7 @@ Real responses from this repo (`Anito-Systems-Solution/c-hub`), recorded with `g
 | `pulls-ticket.json` | `commits/e332dfe…/pulls` (PR #212) | head ref → `ticket/41-…` |
 | `pulls-bug.json` | `commits/d4fa5cb…/pulls` (PR #205) | head ref → `bug/57-…` |
 | `pulls-chore.json` | `commits/64830d7…/pulls` (PR #207) | head ref → `chore/x` |
+| `pulls-main.json` | `pulls-bug.json` | three merges into `main` with new SHAs (`1111…`, `2222…`, `3333…`) and a `user`: `bug/188-…` by the App (`type` `Bot`), `bug/189-…` by a person (`User`), `ticket/41-…` by the App |
 | `enabled-true.json` | `actions/variables/CHUB_AUTOPILOT_ENABLED` | none |
 | `enabled-false.json` | the same | `value` → `false` |
 | `enabled-missing.json` | the 404 body for a variable that doesn't exist | none |
@@ -37,5 +38,7 @@ Real responses from this repo (`Anito-Systems-Solution/c-hub`), recorded with `g
 | `sweep-sync-needed.json` | `compare/milestone/M0-foundations...main` (`ahead_by` 2), the open Specs, the `required` push runs | `ahead_by` 3; no in-progress, `ready-for-human` or open PRs; no closed sync PRs (`pulls?state=closed&base=…` empty) |
 | `sweep-sync-open.json` | the same | an open sync PR #221 `Sync main into milestone/M0-foundations` (head `sync/main-5a65862`, opened by the App, `clean`) added, in the shape of PR #220 |
 | `sweep-quiet.json` | `sweep-stuck.json` | each stuck thing already in hand: an open App PR #222 from `ticket/21-…` (`clean`); claims on #22 (a `pending` `autopilot-ticket #22` run) and #23 (its `autopilot-ticket #23` run `success`), made by copying #21's issue and claim; PR #220 made a draft; an App PR #223 from `ticket/19-…` (#19 has `ready-for-human`, so no `pulls/223`); a `<!-- autopilot:deferred -->` comment on #19 after its label; a closed bug #225 with the red-branch title, closed after the failing run |
-| `sweep-sync-merged.json` | `sweep-sync-needed.json` | two merged sync PRs (#221 at 15:45 from `sync/main-5a65862` with head `5a65862…`, an older #210 from `main` itself) and a later merged Ticket PR #222 that isn't a sync; `compare/5a65862…...main` `ahead_by` 0 and the older head's compare `ahead_by` 5; `compare/<base>...main` still 3 (the base lags main after a squash merge) |
+| `sweep-sync-merged.json` | `sweep-sync-needed.json` | two merged sync PRs (#221 at 15:45 from `sync/main-5a65862` with head `5a65862…`, an older #210 from `main` itself) and a later merged Ticket PR #222 that isn't a sync; `compare/5a65862…...main` `ahead_by` 0 and the older head's compare `ahead_by` 5; `compare/<base>...main` still 3 (the base lags main after a squash merge); `commits/5a65862` (the full SHA the sync branch is named for) |
+| `sweep-sync-since.json` | `sweep-sync-merged.json` | #221's head SHA set to `5023dfa…`, a hand-built sync commit on the integration branch (#273); `compare/5a65862…...main` `ahead_by` 2 |
 | `names-bug-no-milestone.json` | `issues/188` (a `bug` with no milestone), the 404 from `issues/188/parent`, the two earliest open Specs and three open sub-issues of #1 | fields trimmed |
+| `names-bug-machinery.json` | `names-bug-no-milestone.json` | #188 given a `## Where the code goes` naming only machinery (scripts, an agent doc, a test); a copy #189 whose section also names `apps/server/src/main.ts` |

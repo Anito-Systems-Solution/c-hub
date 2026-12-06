@@ -1,7 +1,8 @@
 name: autopilot-post-merge
 
-# Closes a Ticket on evidence (ADR 0013): when `required` passes on a push to an integration branch, the merged PR's
-# Ticket gets its retro (on the build's session transcript) and is closed by close-ticket.sh with the CI links.
+# Closes a Ticket on evidence (ADR 0013): when `required` passes on a push to an integration branch (or to main, for a
+# machinery bug), the merged PR's Ticket gets its retro (on the build's session transcript) and is closed by
+# close-ticket.sh with the CI links.
 # A missing transcript or a failed retro is logged and never blocks the close. Kill switch: the job's `if:` checks it,
 # `autopilot.mjs enabled` is the first command and runs again, live, right before the retro and before the close.
 # create-github-app-token can't request the repository-variables permission, so the token the switch reads with
@@ -10,7 +11,8 @@ on:
   workflow_run:
     workflows: [required]
     types: [completed]
-    branches: ["milestone/**"]
+    # main too: a bug that touches only machinery is built and merged there (ADR 0030).
+    branches: [main, "milestone/**"]
 
 permissions:
   contents: read
@@ -54,12 +56,13 @@ jobs:
           app-id: ${{ secrets.AUTOPILOT_APP_ID }}
           private-key: ${{ secrets.AUTOPILOT_APP_PRIVATE_KEY }}
           permission-issues: write
-      # Only merges from ticket/<n>-* and bug/<n>-* branches go further.
+      # Only merges from ticket/<n>-* and bug/<n>-* branches go further; on main, only the App's bug/<n>-* PRs.
       - id: pr
         env:
           GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
-          found=$(node scripts/autopilot.mjs pr-for-commit --sha "$SHA")
+          found=$(node scripts/autopilot.mjs pr-for-commit --sha "$SHA" --branch "$BRANCH")
           echo "issue=$(jq -r '.issue // empty' <<<"$found")" >> "$GITHUB_OUTPUT"
           echo "number=$(jq -r '.pr // empty' <<<"$found")" >> "$GITHUB_OUTPUT"
       - if: steps.pr.outputs.issue != ''

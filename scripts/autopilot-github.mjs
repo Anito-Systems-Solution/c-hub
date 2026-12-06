@@ -148,6 +148,24 @@ export function ticketBranch(ticket) {
   return `${kind}/${ticket.number}-${slug(ticket.title.replace(/^M\d+-\d+[a-z]?\s+/i, ""))}`;
 }
 
+/** An issue body's `## Where the code goes` section, or "" when it has none. */
+export const whereTheCodeGoes = (body) =>
+  /^## Where the code goes\n[\s\S]*?(?=^## |(?![\s\S]))/m.exec(body ?? "")?.[0] ?? "";
+
+// The machinery ADR 0030 lets go straight to main: the Autopilot, CI, Project Scripts and agent docs. Tests go with
+// whatever they test, so they decide nothing.
+const MACHINERY =
+  /^(?:scripts\/|\.github\/|\.claude\/|\.agents\/|docs\/agents\/|(?:AGENTS|CLAUDE|CODING_STANDARDS)\.md$)/;
+const TEST = /^tests\//;
+
+/** Whether a bug's `## Where the code goes` names machinery and nothing else but tests (backticked paths). */
+export function isMachineryBug(issue) {
+  if (!(issue.labels ?? []).some((label) => label.name === "bug")) return false;
+  const paths = [...whereTheCodeGoes(issue.body).matchAll(/`([^`\s]+)`/g)].map(([, path]) => path.replace(/:\d+$/, ""));
+  const decisive = paths.filter((path) => !TEST.test(path));
+  return decisive.length > 0 && decisive.every((path) => MACHINERY.test(path));
+}
+
 export const issueNumber = (options) => {
   const number = Number(options.issue);
   if (!Number.isInteger(number) || number <= 0) throw new Error("--issue <n> is required");

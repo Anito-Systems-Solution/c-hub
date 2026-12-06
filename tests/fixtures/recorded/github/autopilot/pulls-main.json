@@ -1,0 +1,65 @@
+{
+  "commits/1111111111111111111111111111111111111111/pulls": {
+    "status": 200,
+    "body": [
+      {
+        "base": {
+          "ref": "main"
+        },
+        "head": {
+          "ref": "bug/188-share-the-json-log-helper-across-project-scripts"
+        },
+        "merge_commit_sha": "1111111111111111111111111111111111111111",
+        "merged_at": "2026-12-05T13:33:42Z",
+        "number": 301,
+        "state": "closed",
+        "user": {
+          "login": "chub-autopilot[bot]",
+          "type": "Bot"
+        }
+      }
+    ]
+  },
+  "commits/2222222222222222222222222222222222222222/pulls": {
+    "status": 200,
+    "body": [
+      {
+        "base": {
+          "ref": "main"
+        },
+        "head": {
+          "ref": "bug/189-startup-lines-name-the-wrong-port"
+        },
+        "merge_commit_sha": "2222222222222222222222222222222222222222",
+        "merged_at": "2026-12-05T13:33:42Z",
+        "number": 302,
+        "state": "closed",
+        "user": {
+          "login": "anthonykewl20",
+          "type": "User"
+        }
+      }
+    ]
+  },
+  "commits/3333333333333333333333333333333333333333/pulls": {
+    "status": 200,
+    "body": [
+      {
+        "base": {
+          "ref": "main"
+        },
+        "head": {
+          "ref": "ticket/41-publish-count"
+        },
+        "merge_commit_sha": "3333333333333333333333333333333333333333",
+        "merged_at": "2026-12-05T13:33:42Z",
+        "number": 303,
+        "state": "closed",
+        "user": {
+          "login": "chub-autopilot[bot]",
+          "type": "Bot"
+        }
+      }
+    ]
+  }
+}
