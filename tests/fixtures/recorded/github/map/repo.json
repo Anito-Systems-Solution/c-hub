@@ -1,0 +1,1642 @@
+{
+  "milestones?state=all&per_page=100": {
+    "status": 200,
+    "body": [
+      { "title": "M0 Foundations" },
+      { "title": "M1 Activity record" },
+      { "title": "M2 Work list and Claims" },
+      { "title": "M3 Code graph" },
+      { "title": "M4 Blueprint and Health" },
+      { "title": "M5 Docs and changelog" },
+      { "title": "M6 Vault" },
+      { "title": "M7 Skills and Agent Definitions" },
+      { "title": "M8 Learning loop" },
+      { "title": "M9 Evolution loop" },
+      { "title": "M10 Playbook and Autopilot" },
+      { "title": "M11 Dogfood and v1" }
+    ]
+  },
+  "issues?labels=spec&state=all&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 156,
+        "title": "M11 Dogfood and v1: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 133,
+        "title": "M10 Playbook and Autopilot: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 113,
+        "title": "M9 Evolution loop: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 9,
+        "title": "M8 Learning loop: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 8,
+        "title": "M7 Skills and Agent Definitions: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M7 Skills and Agent Definitions" }
+      },
+      {
+        "number": 7,
+        "title": "M6 Vault: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 6,
+        "title": "M5 Docs and changelog: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M5 Docs and changelog" }
+      },
+      {
+        "number": 5,
+        "title": "M4 Blueprint and Health: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 4,
+        "title": "M3 Code graph: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M3 Code graph" }
+      },
+      {
+        "number": 3,
+        "title": "M2 Work list and Claims: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 2,
+        "title": "M1 Activity record: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 1,
+        "title": "M0 Foundations: Spec",
+        "state": "open",
+        "labels": [{ "name": "spec" }],
+        "assignees": [],
+        "milestone": { "title": "M0 Foundations" }
+      }
+    ]
+  },
+  "issues/156/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      { "number": 157 },
+      { "number": 150 },
+      { "number": 151 },
+      { "number": 152 },
+      { "number": 158 },
+      { "number": 159 },
+      { "number": 160 },
+      { "number": 161 },
+      { "number": 162 },
+      { "number": 163 },
+      { "number": 164 }
+    ]
+  },
+  "issues/133/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      { "number": 134 },
+      { "number": 135 },
+      { "number": 136 },
+      { "number": 137 },
+      { "number": 138 },
+      { "number": 139 },
+      { "number": 140 },
+      { "number": 141 },
+      { "number": 142 },
+      { "number": 143 },
+      { "number": 144 },
+      { "number": 145 },
+      { "number": 146 },
+      { "number": 147 },
+      { "number": 148 },
+      { "number": 149 },
+      { "number": 171 },
+      { "number": 172 },
+      { "number": 173 },
+      { "number": 174 },
+      { "number": 30 },
+      { "number": 31 },
+      { "number": 108 },
+      { "number": 109 },
+      { "number": 110 },
+      { "number": 111 },
+      { "number": 112 },
+      { "number": 154 },
+      { "number": 168 }
+    ]
+  },
+  "issues/113/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      { "number": 114 },
+      { "number": 115 },
+      { "number": 116 },
+      { "number": 117 },
+      { "number": 118 },
+      { "number": 119 },
+      { "number": 120 },
+      { "number": 121 },
+      { "number": 122 },
+      { "number": 123 },
+      { "number": 124 },
+      { "number": 125 },
+      { "number": 126 },
+      { "number": 127 },
+      { "number": 128 },
+      { "number": 129 },
+      { "number": 130 },
+      { "number": 131 },
+      { "number": 132 }
+    ]
+  },
+  "issues/9/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      { "number": 96 },
+      { "number": 97 },
+      { "number": 98 },
+      { "number": 99 },
+      { "number": 100 },
+      { "number": 101 },
+      { "number": 102 },
+      { "number": 103 },
+      { "number": 104 },
+      { "number": 105 },
+      { "number": 106 },
+      { "number": 107 }
+    ]
+  },
+  "issues/8/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      { "number": 89 },
+      { "number": 90 },
+      { "number": 91 },
+      { "number": 92 },
+      { "number": 93 },
+      { "number": 94 },
+      { "number": 95 },
+      { "number": 170 }
+    ]
+  },
+  "issues/7/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      { "number": 80 },
+      { "number": 81 },
+      { "number": 82 },
+      { "number": 83 },
+      { "number": 84 },
+      { "number": 85 },
+      { "number": 86 },
+      { "number": 87 },
+      { "number": 88 },
+      { "number": 166 },
+      { "number": 167 }
+    ]
+  },
+  "issues/6/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [{ "number": 75 }, { "number": 76 }, { "number": 77 }, { "number": 78 }, { "number": 79 }]
+  },
+  "issues/5/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      { "number": 63 },
+      { "number": 64 },
+      { "number": 65 },
+      { "number": 66 },
+      { "number": 67 },
+      { "number": 68 },
+      { "number": 69 },
+      { "number": 70 },
+      { "number": 71 },
+      { "number": 72 },
+      { "number": 73 },
+      { "number": 74 },
+      { "number": 165 }
+    ]
+  },
+  "issues/4/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      { "number": 55 },
+      { "number": 56 },
+      { "number": 57 },
+      { "number": 58 },
+      { "number": 59 },
+      { "number": 60 },
+      { "number": 61 },
+      { "number": 62 },
+      { "number": 169 }
+    ]
+  },
+  "issues/3/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      { "number": 44 },
+      { "number": 45 },
+      { "number": 46 },
+      { "number": 47 },
+      { "number": 48 },
+      { "number": 49 },
+      { "number": 50 },
+      { "number": 51 },
+      { "number": 52 },
+      { "number": 53 },
+      { "number": 54 }
+    ]
+  },
+  "issues/2/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      { "number": 32 },
+      { "number": 33 },
+      { "number": 34 },
+      { "number": 35 },
+      { "number": 36 },
+      { "number": 37 },
+      { "number": 38 },
+      { "number": 39 },
+      { "number": 40 },
+      { "number": 41 },
+      { "number": 42 },
+      { "number": 43 }
+    ]
+  },
+  "issues/1/sub_issues?per_page=100": {
+    "status": 200,
+    "body": [
+      { "number": 10 },
+      { "number": 11 },
+      { "number": 12 },
+      { "number": 13 },
+      { "number": 14 },
+      { "number": 15 },
+      { "number": 16 },
+      { "number": 17 },
+      { "number": 18 },
+      { "number": 19 },
+      { "number": 20 },
+      { "number": 21 },
+      { "number": 22 },
+      { "number": 23 },
+      { "number": 24 },
+      { "number": 25 },
+      { "number": 26 },
+      { "number": 27 },
+      { "number": 28 },
+      { "number": 29 },
+      { "number": 214 },
+      { "number": 155 }
+    ]
+  },
+  "issues?labels=ticket&state=all&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 214,
+        "title": "M0-23 scan-bundle redacts tokens right after an escaped newline",
+        "state": "closed",
+        "labels": [{ "name": "bug" }, { "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "oryznai-ai" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 174,
+        "title": "M10-17 Project Scripts that need Secrets, in eval runs",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 173,
+        "title": "M10-16 Audit Playbook part and chub audit: deterministic plan checks and sliced fresh-Agent audits",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 172,
+        "title": "M10-15b Playbook parts for releases and Skills: Conventional Commit gate, release-please from v0.0.1, Skills bootstrap",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 171,
+        "title": "M10-15a Playbook parts for the evolution loop: evolve, signals, log shipper and chub.evolution.json",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 170,
+        "title": "M7-07 Bump chub's own vendored Skills",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M7 Skills and Agent Definitions" }
+      },
+      {
+        "number": 169,
+        "title": "M3-08 Code graph retention",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M3 Code graph" }
+      },
+      {
+        "number": 168,
+        "title": "M0-22 Stop-gap audit workflow for chub's repo",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 167,
+        "title": "M6-05c Server masks known Secret values at ingest",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 166,
+        "title": "M6-01c CLI tokens expire, can be revoked, and name their machine",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 165,
+        "title": "M4-08b Playbook rules in the PR check: merge-danger labels, layout and stray coding rules",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 164,
+        "title": "M11-09 1.0 criteria, production deployment and the v1.0.0 release",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 163,
+        "title": "M11-08 Self-hosting guide with a backup and restore drill",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 162,
+        "title": "M11-07 Upgrade and migration-path policy, proven by an upgrade test",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 161,
+        "title": "M11-06 What happens to data on uninstall or Workspace deletion",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 160,
+        "title": "M11-05 SECURITY.md and private vulnerability reporting",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 159,
+        "title": "M11-04 Licence notices ship in the image, the npm package and synced Skills",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 158,
+        "title": "M11-03 chub's Workspace Skills Repo with chub-eval and the automated approver",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 157,
+        "title": "M11-01 Control chub instance on Dokploy, upgraded only after staging passes",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-human" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 155,
+        "title": "M0-21 Control chub instance on Dokploy",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }],
+        "assignees": [],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 154,
+        "title": "M0-20 Free Actions limits lint, licence files and upstream facts in CI",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 152,
+        "title": "M11-02c chub's repo switches to the product Autopilot and deletes the stop-gaps",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-human" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 151,
+        "title": "M11-02b chub's one-way-door gate scripts and staging contract",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-human" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 150,
+        "title": "M11-02a chub's repo adopts the product Playbook",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-human" }],
+        "assignees": [],
+        "milestone": { "title": "M11 Dogfood and v1" }
+      },
+      {
+        "number": 149,
+        "title": "M10-13 Learning Review approver setting with an automated reviewer",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 148,
+        "title": "M10-12 Daily architecture pass opens one two-way-door PR or an Opportunity",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 147,
+        "title": "M10-11 Retro after every Ticket and milestone: CI-rule findings become Tickets, the rest Opportunities",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 146,
+        "title": "M10-10b Autopilot: pluggable staging deploy, smoke scenarios and rollback",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 145,
+        "title": "M10-10a Autopilot: finish a milestone with review, milestone PR and release",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 144,
+        "title": "M10-09 One-way-door PRs wait for automated gates",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 143,
+        "title": "M10-08 Autopilot workflows for Projects: dispatch, build, merge on green, close",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 142,
+        "title": "M10-07b Autopilot: attempt ledger, retry once, then hand to a person",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 141,
+        "title": "M10-07a Autopilot: Actions identity, planner, kill switch and caps",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 140,
+        "title": "M10-06 Spec review by a fresh Agent gates claiming",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 139,
+        "title": "M10-05 Close a claimed Ticket only on green CI and proven criteria",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 138,
+        "title": "M10-04 CI runs and proven acceptance criteria on every Ticket",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 137,
+        "title": "M10-03 Playbook apply and upgrade PRs that never overwrite team edits",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 136,
+        "title": "M10-02b Playbook layout, CI gates and Work Item templates for TS/JS and Python",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 135,
+        "title": "M10-02a Playbook module with docs templates and the reference-copy check",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 134,
+        "title": "M10-01 Workspace and Project settings resolved from git",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 132,
+        "title": "M9-19 Dogfood the evolution loop on chub's own repo",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 131,
+        "title": "M9-18 Opportunities page and Scorecard view",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 130,
+        "title": "M9-17 Scorecard step in the release gate, and chub's staging logs",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 129,
+        "title": "M9-16 Scorecard per release against its Baseline",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 128,
+        "title": "M9-15 Evolve workflow - to-spec, fresh-Agent review, publish",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 127,
+        "title": "M9-14 Approved Opportunity - route and dispatch the evolve workflow",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 126,
+        "title": "M9-13 Weekly Opportunity digest issue",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 125,
+        "title": "M9-12 LLM write-ups inside the daily budget cap",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 124,
+        "title": "M9-11 Triage - wontfix suppression and the approved label",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 123,
+        "title": "M9-10 Opportunity issues - template, evidence comments and the cap of 20",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 122,
+        "title": "M9-09 Regressions become bugs labelled ready-for-agent",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 121,
+        "title": "M9-08 Evolution Detectors II - slow operations, rising errors, Agent struggle, feedback",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 120,
+        "title": "M9-07 Evolution Detectors I - framework, ranking and code Detectors",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 119,
+        "title": "M9-06 Agent struggle and user feedback Signals",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 118,
+        "title": "M9-05 Runtime log Signals from staging and production",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 117,
+        "title": "M9-04 Scenario results from CI",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 116,
+        "title": "M9-03 Code Signals on every default-branch push",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 115,
+        "title": "M9-02 Code metrics command in the graph worker",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 114,
+        "title": "M9-01 Signal protocol, ingest and Project Signal tokens",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M9 Evolution loop" }
+      },
+      {
+        "number": 112,
+        "title": "M0-19b Daily architecture pass",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 111,
+        "title": "M0-19a Retro and ratchet: reports on the Spec and new CI rules",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 110,
+        "title": "M0-18 Spec review by a fresh Agent",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 109,
+        "title": "M0-17b Merge danger: migration rehearsal on a copy of staging data",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 108,
+        "title": "M0-17a Merge danger: door labels, security review and gate self-test",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 107,
+        "title": "M8-10 Trigger tuning - description Proposals checked against every Skill",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 106,
+        "title": "M8-09 Project Script promotion",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 105,
+        "title": "M8-08 Learning Review - approve, reject, adopt",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 104,
+        "title": "M8-07 Evals in GitHub Actions and the Proof Gate",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 103,
+        "title": "M8-06b Static limits and guard scan for Proposals",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 102,
+        "title": "M8-06a Proposal drafting, rejection memory and budget cap",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 101,
+        "title": "M8-05 Case mining and approval",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 100,
+        "title": "M8-04b Eval Suites on the server and Baselines",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 99,
+        "title": "M8-04a Eval Case format and local runner",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 98,
+        "title": "M8-03 Personal Notes from single-person Evidence",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 97,
+        "title": "M8-02 Detectors II - User correction, Repeated tool failure, Skill misfire",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 96,
+        "title": "M8-01 Detectors I - Reinvented script and Missed evidence",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M8 Learning loop" }
+      },
+      {
+        "number": 95,
+        "title": "M7-06b Change ledger and web Skills page",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M7 Skills and Agent Definitions" }
+      },
+      {
+        "number": 94,
+        "title": "M7-06a Skill and Agent Definition use detection and counts",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M7 Skills and Agent Definitions" }
+      },
+      {
+        "number": 93,
+        "title": "M7-05 Agent Definitions from three layers, delivered by chub sync",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M7 Skills and Agent Definitions" }
+      },
+      {
+        "number": 92,
+        "title": "M7-04 Spike: how Codex and OpenCode load Skills and Agent Definitions",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M7 Skills and Agent Definitions" }
+      },
+      {
+        "number": 91,
+        "title": "M7-03 Skill Pack pin bump PRs",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M7 Skills and Agent Definitions" }
+      },
+      {
+        "number": 90,
+        "title": "M7-02 chub sync writes resolved Skills for every Agent",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M7 Skills and Agent Definitions" }
+      },
+      {
+        "number": 89,
+        "title": "M7-01 Skill sources and resolved Skills API",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M7 Skills and Agent Definitions" }
+      },
+      {
+        "number": 88,
+        "title": "M6-06 chub secret set/import and the \"move to Vault\" Health fix",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 87,
+        "title": "M6-05b Machine hardening by chub install",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 86,
+        "title": "M6-05a Mask list, PostToolUse masking hook and capture masking",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 85,
+        "title": "M6-04 secrets MCP tool, Agent refusal and human step-up",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 84,
+        "title": "M6-03b Secret use and refusal recorded on the Session",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 83,
+        "title": "M6-03a chub run injects Secrets and masks output",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 82,
+        "title": "M6-02 Vault pages",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 81,
+        "title": "M6-01b Vault scopes, access rules and resolve",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 80,
+        "title": "M6-01a Vault encryption, storage and master-key rotation",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M6 Vault" }
+      },
+      {
+        "number": 79,
+        "title": "M5-04 Changelog provenance",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M5 Docs and changelog" }
+      },
+      {
+        "number": 78,
+        "title": "M5-03b Meaning-based duplicate check with pgvector",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M5 Docs and changelog" }
+      },
+      {
+        "number": 77,
+        "title": "M5-03a doc_check and duplicate warnings (pg_trgm)",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M5 Docs and changelog" }
+      },
+      {
+        "number": 76,
+        "title": "M5-02 Stale Docs from Doc Sources",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M5 Docs and changelog" }
+      },
+      {
+        "number": 75,
+        "title": "M5-01 Doc index and stray Docs",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M5 Docs and changelog" }
+      },
+      {
+        "number": 74,
+        "title": "M4-09 MCP health tool and Health page",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 73,
+        "title": "M4-08 Health PR check run",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 72,
+        "title": "M4-05b Blueprint edge explanations, Health and Screens panels, broken connections",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      }
+    ]
+  },
+  "issues?labels=ticket&state=all&per_page=100&page=2": {
+    "status": 200,
+    "body": [
+      {
+        "number": 71,
+        "title": "M4-07 Likely unused files and symbols",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 70,
+        "title": "M4-06b Health dismissals per Project",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 69,
+        "title": "M4-06a Health checks on every analysed commit",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 68,
+        "title": "M4-05a Blueprint viewer page",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 67,
+        "title": "M4-04 Blueprint draft PR",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 66,
+        "title": "M4-03b graph@1 Blueprint builder",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 65,
+        "title": "M4-03a Parts draft and blueprint.json",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 64,
+        "title": "M4-02 Screens",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 63,
+        "title": "M4-01 Routes and HTTP-call matching",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M4 Blueprint and Health" }
+      },
+      {
+        "number": 62,
+        "title": "M3-07 trace",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M3 Code graph" }
+      },
+      {
+        "number": 61,
+        "title": "M3-06 Analysis on push",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M3 Code graph" }
+      },
+      {
+        "number": 60,
+        "title": "M3-05 Graph assembly and AMBIGUOUS",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M3 Code graph" }
+      },
+      {
+        "number": 59,
+        "title": "M3-04b Python call resolution and confidence promotion",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M3 Code graph" }
+      },
+      {
+        "number": 58,
+        "title": "M3-03 JS module resolution",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M3 Code graph" }
+      },
+      {
+        "number": 57,
+        "title": "M3-04a Python import resolution and symbol facts",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M3 Code graph" }
+      },
+      {
+        "number": 56,
+        "title": "M3-02 JS/TS extraction",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M3 Code graph" }
+      },
+      {
+        "number": 55,
+        "title": "M3-01 Graphify base and Python extraction",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M3 Code graph" }
+      },
+      {
+        "number": 54,
+        "title": "M2-09b Work list page with Claims and Overlaps",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 53,
+        "title": "M2-09a Chub-flavoured tracker doc written by chub install",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 52,
+        "title": "M2-08 briefing at session start and through MCP",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 51,
+        "title": "M2-07 Live Overlap warnings before an edit",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 50,
+        "title": "M2-06 create_work_item with templates and a duplicate check",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 49,
+        "title": "M2-05 next_ticket picks the one free Work Item",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 48,
+        "title": "M2-04 Mirror Claims onto GitHub issues",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 47,
+        "title": "M2-03 Atomic Claims with a 30-minute lease",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 46,
+        "title": "M2-02 Bind each Session to a Work Item, filing unplanned ones",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 45,
+        "title": "M2-01b Throttled GitHub App write queue",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 44,
+        "title": "M2-01a GitHub mirror of issues as Work Items",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M2 Work list and Claims" }
+      },
+      {
+        "number": 43,
+        "title": "M1-11 Pause switch",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 42,
+        "title": "M1-10 Session pages",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 41,
+        "title": "M1-09 Provenance and MCP server",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 40,
+        "title": "M1-08 OpenCode capture",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 39,
+        "title": "M1-07 Codex capture",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 38,
+        "title": "M1-06 Replies and summary",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 37,
+        "title": "M1-05 Changes with diffs",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 36,
+        "title": "M1-04 Claude Code install",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 35,
+        "title": "M1-03b Capture policy with .chub.toml",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 34,
+        "title": "M1-03a Capture client: hook, spool and upload",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 33,
+        "title": "M1-02 Redaction port",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 32,
+        "title": "M1-01 Event protocol and ingest",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M1 Activity record" }
+      },
+      {
+        "number": 31,
+        "title": "M0-16b Autopilot: staging gate, smoke scenarios and rollback",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 30,
+        "title": "M0-16a Autopilot: milestone PR and release",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M10 Playbook and Autopilot" }
+      },
+      {
+        "number": 29,
+        "title": "M0-15b Autopilot: scheduling, retries and caps",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "anthonykewl20" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 28,
+        "title": "M0-15a Autopilot: build one Ticket unattended",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "anthonykewl20" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 27,
+        "title": "M0-11 Deploy to Dokploy staging",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 26,
+        "title": "M0-10 Image and package publishing",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 25,
+        "title": "M0-09b CLI skeleton: chub login and chub status",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 24,
+        "title": "M0-09a Device login and CLI tokens on the server",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 23,
+        "title": "M0-08b Repo access and the Workspaces page",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 22,
+        "title": "M0-08a GitHub App installation creates a Workspace and Projects",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "in-progress" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "oryznai-ai" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 21,
+        "title": "M0-07b Web shell with sign-in and sign-out",
+        "state": "open",
+        "labels": [{ "name": "ticket" }, { "name": "in-progress" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "oryznai-ai" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 20,
+        "title": "M0-07a Sign in with GitHub",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "oryznai-ai" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 19,
+        "title": "M0-14 GitHub sandbox and record/replay",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }],
+        "assignees": [{ "login": "anthonykewl20" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 18,
+        "title": "M0-13 Acceptance test harness",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "anthonykewl20" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 17,
+        "title": "M0-06 Python worker skeleton",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "anthonykewl20" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 16,
+        "title": "M0-05 Server skeleton, Postgres, migrations",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "anthonykewl20" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 15,
+        "title": "M0-12 Logging and error foundation",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "anthonykewl20" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 14,
+        "title": "M0-04 LIFTED.md ledger and header check",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "anthonykewl20" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 13,
+        "title": "M0-03 Conventional PR titles and release-please",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "anthonykewl20" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 12,
+        "title": "M0-02 Code quality gates",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-agent" }],
+        "assignees": [{ "login": "anthonykewl20" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 11,
+        "title": "M0-01 Monorepo scaffold and layout gate",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }],
+        "assignees": [{ "login": "anthonykewl20" }],
+        "milestone": { "title": "M0 Foundations" }
+      },
+      {
+        "number": 10,
+        "title": "M0-00 Bootstrap: one-time owner setup",
+        "state": "closed",
+        "labels": [{ "name": "ticket" }, { "name": "ready-for-human" }],
+        "assignees": [],
+        "milestone": { "title": "M0 Foundations" }
+      }
+    ]
+  }
+}
