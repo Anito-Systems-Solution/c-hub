@@ -1,6 +1,7 @@
 // Webhook deliveries (M0-14): replay posts the cassette's recorded deliveries; record and live read the test App's
 // delivery log on GitHub and re-post those. Either way each is signed with the test webhook secret.
 import { createHmac, randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { TEST_SECRETS } from "../test-secrets.js";
 import { appCredentials, appJwt, githubHeaders } from "./app-jwt.js";
 import type { RecordedWebhook } from "./cassette.js";
@@ -15,12 +16,16 @@ function sign(payload: string, secret: string): string {
 export interface DeliveryOptions {
   /** Only these events (`installation`, `issues`, …). */
   events?: string[];
+  /** Only these actions (`created`, `deleted`, …). */
+  actions?: string[];
   /** Only deliveries GitHub made at or after this time (record and live); defaults to the scenario's start. */
   since?: Date;
   /** Only deliveries for this sandbox kind's installation (record and live). */
   installationOnly?: boolean;
   /** At most this many, the most recent first. */
   limit?: number;
+  /** In record and live, waits up to 90 seconds for at least this many to reach the delivery log. */
+  atLeast?: number;
 }
 
 interface DeliverySummary {
@@ -53,14 +58,25 @@ async function installationIdOf(session: ProxySession, jwt: string): Promise<num
   return id;
 }
 
+/** GitHub logs a delivery a few seconds after the change that caused it, so `atLeast` polls gently. */
 async function fromDeliveryLog(session: ProxySession, options: DeliveryOptions): Promise<RecordedWebhook[]> {
+  const deadline = Date.now() + 90_000;
+  for (;;) {
+    const webhooks = await readDeliveryLog(session, options);
+    if (webhooks.length >= (options.atLeast ?? 0) || Date.now() > deadline) return webhooks;
+    await delay(3_000);
+  }
+}
+
+async function readDeliveryLog(session: ProxySession, options: DeliveryOptions): Promise<RecordedWebhook[]> {
   const jwt = appJwt(appCredentials(session.mode));
   const since = options.since ?? session.startedAt;
   const installationId = options.installationOnly === true ? await installationIdOf(session, jwt) : undefined;
   const summaries = await githubGet<DeliverySummary[]>("/app/hook/deliveries?per_page=100", jwt);
   const candidates = summaries
     .filter((delivery) => new Date(delivery.delivered_at) >= since)
-    .filter((delivery) => options.events?.includes(delivery.event) ?? true);
+    .filter((delivery) => options.events?.includes(delivery.event) ?? true)
+    .filter((delivery) => options.actions?.includes(delivery.action ?? "") ?? true);
   const webhooks: RecordedWebhook[] = [];
   const limit = options.limit ?? Infinity;
   // Newest first, as GitHub lists them; an `installation` delivery may list no installation_id, so match its payload.
@@ -88,7 +104,9 @@ const installationOf = (detail: DeliveryDetail) =>
   (detail.request.payload as { installation?: { id?: number } } | null)?.installation?.id;
 
 function fromCassette(session: ProxySession, options: DeliveryOptions): RecordedWebhook[] {
-  const matching = session.cassette.webhooks.filter((webhook) => options.events?.includes(webhook.event) ?? true);
+  const matching = session.cassette.webhooks
+    .filter((webhook) => options.events?.includes(webhook.event) ?? true)
+    .filter((webhook) => options.actions?.includes(webhook.action ?? "") ?? true);
   return options.limit === undefined ? matching : matching.slice(-options.limit);
 }
 

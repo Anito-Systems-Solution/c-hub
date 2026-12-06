@@ -3,6 +3,7 @@ import { capabilities, describeEachSandbox, onlySandbox, reader, sandboxKinds } 
 import { cassettePath } from "./github/cassette.js";
 import { githubMode } from "./github/proxy-session.js";
 import { deliverWebhooks } from "./github/webhook-delivery.js";
+import { addAndRemoveSecondRepo, uninstallApp } from "./github/sandbox-changes.js";
 import { authorize, signInAndAuthorise } from "./github/oauth-authorize.js";
 
 export { browser, waitForText } from "./browser.js";
@@ -28,6 +29,10 @@ export const github = {
   /** Where a scenario's cassette lives: `tests/fixtures/recorded/github/<suite>/<kind>/<scenario-id>.json`. */
   cassettePath,
   deliverWebhooks,
+  /** Record mode: adds `<sandbox-repo>-second` to the test App's installation, then removes it. */
+  addAndRemoveSecondRepo,
+  /** Record mode: uninstalls the test App from the sandbox (its owner reinstalls it on github.com). */
+  uninstallApp,
   /** The OAuth browser leg: chub's redirect to GitHub in, GitHub's callback URL (code and state) out. */
   authorize,
   /** On a page at github.com's sign-in or authorize page (record and live): signs in and authorises the test App. */

@@ -85,11 +85,23 @@ function recordedRepoId(cassette: Cassette): number | undefined {
   return answer?.repositories?.find((repo) => repo.full_name === "sandbox-owner/sandbox-repo")?.id;
 }
 
+/**
+ * Recording takes the sandbox installation's own `created` delivery, which GitHub's log keeps for three days:
+ * after that, the sandbox's owner reinstalls the test App on github.com before re-recording.
+ */
+const installationCreated = {
+  events: ["installation"],
+  actions: ["created"],
+  since: new Date(0),
+  installationOnly: true,
+  limit: 1,
+};
+
 async function installs(kind: SandboxKind, skip: Skip): Promise<void> {
   skipUntilRecorded(skip, kind, "M0-08a-AC1");
   const chub = await useChub();
   emptyTables(chub);
-  const responses = await github.deliverWebhooks(webhookUrl(chub), { events: ["installation"], limit: 1 });
+  const responses = await github.deliverWebhooks(webhookUrl(chub), installationCreated);
   expect(responses.map((response) => response.status)).toEqual([200]);
   const id = idOf(responses[0] as Response);
 
@@ -144,7 +156,12 @@ async function followsRepos(kind: SandboxKind, skip: Skip): Promise<void> {
   skipUntilRecorded(skip, kind, "M0-08a-AC4");
   installedOn(kind, skip);
   const chub = await useChub();
-  const responses = await github.deliverWebhooks(webhookUrl(chub), { events: ["installation_repositories"] });
+  if (github.mode() === "record") await github.addAndRemoveSecondRepo(kind);
+  const responses = await github.deliverWebhooks(webhookUrl(chub), {
+    events: ["installation_repositories"],
+    installationOnly: true,
+    atLeast: 2,
+  });
   expect(responses.map((response) => response.status)).toEqual([200, 200]);
   const [addedId, removedId] = responses.map(idOf);
   const added = (await logsWith(chub, addedId ?? "", "project.added")).find(
@@ -165,7 +182,13 @@ async function keepsDataOnUninstall(kind: SandboxKind, skip: Skip): Promise<void
   installedOn(kind, skip);
   const chub = await useChub();
   const projectsBefore = count(chub, "projects");
-  const responses = await github.deliverWebhooks(webhookUrl(chub), { events: ["installation"], limit: 1 });
+  if (github.mode() === "record") await github.uninstallApp(kind);
+  const responses = await github.deliverWebhooks(webhookUrl(chub), {
+    events: ["installation"],
+    actions: ["deleted"],
+    limit: 1,
+    atLeast: 1,
+  });
   expect(responses.map((response) => response.status)).toEqual([200]);
   const id = idOf(responses[0] as Response);
   const lines = await logsWith(chub, id, "workspace.status_changed");
