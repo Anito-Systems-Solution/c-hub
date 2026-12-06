@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { parse } from "yaml";
+import { ghReplay } from "./gh-replay.js";
 import { jsonLines, repoRoot } from "./repo-fixture.js";
 
 interface Check {
@@ -119,7 +120,9 @@ describe("merge-on-green: GitHub refuses a branch update that changes a workflow
     expect(result.logs.filter((line) => line.event === "merge_on_green.failed")).toEqual([]);
     expect(result.logs).toContainEqual(expect.objectContaining({ event: "merge_on_green.update_refused", pr: 234 }));
     const lines = result.calls.map((call) => call.line);
-    expect(lines).toContain("pr edit 234 --repo Anito-Systems-Solution/c-hub --add-label ready-for-human");
+    expect(lines).toContain(
+      "api -X POST repos/Anito-Systems-Solution/c-hub/issues/234/labels -f labels[]=ready-for-human",
+    );
     const comment = result.calls.find((call) => call.line.startsWith("pr comment 234"));
     expect(comment?.body).toContain("@owner");
     expect(comment?.body).toContain("Update branch");
@@ -134,6 +137,34 @@ describe("merge-on-green: GitHub refuses a branch update that changes a workflow
     expect(result.logs).toContainEqual(expect.objectContaining({ event: "merge_on_green.update_refused", pr: 234 }));
     const lines = result.calls.map((call) => call.line);
     // No new comment, and `ready-for-human` stays on until the branch is up to date.
-    expect(lines.filter((line) => /^pr (edit|comment) 234 /.test(line))).toEqual([]);
+    expect(lines.filter((line) => /^pr (edit|comment) 234 |issues\/234\/labels/.test(line))).toEqual([]);
   });
+});
+
+test("the escalation label lands and lifts with only the `repo` scope (#279, sad path)", () => {
+  // `gh pr edit` reads review requests' team and org fields, which need `read:org`: the replayed `gh` refuses it.
+  const gh = ghReplay(join(repoRoot, "tests/fixtures/recorded/github/autopilot/gh-merge-on-green.json"));
+  const env = { ...process.env, ...gh.env, GITHUB_REPOSITORY: "Anito-Systems-Solution/c-hub", OWNER: "owner" };
+  const result = spawnSync("node", [script], { cwd: repoRoot, encoding: "utf8", env });
+
+  expect(result.stdout).not.toContain('"level":"error"');
+  expect(result.status).toBe(0);
+  const writes = gh.calls().map((call) => call.args.join(" "));
+  expect(writes).not.toContainEqual(expect.stringMatching(/^pr edit /));
+  const labels = "repos/Anito-Systems-Solution/c-hub/issues";
+  expect(writes).toContain(`api -X POST ${labels}/301/labels -f labels[]=ready-for-human`);
+  expect(writes).toContain("pr comment 301 --repo Anito-Systems-Solution/c-hub --body-file -");
+  expect(writes).toContain(`api -X DELETE ${labels}/302/labels/ready-for-human`);
+});
+
+test("the merge token may push workflow files, so PRs that change them still merge (#237, sad path)", () => {
+  // The App holds `workflows: write`, but a token that names its permissions gets only those: without it GitHub
+  // refuses to merge or update any PR touching `.github/workflows/**` (HTTP 403).
+  const workflow = parse(readFileSync(join(repoRoot, ".github/workflows/merge-on-green.yml"), "utf8")) as {
+    jobs: Record<string, { steps: { id?: string; with?: Record<string, string> }[] }>;
+  };
+  const appToken = Object.values(workflow.jobs)
+    .flatMap((job) => job.steps)
+    .find((step) => step.id === "app-token");
+  expect(appToken?.with).toMatchObject({ "permission-workflows": "write" });
 });

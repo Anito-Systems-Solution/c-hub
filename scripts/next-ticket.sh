@@ -21,6 +21,11 @@ next=$(jq -r '.[]
 
 if [[ -n "$next" ]]; then
   echo "$next"
+  # Where the Ticket fits in the system map (#282). Fail-soft: a map that can't be read never hides the Ticket.
+  number=${next%% *}
+  component=$(node "$(dirname "$0")/map.mjs" show --ticket "${number#\#}" --json 2>/dev/null |
+    jq -r '"Map: \(.id) (\(.name)); `pnpm map \(.id)` for its Tickets, dependencies and paths"') || component=""
+  echo "${component:-Map: no component lists $number yet (pnpm map)}"
   exit 0
 fi
 

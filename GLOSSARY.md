@@ -116,6 +116,10 @@ _Avoid_: subagent config, persona
 The visual map of a codebase: its parts, files, routes and how they connect. It is the only visual chub has.
 _Avoid_: graph view, galaxy, floorplan (`docs/agents/architecture.md` is the "architecture map" of chub's own modules, not the Blueprint)
 
+**Map component**:
+One part of chub's own plan in the system map, `docs/agents/map.json`: its code paths, upstream source, **Tickets**, dependencies, ADRs and requirements. Its milestone, **Spec** and status come from its **Tickets** on GitHub. `pnpm map` lists them; the M4 **Blueprint** takes the map over (ADR 0032).
+_Avoid_: module (for a map entry), feature, area
+
 **Health check**:
 One rule that detects a known, common mistake and offers a ready-to-paste fix. It is a check, not an audit.
 _Avoid_: scan, lint (an "audit" is the whole-plan check in ADR 0029; a "finding" is one item in a report such as `retro-findings@1`)

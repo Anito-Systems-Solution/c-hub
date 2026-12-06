@@ -30,9 +30,11 @@ export function githubReader(from) {
   const repo = repoName();
   const once = (path) => {
     // --include keeps the status line, so a 404 can be told apart from a 500 or no answer at all (status 0).
+    // A page of 100 issues with their bodies passes the 1 MB default buffer, and a cut-off page isn't JSON.
     const result = spawnSync("gh", ["api", "--include", `repos/${repo}/${path}`], {
       encoding: "utf8",
       timeout: GITHUB_TIMEOUT_MS,
+      maxBuffer: 64 * 1024 * 1024,
     });
     const [head = "", ...rest] = (result.stdout ?? "").split(/\r?\n\r?\n/);
     const status = Number(/^HTTP\/\S+ (\d{3})/.exec(head)?.[1] ?? 0);

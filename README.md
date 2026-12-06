@@ -16,7 +16,7 @@ The repo also includes engineering Skills by Matt Pocock (MIT), from [mattpocock
 
 ## Status
 
-**In development.** Progress, what's next and what's in progress: the repo's Milestones and Issues, or `scripts/dev-status.sh`.
+**In development.** Progress, what's next and what's in progress: the [system map](https://anito-systems-solution.github.io/c-hub/) (what chub is made of and what's built, updated hourly), the repo's Milestones and Issues, or `scripts/dev-status.sh`.
 
 ## Start here
 

@@ -2,7 +2,7 @@
 
 Real responses from this repo (`Anito-Systems-Solution/c-hub`), recorded with `gh api` on 2026-12-05 and trimmed to the fields `scripts/autopilot.mjs` and `scripts/close-ticket.sh` read. Nothing in them is a token. Used by `tests/acceptance/M0/autopilot-build.test.ts` and `autopilot-loop.test.ts` (M0-15b's files below were recorded the same day and also cut to the fields `autopilot-caps.mjs`, `autopilot-select.mjs` and `autopilot-attempts.mjs` read; each issue `body` is cut to its `## Where the code goes` section).
 
-**Format.** `autopilot.mjs --from <file>`: one JSON object keyed by the path after `repos/{owner}/{repo}/` (query string included), each value `{"status": <http status>, "body": <response body>}`. `close-ticket.sh` with `GH_RECORDING=<file>`: keys are `gh` command lines without `gh` (bash patterns allowed), values the command's output.
+**Format.** `autopilot.mjs --from <file>`: one JSON object keyed by the path after `repos/{owner}/{repo}/` (query string included), each value `{"status": <http status>, "body": <response body>}`. `close-ticket.sh` with `GH_RECORDING=<file>`: keys are `gh` command lines without `gh` (bash patterns allowed), values the command's output. The `gh` replay (`tests/acceptance/M0/gh-replay.mjs`, for scripts that write through `gh`): keys are `gh` command lines without `gh` (a trailing `*` matches by prefix), values the command's stdout, or `{"exit": n, "stderr": "…"}` for a refused call.
 
 | File | Recorded from | Edited |
 |---|---|---|
@@ -42,3 +42,6 @@ Real responses from this repo (`Anito-Systems-Solution/c-hub`), recorded with `g
 | `sweep-sync-since.json` | `sweep-sync-merged.json` | #221's head SHA set to `5023dfa…`, a hand-built sync commit on the integration branch (#273); `compare/5a65862…...main` `ahead_by` 2 |
 | `names-bug-no-milestone.json` | `issues/188` (a `bug` with no milestone), the 404 from `issues/188/parent`, the two earliest open Specs and three open sub-issues of #1 | fields trimmed |
 | `names-bug-machinery.json` | `names-bug-no-milestone.json` | #188 given a `## Where the code goes` naming only machinery (scripts, an agent doc, a test); a copy #189 whose section also names `apps/server/src/main.ts` |
+| `sweep-sync-conflict.json` | `sweep-sync-open.json`; `pulls/274`, the real conflicting sync PR of #279 (head `sync/main-9f495da`, `dirty`, no labels) | #221 replaced by #274, its `state` kept `open` (it was closed by hand after the report) |
+| `gh-sweep-sync-conflict.json` | the `gh pr edit 274` refusal from dispatcher run 47556117881 (`read:org` missing on a `repo`-only token), `labels/ready-for-human` | the label POST answer is that label in a list (GitHub's documented response); the `gh pr comment` URL's comment id made up |
+| `gh-merge-on-green.json` | the same refusal and label | PRs #301 (`CONFLICTING`) and #302 (`ready-for-human`, 2 behind main) built by hand in `gh pr list --json` shape, with their compare, update-branch, comment and label answers |

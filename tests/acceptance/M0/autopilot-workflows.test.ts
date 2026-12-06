@@ -275,3 +275,17 @@ test("BUG-233/AC2 The bug-fixer agent preloads only skills it can load and deman
   for (const section of ["## Root cause analysis", "Why no gate caught it", "Regression test", "already-fixed:"])
     expect(body, section).toContain(section);
 });
+
+test("BUG-289/AC1 A headless build never ends its turn waiting on background work, and commits before review (sad path)", () => {
+  // Runs 47621234190 (#200) and 47621446065 (#281) did the work, started review agents in the background, ended
+  // their turn to wait and so lost everything uncommitted: "Claude produced no commits."
+  const build = (ticket().jobs["build"] as Job).steps;
+  const { claude_args: args, prompt } = (build.find((step) => step.id === "claude") as Step).with ?? {};
+  expect(String(args)).toMatch(/--disallowedTools [^\n]*ScheduleWakeup/);
+  expect(String(args)).toMatch(/--disallowedTools [^\n]*Monitor/);
+  const text = String(prompt);
+  expect(text).toContain("Never end your turn while work is still running");
+  expect(text.indexOf("Commit your work"), "work is committed before the review").toBeLessThan(
+    text.indexOf("/code-review"),
+  );
+});

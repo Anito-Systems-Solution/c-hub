@@ -32,6 +32,7 @@
     "stderr": "gh: refusing to allow a GitHub App to create or update workflow `.github/workflows/autopilot-ticket.yml` without `workflows` permission (HTTP 403)\n"
   },
   "api -X PUT repos/Anito-Systems-Solution/c-hub/pulls/232/update-branch *": "",
-  "pr edit * --repo Anito-Systems-Solution/c-hub *": "",
-  "pr comment * --repo Anito-Systems-Solution/c-hub *": ""
+  "pr comment * --repo Anito-Systems-Solution/c-hub *": "",
+  "api -X POST repos/Anito-Systems-Solution/c-hub/issues/*/labels -f *": "",
+  "api -X DELETE repos/Anito-Systems-Solution/c-hub/issues/*/labels/*": ""
 }
