@@ -29,7 +29,7 @@ Every Agent session on chub has a hard cap of about **150k tokens** of context (
 5. **Launch the next session yourself.** In T3 Code, call `t3_thread_launch` with this project and a short prompt: "Continue issue #N in Anito-Systems-Solution/c-hub. Read the latest `## Handoff` comment on #N, and docs/agents/working-on-tickets.md if #N is a Ticket. Stay under 150k tokens." AGENTS.md is loaded by itself, so no prompt or brief tells an agent to read it. Outside T3 Code, tell the owner the exact prompt to paste into a fresh session.
 6. **Stop.** Do no more work in the old session after launching the new one.
 
-The project settings also deny reads that only burn context or risk work: `pnpm-lock.yaml`, `.env*`, `node_modules/`, `dist/`, `coverage/`, plus `git push --force` and `git reset --hard`. Deny rules hold in every permission mode, bypass included.
+The project settings also deny reads that only burn context or risk work: `pnpm-lock.yaml`, `.env*`, `node_modules/`, `dist/`, `coverage/`, plus `git push --force` and `git reset --hard`. Deny rules hold in every permission mode, bypass included. They also turn off the `Artifact` and `Workflow` tools (plus `enableArtifact: false`), so chub sessions and their sub-agents don't carry them. Their definitions were about 14k of every turn's starting context (headless `/context`: 29.9k before, 15.6k after, #308). Chub work doesn't publish pages, and workflows run only when the owner asks for one.
 
 Finishing a Ticket works the same way without a Handoff comment: the closed Ticket's completion comment is the record, with the session's metrics record posted after it by `close-ticket.sh`, and the session chains to the next Ticket (`working-on-tickets.md`, step 9).
 
