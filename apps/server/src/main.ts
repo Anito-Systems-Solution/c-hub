@@ -33,8 +33,12 @@ function signInRoutes(config: ServerConfig, db: Database, logger: Logger) {
     people: new PgPersonStore(db),
     sessions: new PgSessionStore(db, () => new Date()),
   };
-  const publicUrl = config.publicUrl.replace(/\/$/, "");
-  return peopleRoutes({ deps, logger: logger.child({ feature: "people" }), publicUrl, github: config.github });
+  return peopleRoutes({
+    deps,
+    logger: logger.child({ feature: "people" }),
+    publicUrl: config.publicUrl,
+    github: config.github,
+  });
 }
 
 async function serve(config: ServerConfig, db: Database, logger: Logger): Promise<void> {

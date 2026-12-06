@@ -18,6 +18,7 @@ const schema = z.object({
 
 export interface ServerConfig {
   databaseUrl: string;
+  /** Without a trailing slash, so paths can be appended. */
   publicUrl: string;
   port: number;
   logLevel: LogLevel;
@@ -40,7 +41,7 @@ export function loadServerConfig(env: Readonly<Record<string, string | undefined
   const values = parsed.data;
   return {
     databaseUrl: values.DATABASE_URL,
-    publicUrl: values.CHUB_PUBLIC_URL,
+    publicUrl: values.CHUB_PUBLIC_URL.replace(/\/$/, ""),
     port: values.CHUB_PORT,
     logLevel: values.CHUB_LOG_LEVEL,
     masterKey: Buffer.from(values.CHUB_MASTER_KEY, "base64"),

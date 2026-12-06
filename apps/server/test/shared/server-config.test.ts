@@ -28,6 +28,9 @@ test("GitHub defaults to github.com, and its URLs lose a trailing slash", () => 
     CHUB_GITHUB_API_URL: "http://proxy:1/",
     CHUB_GITHUB_WEB_URL: "http://proxy:1/_web/",
   });
+  expect(loadServerConfig({ ...valid, CHUB_PUBLIC_URL: "https://chub.example/" }).publicUrl).toBe(
+    "https://chub.example",
+  );
   expect(proxied.github).toMatchObject({ apiUrl: "http://proxy:1", webUrl: "http://proxy:1/_web" });
 });
 
