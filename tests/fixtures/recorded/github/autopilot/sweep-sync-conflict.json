@@ -1,0 +1,132 @@
+{
+  "issues?state=open&labels=spec&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 2,
+        "id": 6808558005,
+        "title": "M1 Activity record: Spec",
+        "labels": [
+          {
+            "name": "spec"
+          }
+        ],
+        "milestone": {
+          "number": 2,
+          "title": "M1 Activity record"
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      },
+      {
+        "number": 1,
+        "id": 6808557039,
+        "title": "M0 Foundations: Spec",
+        "labels": [
+          {
+            "name": "spec"
+          }
+        ],
+        "milestone": {
+          "number": 1,
+          "title": "M0 Foundations"
+        },
+        "repository_url": "https://api.github.com/repos/Anito-Systems-Solution/c-hub"
+      }
+    ]
+  },
+  "issues?state=open&labels=in-progress&per_page=100": {
+    "status": 200,
+    "body": []
+  },
+  "issues?state=open&labels=ready-for-human&per_page=100": {
+    "status": 200,
+    "body": []
+  },
+  "actions/workflows/required.yml/runs?event=push&per_page=30": {
+    "status": 200,
+    "body": {
+      "total_count": 2,
+      "workflow_runs": [
+        {
+          "id": 47537424784,
+          "name": "required",
+          "path": ".github/workflows/required.yml",
+          "event": "push",
+          "status": "completed",
+          "conclusion": "success",
+          "head_branch": "milestone/M0-foundations",
+          "created_at": "2026-12-05T15:39:05Z",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47537424784"
+        },
+        {
+          "id": 47536564711,
+          "name": "required",
+          "path": ".github/workflows/required.yml",
+          "event": "push",
+          "status": "completed",
+          "conclusion": "success",
+          "head_branch": "main",
+          "created_at": "2026-12-05T15:30:16Z",
+          "html_url": "https://github.com/Anito-Systems-Solution/c-hub/actions/runs/47536564711"
+        }
+      ]
+    }
+  },
+  "compare/milestone/M0-foundations...main": {
+    "status": 200,
+    "body": {
+      "status": "ahead",
+      "ahead_by": 3,
+      "behind_by": 0,
+      "total_commits": 3
+    }
+  },
+  "issues/comments?since=2026-12-05T15:30:00.000Z&per_page=100": {
+    "status": 200,
+    "body": []
+  },
+  "pulls?state=open&per_page=100": {
+    "status": 200,
+    "body": [
+      {
+        "number": 274,
+        "title": "chore(sync): main into milestone/M0-foundations",
+        "state": "open",
+        "user": {
+          "login": "oryznai-ai",
+          "type": "User"
+        },
+        "head": {
+          "ref": "sync/main-9f495da",
+          "sha": "bd55895541eb40c176fa138526a3efe09b8efa2a"
+        },
+        "base": {
+          "ref": "milestone/M0-foundations"
+        },
+        "labels": []
+      }
+    ]
+  },
+  "pulls/274": {
+    "status": 200,
+    "body": {
+      "number": 274,
+      "title": "chore(sync): main into milestone/M0-foundations",
+      "state": "open",
+      "user": {
+        "login": "oryznai-ai",
+        "type": "User"
+      },
+      "head": {
+        "ref": "sync/main-9f495da",
+        "sha": "bd55895541eb40c176fa138526a3efe09b8efa2a"
+      },
+      "base": {
+        "ref": "milestone/M0-foundations"
+      },
+      "labels": [],
+      "mergeable_state": "dirty",
+      "updated_at": "2026-12-06T07:02:45Z"
+    }
+  }
+}
