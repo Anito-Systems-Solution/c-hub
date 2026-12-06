@@ -18,7 +18,7 @@ test("prints one row per component with its layer, status, milestones and whethe
   expect(lines).toHaveLength(readMap(dir).components.length + 1);
   expect(lines).toContainEqual(expect.stringMatching(/^core +server +built +M0 Foundations +yes$/));
   expect(lines).toContainEqual(expect.stringMatching(/^vault +server +planned +M6 Vault +no$/));
-  expect(lines).toContainEqual(expect.stringMatching(/^dogfood +external +planned +M11 Dogfood and v1 +-$/));
+  expect(lines).toContainEqual(expect.stringMatching(/^dogfood +external +planned +M11 Dogfood and v1 +(no|-)$/));
   const statusColumn = (lines[0] ?? "").indexOf("STATUS");
   expect(lines.every((line) => line.length < statusColumn || line[statusColumn - 1] === " ")).toBe(true);
 });

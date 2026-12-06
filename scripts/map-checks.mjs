@@ -98,8 +98,9 @@ function architecture({ map, architecture: rows }) {
   return [...fromMap, ...extra];
 }
 
-// A name's domain terms are its runs of Capitalised words after the first word ("Briefing and Work Item creation"
-// → "Work Item"), or the whole name when every word is Capitalised ("Learning Review", "Vault"). Acronyms and the
+// A name's domain terms are its runs of Capitalised words ("Briefing and Work Item creation" → "Work Item"). A run
+// that starts the name counts only with two or more words ("Eval Suite runner"; "Session capture" is plain English),
+// and a name that is all Capitalised is one term ("Vault"). Acronyms and the
 // product names below are not domain terms. A term may be plural.
 const PROPER_NOUNS = new Set(["GitHub", "PostgreSQL"]);
 const isCapitalised = (word) => /^[A-Z][a-z]+$/.test(word) && !PROPER_NOUNS.has(word);
@@ -109,15 +110,15 @@ export function domainTerms(name) {
   if (words.every(isCapitalised)) return [words.join(" ")];
   const runs = [];
   let run = [];
-  for (const word of [...words.slice(1), ""]) {
+  for (const word of [...words, ""]) {
     if (isCapitalised(word)) {
       run.push(word);
       continue;
     }
-    if (run.length > 0) runs.push(run.join(" "));
+    if (run.length > 0) runs.push(run);
     run = [];
   }
-  return runs;
+  return runs.filter((r) => r.length > 1 || r !== runs[0] || !isCapitalised(words[0] ?? "")).map((r) => r.join(" "));
 }
 
 function glossary({ map, glossary: terms }) {
