@@ -3,7 +3,7 @@ import { capabilities, describeEachSandbox, onlySandbox, reader, sandboxKinds } 
 import { cassettePath } from "./github/cassette.js";
 import { githubMode } from "./github/proxy-session.js";
 import { deliverWebhooks } from "./github/webhook-delivery.js";
-import { authorize } from "./github/oauth-authorize.js";
+import { authorize, signInAndAuthorise } from "./github/oauth-authorize.js";
 
 export { browser, waitForText } from "./browser.js";
 export { useChub, type Chub, type ChubDatabase, type ChubOptions } from "./chub-system.js";
@@ -30,6 +30,8 @@ export const github = {
   deliverWebhooks,
   /** The OAuth browser leg: chub's redirect to GitHub in, GitHub's callback URL (code and state) out. */
   authorize,
+  /** On a page at github.com's sign-in or authorize page (record and live): signs in and authorises the test App. */
+  signInAndAuthorise,
   describeEachSandbox,
   onlySandbox,
 };

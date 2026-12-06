@@ -1,4 +1,4 @@
-# The one chub image (ADR 0002): the server and its migrations on Node 22, run as a non-root user.
+# The one chub image (ADR 0002): the server, its migrations and the web app on Node 22, run as a non-root user.
 ARG NODE_IMAGE=node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
 
 FROM ${NODE_IMAGE} AS base
@@ -19,6 +19,8 @@ COPY tsconfig.base.json ./
 COPY packages/core packages/core
 COPY apps/server apps/server
 RUN pnpm exec tsc -b apps/server
+COPY apps/web apps/web
+RUN pnpm --filter @chub/web build
 
 FROM base AS production-deps
 RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter "@chub/server..."
@@ -35,6 +37,7 @@ COPY --from=build /app/packages/core/dist packages/core/dist
 COPY apps/server/package.json apps/server/
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY apps/server/migrations apps/server/migrations
+COPY --from=build /app/apps/web/dist/public apps/web/dist/public
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
