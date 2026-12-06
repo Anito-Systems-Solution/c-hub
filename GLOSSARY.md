@@ -26,6 +26,10 @@ _Avoid_: prod, dogfood server
 One codebase, meaning one GitHub repo, within a **Workspace**. Sessions, Work Items, the Blueprint and Health results all belong to a Project.
 _Avoid_: repo (in product language), app, workspace
 
+**Person**:
+A human who signs into chub with their GitHub account. People see only the Workspaces and Projects whose repos they can read.
+_Avoid_: user (in product language), member
+
 ## Agent activity
 
 **Session**:

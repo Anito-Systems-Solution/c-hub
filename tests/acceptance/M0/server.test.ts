@@ -11,6 +11,7 @@ const version = (JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")
 type LogLine = Record<string, unknown>;
 const withId = (lines: LogLine[], id: string | null) => lines.filter((line) => line.correlation_id === id);
 const errorLines = (lines: LogLine[]) => lines.filter((line) => line.level === "error");
+const shipped = ["0001_enable_extensions", "0002_create_people", "0003_create_sessions"];
 
 // This file stops its database (AC2), so it gets its own Postgres instead of the run's shared one.
 const system = () => useChub({ ownPostgres: true });
@@ -29,9 +30,7 @@ test("M0-05/AC1 Compose brings up a healthy server", async () => {
 
   const lines = await linesOf(chub, "the request's log line", (log) => withId(log, id).length > 0);
   expect(lines).toContainEqual(expect.objectContaining({ event: "server.started" }));
-  expect(lines).toContainEqual(
-    expect.objectContaining({ event: "db.migrated", migrations: ["0001_enable_extensions"] }),
-  );
+  expect(lines).toContainEqual(expect.objectContaining({ event: "db.migrated", migrations: shipped }));
   const [completed] = withId(lines, id);
   expect(completed).toMatchObject({ event: "http.request.completed", status: 200 });
   expect(typeof completed?.duration_ms).toBe("number");
@@ -55,7 +54,7 @@ test("M0-05/AC5 Migrations are forward-only and applied once", async () => {
   const migrated = (log: LogLine[]) => log.filter((line) => line.event === "db.migrated");
   const lines = await linesOf(chub, "the second db.migrated", (log) => migrated(log).length === 2);
   expect(migrated(lines)[1]).toMatchObject({ migrations: [] });
-  expect(chub.db.query("select name from kysely_migration")).toEqual([{ name: "0001_enable_extensions" }]);
+  expect(chub.db.query("select name from kysely_migration order by name")).toEqual(shipped.map((name) => ({ name })));
   expect(chub.db.query("select extname from pg_extension where extname in ('vector', 'pg_trgm') order by 1")).toEqual([
     { extname: "pg_trgm" },
     { extname: "vector" },
@@ -124,7 +123,7 @@ test("M0-05/AC3 An invalid configuration stops the server with a clear error", a
     expect.objectContaining({
       event: "config.invalid",
       error: expect.objectContaining({ code: "CHUB_E_CONFIG_INVALID" }) as unknown,
-      details: { variables: ["DATABASE_URL", "CHUB_PORT"] },
+      details: { variables: ["DATABASE_URL", "CHUB_PORT", "CHUB_GITHUB_CLIENT_ID", "CHUB_GITHUB_CLIENT_SECRET"] },
     }),
   ]);
   expect(output).not.toContain(TEST_SECRETS.masterKey);

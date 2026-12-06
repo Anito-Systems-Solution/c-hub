@@ -1,7 +1,9 @@
 // The acceptance harness (ADR 0011, verification.md): what scenarios in tests/acceptance/<milestone>/ import.
 import { capabilities, describeEachSandbox, onlySandbox, reader, sandboxKinds } from "./github/sandboxes.js";
+import { cassettePath } from "./github/cassette.js";
 import { githubMode } from "./github/proxy-session.js";
 import { deliverWebhooks } from "./github/webhook-delivery.js";
+import { authorize } from "./github/oauth-authorize.js";
 
 export { browser, waitForText } from "./browser.js";
 export { useChub, type Chub, type ChubDatabase, type ChubOptions } from "./chub-system.js";
@@ -23,7 +25,11 @@ export const github = {
   mode: githubMode,
   reader,
   capabilities,
+  /** Where a scenario's cassette lives: `tests/fixtures/recorded/github/<suite>/<kind>/<scenario-id>.json`. */
+  cassettePath,
   deliverWebhooks,
+  /** The OAuth browser leg: chub's redirect to GitHub in, GitHub's callback URL (code and state) out. */
+  authorize,
   describeEachSandbox,
   onlySandbox,
 };

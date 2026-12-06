@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@chub/core": "workspace:*",
+    "@fastify/cookie": "11.1.5",
+    "@octokit/request": "10.0.19",
     "fastify": "5.12.8",
     "kysely": "0.29.9",
     "pg": "8.23.1",

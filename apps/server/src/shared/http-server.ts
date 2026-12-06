@@ -4,6 +4,7 @@ import {
   errorRegistry,
   type Logger,
   newCorrelationId,
+  REDACTED,
   toErrorBody,
 } from "@chub/core";
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyRequest } from "fastify";
@@ -34,8 +35,20 @@ function statusOf(err: unknown): number {
   return err instanceof ChubError ? errorRegistry[err.code].httpStatus : 500;
 }
 
+/** Query parameters that carry a credential: the OAuth callback's code and state (M0-07a). */
+const secretQueryParameters = ["code", "state"];
+
+/** The request's path for a log line, with secret query values blanked. */
+function loggedPath(url: string): string {
+  const queryAt = url.indexOf("?");
+  if (queryAt === -1) return url;
+  const query = new URLSearchParams(url.slice(queryAt + 1));
+  for (const name of secretQueryParameters) if (query.has(name)) query.set(name, REDACTED);
+  return `${url.slice(0, queryAt)}?${query.toString()}`;
+}
+
 function requestFields(request: FastifyRequest): { method: string; path: string; correlation_id: string } {
-  return { method: request.method, path: request.url, correlation_id: request.id };
+  return { method: request.method, path: loggedPath(request.url), correlation_id: request.id };
 }
 
 /**

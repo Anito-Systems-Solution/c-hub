@@ -7,6 +7,8 @@ import { join, relative } from "node:path";
 import { expect, inject } from "vitest";
 import { linesFor, onFileEnd, onScenarioFailure, recordCorrelationId, repoRoot } from "./failure-bundle.js";
 import { docker, ensureRunStarted, startPostgres, type StartedRun } from "./run.js";
+import { oauthClientEnvironment } from "./github/oauth-authorize.js";
+import { githubMode } from "./github/proxy-session.js";
 import { useGithubProxy, type ReplayProxy } from "./github/replay-proxy.js";
 import { collectLogs, type LogText } from "./secret-leak-check.js";
 import { secretEnvironment } from "./test-secrets.js";
@@ -146,6 +148,7 @@ class ChubSystem implements Chub {
       CHUB_GITHUB_API_URL: this.github.containerUrls.api,
       CHUB_GITHUB_WEB_URL: this.github.containerUrls.web,
       ...secretEnvironment(),
+      ...oauthClientEnvironment(githubMode()),
       ...this.envOverrides,
     };
     const envArgs = Object.entries(env).flatMap(([key, value]) => ["-e", `${key}=${value}`]);

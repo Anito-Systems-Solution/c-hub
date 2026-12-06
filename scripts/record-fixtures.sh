@@ -16,8 +16,13 @@ if [[ -n "$scenario" && ! "$scenario" =~ ^M[0-9]+-[0-9]+[a-z]?[-/]AC[0-9]+$ ]]; 
   exit 2
 fi
 
+required=(TEST_APP_ID TEST_APP_PRIVATE_KEY READER_GITHUB_LOGIN READER_GITHUB_TOKEN SANDBOX_REPO SANDBOX_PERSONAL_REPO)
+# The auth suite signs into github.com in Playwright as the machine user and runs the test App's OAuth web flow.
+if [[ "$suite" == "auth" ]]; then
+  required+=(BOT_GITHUB_LOGIN BOT_GITHUB_PASSWORD BOT_GITHUB_TOTP_SECRET TEST_APP_CLIENT_ID TEST_APP_CLIENT_SECRET)
+fi
 missing=()
-for name in TEST_APP_ID TEST_APP_PRIVATE_KEY READER_GITHUB_LOGIN READER_GITHUB_TOKEN SANDBOX_REPO SANDBOX_PERSONAL_REPO; do
+for name in "${required[@]}"; do
   [[ -n "${!name:-}" ]] || missing+=("$name")
 done
 if ((${#missing[@]} > 0)); then

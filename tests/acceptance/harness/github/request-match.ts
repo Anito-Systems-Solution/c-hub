@@ -10,6 +10,8 @@ export const secretKeys: ReadonlySet<string> = new Set([
   "access_token",
   "refresh_token",
   "client_secret",
+  // Not a secret, but it differs between the test App (record) and replay, like the secret beside it.
+  "client_id",
   "code",
 ]);
 
