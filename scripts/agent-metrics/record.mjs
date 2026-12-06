@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // The autopilot's metrics record (#299, plan #297) and its `context_overrun` Signal (ADR 0028).
 //
-//   record   --execution-file <f> --issue <n> --run <id> [--effort <e>] [--step <s>] [--outcome <o>]
+//   record   --execution-file <f> --issue <n> --run <id> [--effort <e>] [--model <m>] [--step <s>] [--outcome <o>]
 //            stdout the `cost.json` record: the old fields (issue, run_id, effort, total_cost_usd, step) and the
-//            parser's metrics. An unreadable execution file still gives the old fields, with cost 0 (exit 0).
+//            parser's metrics. `model` is the one the build was started with (the model test, AE-12), else the
+//            first the transcript names. An unreadable execution file still gives the old fields, with cost 0 (exit 0).
 //   overrun  --record <cost.json> --ticket <ticket.md> --run-url <url>
 //            stdout the overrun comment when the peak passed 150k or the session compacted, else nothing (exit 0).
 import { readFileSync } from "node:fs";
@@ -16,8 +17,8 @@ export const CONTEXT_CAP = 150_000;
 export const OVERRUN_MARKER = "<!-- autopilot:context_overrun -->";
 
 /** The run's record. `total_cost_usd` stays the action's own figure, which old readers and the spend cap use. */
-export function autopilotRecord(executionFile, { issue, runId, effort, step, outcome }) {
-  const base = { issue, run_id: runId, ...(step ? { step } : {}), effort: effort ?? null };
+export function autopilotRecord(executionFile, { issue, runId, effort, model, step, outcome }) {
+  const base = { issue, run_id: runId, ...(step ? { step } : {}), effort: effort ?? null, model: model ?? null };
   let text;
   let metrics;
   try {
@@ -31,7 +32,7 @@ export function autopilotRecord(executionFile, { issue, runId, effort, step, out
     ...base,
     total_cost_usd: resultCost(text) ?? metrics.total.cost,
     schema: metrics.schema,
-    model: metrics.models[0] ?? null,
+    model: model ?? metrics.models[0] ?? null,
     models: metrics.models,
     start_context: metrics.context.start,
     peak_context: metrics.context.peak,
@@ -83,7 +84,7 @@ export function overrunComment(record, ticketText, runUrl) {
 
 const USAGE = [
   "Usage:",
-  "  node scripts/agent-metrics/record.mjs record --execution-file <f> --issue <n> --run <id> [--effort <e>] [--step <s>] [--outcome <o>]",
+  "  node scripts/agent-metrics/record.mjs record --execution-file <f> --issue <n> --run <id> [--effort <e>] [--model <m>] [--step <s>] [--outcome <o>]",
   "  node scripts/agent-metrics/record.mjs overrun --record <cost.json> --ticket <ticket.md> --run-url <url>",
   "",
 ].join("\n");
@@ -92,9 +93,9 @@ const COMMANDS = {
   record: {
     needs: ["execution-file", "issue", "run"],
     run: (values) => {
-      const { effort, step, outcome } = values;
+      const { effort, model, step, outcome } = values;
       const record = autopilotRecord(values["execution-file"], {
-        ...{ effort, step, outcome },
+        ...{ effort, model, step, outcome },
         issue: Number(values.issue),
         runId: values.run,
       });
@@ -110,7 +111,7 @@ const COMMANDS = {
   },
 };
 
-const OPTIONS = ["execution-file", "issue", "run", "effort", "step", "outcome", "record", "ticket", "run-url"];
+const OPTIONS = ["execution-file", "issue", "run", "effort", "model", "step", "outcome", "record", "ticket", "run-url"];
 
 function main(argv) {
   const [name, ...rest] = argv;

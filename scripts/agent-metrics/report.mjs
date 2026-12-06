@@ -45,6 +45,7 @@ export function weekFacts(all, { from, to, parking }) {
     ci: pick(all.ci),
     stops: { cap: 0, infra: pick(all.infra).length },
     bugs: pick(all.bugs).length,
+    bugRefs: pick(all.bugs).flatMap((bug) => bug.refs ?? []),
     parking,
   };
 }

@@ -143,6 +143,9 @@ function ciRuns(read, range) {
     });
 }
 
+/** The issue numbers a bug's body names (`#n`), so the model panel can tie a bug to the build it came from. */
+const issueRefs = (body) => [...new Set([...(body ?? "").matchAll(/(?<![\w/])#(\d+)\b/g)].map((m) => Number(m[1])))];
+
 /** #268's list right now: ticked and all items. */
 export function parkingSnapshot(read) {
   const body = ok(read(`issues/${PARKING_ISSUE}`), "parking issue").body ?? "";
@@ -172,7 +175,7 @@ export function collect(read, range) {
     })),
     ci: ciRuns(read, range),
     infra: markers.filter((m) => m.kind === "infra" && m.at >= range.since),
-    bugs: bugs.map((b) => ({ issue: b.number, at: b.created_at })),
+    bugs: bugs.map((b) => ({ issue: b.number, at: b.created_at, refs: issueRefs(b.body) })),
     parking: parkingSnapshot(read),
   };
 }

@@ -9,6 +9,7 @@
 //   ci       PR check runs of required.yml: { pr, first, conclusion, minutes }
 //   stops    { cap, infra }: dispatcher cap stops and infrastructure failures
 //   bugs     `bug` issues opened within 14 days of a merge
+//   bugRefs  the issue numbers those bugs name (`#n` in their body), for the model panel
 //   parking  { done, added }: #268 items ticked and items added
 //
 // Every metric (scorecard-stages.mjs) has a target and a status rule: green, amber, red, or "none" without samples.
@@ -111,17 +112,29 @@ function failedReasons(runs) {
     .sort((a, b) => b.dollars - a.dollars);
 }
 
-/** Autopilot builds by model, for the model-test panel (AE-12). */
-function byModel(runs) {
+/**
+ * Autopilot builds by model, for the model-test panel (AE-12, #309): what each costs per build and per merged Ticket,
+ * how many of its merged Tickets needed no retry, and how many bugs name a Ticket it built. The switch rule: Sonnet
+ * builds only if at least 30% cheaper per merged Ticket, within 10 points on first try, and not higher on bugs.
+ */
+function byModel({ runs, tickets, retries, bugRefs = [] }) {
   const models = [...new Set(runs.map((r) => r.model ?? "unknown"))];
+  const retried = new Set(retries.map((r) => r.issue));
   return models.map((model) => {
     const own = runs.filter((r) => (r.model ?? "unknown") === model);
+    const built = new Set(own.map((r) => r.issue));
+    const merged = tickets.filter((t) => t.by === "autopilot" && built.has(t.issue));
     const spend = sum(own.map(totalCost));
+    const perMerged = ratio(spend, merged.length);
     return {
       model,
       runs: own.length,
       perRun: cents(spend / own.length),
       failedShare: ratio(own.filter((r) => r.failed).length, own.length),
+      merged: merged.length,
+      perMerged: perMerged === null ? null : cents(perMerged),
+      firstTry: ratio(merged.filter((t) => !retried.has(t.issue)).length, merged.length),
+      bugs: bugRefs.filter((issue) => built.has(issue)).length,
     };
   });
 }
@@ -152,7 +165,7 @@ export function scorecard(input, { week, history = [] } = {}) {
     to: facts.to ?? null,
     total,
     buckets: money,
-    models: byModel(facts.runs),
+    models: byModel(facts),
     stages,
     nextToFix,
     history: kept,
