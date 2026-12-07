@@ -16,6 +16,12 @@ export interface StatusChange {
   previousStatus: WorkspaceStatus;
 }
 
+/** A Workspace with its active Projects, for reads. */
+export interface WorkspaceWithProjects {
+  workspace: Workspace;
+  projects: Project[];
+}
+
 export interface WorkspaceStore {
   /**
    * In one transaction: adds the Workspace (or makes it active again with this installation) and adds or reactivates
@@ -30,4 +36,10 @@ export interface WorkspaceStore {
   removeProjects(workspace: Workspace, githubRepoIds: readonly number[]): Promise<Project[]>;
   /** Sets the status; returns the change, or undefined when it already had it. */
   setStatus(workspace: Workspace, status: WorkspaceStatus): Promise<StatusChange | undefined>;
+  /** The Workspace with this id, if any. */
+  findById(id: string): Promise<Workspace | undefined>;
+  /** The Project with this id, if any, whatever its status. */
+  findProject(id: string): Promise<Project | undefined>;
+  /** Every active Workspace with its active Projects, oldest first. Callers filter by repo access. */
+  listActive(): Promise<WorkspaceWithProjects[]>;
 }

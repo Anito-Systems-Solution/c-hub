@@ -35,6 +35,12 @@ interface Tables {
     created_at: Generated<Date>;
     updated_at: ColumnType<Date, Date | undefined, Date>;
   };
+  repo_access_cache: {
+    person_id: string;
+    project_id: string;
+    level: string;
+    checked_at: Date;
+  };
   projects: {
     id: Generated<string>;
     workspace_id: string;

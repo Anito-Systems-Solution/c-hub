@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ChubError, createLogger, type Logger } from "@chub/core";
 import { createDatabase, type Database } from "./shared/database.pg.js";
-import { GithubAppIdentity, peopleRoutes, PgPersonStore, PgSessionStore } from "./people/index.js";
+import { GithubAppIdentity, peopleRoutes, personOfRequest, PgPersonStore, PgSessionStore } from "./people/index.js";
 import { GithubApp } from "./shared/github-app.github.js";
 import { githubWebhookRoute } from "./shared/github-webhook.route.js";
 import { PgWebhookDeliveries } from "./shared/webhook-deliveries.pg.js";
@@ -12,7 +12,15 @@ import { createHttpServer } from "./shared/http-server.js";
 import { loadServerConfig, type ServerConfig } from "./shared/server-config.js";
 import { migrateToLatest } from "./shared/sql-migrator.pg.js";
 import { webAppRoute } from "./shared/web-app.route.js";
-import { GithubInstallationRepos, PgWorkspaceStore, workspaceWebhookHandlers } from "./workspaces/index.js";
+import {
+  GithubInstallationRepos,
+  GithubProjectPermission,
+  PgAccessCache,
+  PgWorkspaceStore,
+  ProjectAccess,
+  workspaceRoutes,
+  workspaceWebhookHandlers,
+} from "./workspaces/index.js";
 
 const migrationsFolder = fileURLToPath(new URL("../migrations/", import.meta.url));
 const webAppFolder = fileURLToPath(new URL("../../web/dist/public/", import.meta.url));
@@ -33,12 +41,15 @@ function readConfig(logger: Logger): ServerConfig | undefined {
   }
 }
 
-function signInRoutes(config: ServerConfig, db: Database, logger: Logger) {
-  const deps = {
+function signInDependencies(config: ServerConfig, db: Database) {
+  return {
     github: new GithubAppIdentity(config.github),
     people: new PgPersonStore(db),
     sessions: new PgSessionStore(db, () => new Date()),
   };
+}
+
+function signInRoutes(config: ServerConfig, deps: ReturnType<typeof signInDependencies>, logger: Logger) {
   return peopleRoutes({
     deps,
     logger: logger.child({ feature: "people" }),
@@ -47,16 +58,32 @@ function signInRoutes(config: ServerConfig, db: Database, logger: Logger) {
   });
 }
 
-/** `POST /v1/github/webhooks`, with each feature's handlers registered by event name. */
-function webhookRoute(config: ServerConfig, db: Database, logger: Logger) {
-  const app = new GithubApp(
-    {
-      appId: config.github.appId,
-      privateKey: config.github.appPrivateKey,
-      apiUrl: config.github.apiUrl,
-    },
+function githubApp(config: ServerConfig, logger: Logger): GithubApp {
+  return new GithubApp(
+    { appId: config.github.appId, privateKey: config.github.appPrivateKey, apiUrl: config.github.apiUrl },
     logger.child({ feature: "workspaces" }),
   );
+}
+
+/** The Workspaces and Projects reads, every one behind the repo-access check. */
+function workspaceReadRoutes(
+  { db, app, people }: { db: Database; app: GithubApp; people: ReturnType<typeof signInDependencies> },
+  logger: Logger,
+) {
+  const store = new PgWorkspaceStore(db);
+  const access = new ProjectAccess({
+    permissions: new GithubProjectPermission(app),
+    cache: new PgAccessCache(db),
+    workspaces: store,
+    logger: logger.child({ feature: "workspaces" }),
+    now: () => new Date(),
+  });
+  return workspaceRoutes({ store, access, personOf: personOfRequest(people), appSlug: () => app.appSlug() });
+}
+
+/** `POST /v1/github/webhooks`, with each feature's handlers registered by event name. */
+function webhookRoute(config: ServerConfig, deps: { db: Database; app: GithubApp }, logger: Logger) {
+  const { db, app } = deps;
   const workspaces = { store: new PgWorkspaceStore(db), repos: new GithubInstallationRepos(app) };
   return githubWebhookRoute({
     secret: config.github.webhookSecret,
@@ -69,14 +96,17 @@ function webhookRoute(config: ServerConfig, db: Database, logger: Logger) {
 async function serve(config: ServerConfig, db: Database, logger: Logger): Promise<void> {
   await migrateToLatest(db, migrationsFolder, logger);
   const version = releaseVersion();
+  const people = signInDependencies(config, db);
+  const app = githubApp(config, logger);
   const server = createHttpServer({
     logger,
     now: () => performance.now(),
     routes: [
       healthzRoute({ db, logger, version }),
-      ...signInRoutes(config, db, logger),
+      ...signInRoutes(config, people, logger),
+      ...workspaceReadRoutes({ db, app, people }, logger),
       webAppRoute({ root: webAppFolder }),
-      webhookRoute(config, db, logger),
+      webhookRoute(config, { db, app }, logger),
     ],
   });
   const shutdown = (): void => {
