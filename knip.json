@@ -12,6 +12,7 @@
       "project": ["scripts/**", "tests/**/*.ts", "eslint-rules/**", "*.{js,ts,cjs}"],
       "commitlint": true
     },
+    "packages/cli": { "entry": ["src/index.ts"], "ignoreDependencies": ["ulid"] },
     "{apps,packages}/*": {}
   },
   "ignoreBinaries": ["actionlint", "uv"]

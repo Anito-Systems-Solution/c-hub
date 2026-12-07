@@ -27,6 +27,17 @@ The repo also includes engineering Skills by Matt Pocock (MIT), from [mattpocock
 - `docs/adr/`: decisions
 - `docs/research/`: facts about the upstream code
 
+## Install the CLI
+
+```sh
+npm i -g c-hub                                   # installs the `chub` command (Node 22 or newer)
+chub login --server https://chub.example.com     # prints a code and opens the browser to approve it
+chub status                                      # the server, who you are, and this repo's Workspace and Project
+chub logout                                      # removes the stored token
+```
+
+The token goes to the OS keychain; where there is none (a headless Linux box) it goes to `~/.chub/credentials.json` with mode 0600. Config and logs live in `~/.chub` (`CHUB_HOME` moves them); every error prints a correlation id and the log file to look in.
+
 ## Commands
 
 ```sh

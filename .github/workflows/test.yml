@@ -42,3 +42,20 @@ jobs:
       # Workspace packages resolve through their dist/ exports, so build them before the tests import them.
       - run: pnpm build
       - run: pnpm test
+
+  # GitHub's macOS runners have no Docker, so the real keychain is tested here, outside the acceptance suite.
+  keychain:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm vitest run --project unit packages/cli/test/shared/credential-store.test.ts

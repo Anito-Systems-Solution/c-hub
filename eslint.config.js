@@ -30,7 +30,7 @@ export default tseslint.config(
       parserOptions: {
         // A module's test/ sits outside its own tsconfig (rootDir is src), so it is checked with the root tsconfig.
         projectService: {
-          allowDefaultProject: ["{apps,packages}/*/test/*/*.test.ts"],
+          allowDefaultProject: ["{apps,packages}/*/test/*/*.test.ts", "packages/cli/tsup.config.ts"],
           defaultProject: "tsconfig.json",
           maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 1000,
         },
