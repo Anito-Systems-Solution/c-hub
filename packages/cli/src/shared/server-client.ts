@@ -83,7 +83,11 @@ export function createServerClient(options: { server: string; correlationId: str
           message: `Couldn't reach the chub server at ${server}.`,
           cause: err,
         });
-        options.logger.error("cli.request.failed", unreachable, { method, path, duration_ms: Date.now() - started });
+        options.logger.error("cli.request.failed", unreachable, {
+          method,
+          path: path.split("?")[0],
+          duration_ms: Date.now() - started,
+        });
         throw unreachable;
       }
       options.logger.info("cli.request.completed", {
