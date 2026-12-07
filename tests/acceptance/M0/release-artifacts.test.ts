@@ -102,7 +102,7 @@ function expectNpmJob(npm: Job): void {
 
 /** Every action pinned by SHA, and NPM_TOKEN only ever in an `env:` map. */
 function expectPinnedAndTokenInEnv(file: Workflow): void {
-  for (const step of Object.values(file.jobs).flatMap((job) => job.steps)) {
+  for (const step of Object.values(file.jobs).flatMap((job) => (job.steps as Step[] | undefined) ?? [])) {
     if (step.uses) expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
     expect(`${step.run ?? ""}${JSON.stringify(step.with ?? {})}${step.if ?? ""}`).not.toContain("secrets.NPM_TOKEN");
   }
