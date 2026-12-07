@@ -20,6 +20,26 @@ interface Tables {
     created_at: Date;
     last_seen_at: Date;
   };
+  device_authorizations: {
+    device_code_hash: string;
+    user_code: string;
+    machine_name: string;
+    status: string;
+    person_id: string | null;
+    interval_seconds: number;
+    created_at: Date;
+    expires_at: Date;
+    last_polled_at: Date | null;
+    decided_at: Date | null;
+  };
+  cli_tokens: {
+    id: Generated<string>;
+    token_hash: string;
+    person_id: string;
+    machine_name: string;
+    created_at: Date;
+    last_used_at: Date;
+  };
   webhook_deliveries: {
     delivery_id: string;
     event: string;

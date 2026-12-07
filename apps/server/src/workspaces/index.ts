@@ -10,6 +10,7 @@ import { type WorkspaceStore } from "./domain/workspace-store.port.js";
 import { getProjectRoute } from "./transport/get-project.route.js";
 import { installLinkRoute } from "./transport/install-link.route.js";
 import { listWorkspacesRoute } from "./transport/list-workspaces.route.js";
+import { resolveProjectRoute } from "./transport/resolve-project.route.js";
 import { installationRepositoriesWebhook } from "./transport/installation-repositories.webhook.js";
 import { installationWebhook } from "./transport/installation.webhook.js";
 
@@ -27,15 +28,21 @@ export function workspaceWebhookHandlers(deps: SyncDependencies, logger: Logger)
   };
 }
 
-/** What the read routes need: the stores, the access check, the install link and who is asking. */
+/** What the read routes need: the stores, the access check, the install link, who is asking and the logger. */
 export interface WorkspaceReadOptions {
   store: WorkspaceStore;
   access: ProjectAccess;
   personOf: (request: FastifyRequest) => Promise<Requester>;
   appSlug: () => Promise<string>;
+  logger: Logger;
 }
 
-/** `GET /v1/workspaces`, `GET /v1/projects/:id` and `GET /v1/github-app`. */
+/** `GET /v1/workspaces`, `GET /v1/projects/resolve`, `GET /v1/projects/:id` and `GET /v1/github-app`. */
 export function workspaceRoutes(options: WorkspaceReadOptions): RouteRegistration[] {
-  return [listWorkspacesRoute(options), getProjectRoute(options), installLinkRoute(options)];
+  return [
+    listWorkspacesRoute(options),
+    resolveProjectRoute(options),
+    getProjectRoute(options),
+    installLinkRoute(options),
+  ];
 }

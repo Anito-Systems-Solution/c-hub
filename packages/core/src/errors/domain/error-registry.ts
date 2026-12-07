@@ -51,6 +51,21 @@ export const errorRegistry = {
     message: "The webhook's X-Hub-Signature-256 is missing or wasn't made with chub's webhook secret.",
     hint: "Set the GitHub App's webhook secret to the server's CHUB_GITHUB_WEBHOOK_SECRET, then redeliver.",
   },
+  CHUB_E_DEVICE_CODE_EXPIRED: {
+    httpStatus: 400,
+    message: "This login code has expired or was already used.",
+    hint: "Run `chub login` again and approve the new code within 15 minutes.",
+  },
+  CHUB_E_DEVICE_CODE_DENIED: {
+    httpStatus: 400,
+    message: "This login was denied in the browser.",
+    hint: "Run `chub login` again and click Approve if it's your machine.",
+  },
+  CHUB_E_PROJECT_NOT_FOUND: {
+    httpStatus: 404,
+    message: "chub has no Project for this repo that you can read.",
+    hint: "Install the chub GitHub App on the repo's account or org and give it this repo, then try again.",
+  },
   CHUB_E_GRAPH_REPO_NOT_FOUND: {
     httpStatus: 422,
     message: "The path given to the graph worker isn't a git repository with a commit.",

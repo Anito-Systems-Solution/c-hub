@@ -11,6 +11,8 @@ test("clone URLs of the same repo give the same remote", () => {
     "https://github.com/octo/hello-world",
     "git@github.com:Octo/Hello-World.git",
     "ssh://git@github.com/octo/hello-world.git",
+    "ssh://git@github.com/octo/hello-world",
+    "github.com/Octo/Hello-World",
   ].map(canonicalRemote);
   expect(new Set(remotes)).toEqual(new Set(["github.com/octo/hello-world"]));
 });
