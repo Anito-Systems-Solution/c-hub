@@ -50,3 +50,13 @@ pnpm check:migrations --base main     # migrations stay append-only and expand/c
 ```
 
 The server reads `DATABASE_URL`, `CHUB_PUBLIC_URL`, `CHUB_MASTER_KEY` (32 bytes, base64), the GitHub App's OAuth client `CHUB_GITHUB_CLIENT_ID` and `CHUB_GITHUB_CLIENT_SECRET`, the App's `CHUB_GITHUB_APP_ID`, `CHUB_GITHUB_APP_PRIVATE_KEY` and `CHUB_GITHUB_WEBHOOK_SECRET` (its webhooks go to `POST /v1/github/webhooks`), and optionally `CHUB_PORT` (default 8080), `CHUB_LOG_LEVEL` (default `info`), `CHUB_GITHUB_API_URL` (default `https://api.github.com`) and `CHUB_GITHUB_WEB_URL` (default `https://github.com`). A bad value stops it with `CHUB_E_CONFIG_INVALID` naming the variables. `compose.yaml` sets dev-only values; never reuse its master key. Integration tests (`pnpm test`) need `DATABASE_URL` pointing at a Postgres 16 server with pgvector.
+
+Each release publishes the server image as `ghcr.io/anito-systems-solution/c-hub` (tags `<version>`, `<major>.<minor>` and `latest`, for `linux/amd64` and `linux/arm64`) and the CLI as `c-hub` on npm, at the same version. To run a released image instead of building one:
+
+```sh
+docker pull ghcr.io/anito-systems-solution/c-hub:0.0.1
+docker tag ghcr.io/anito-systems-solution/c-hub:0.0.1 chub-server:local
+docker compose up -d --wait --no-build
+```
+
+`scripts/release-artifacts.sh dry-run` builds and checks both artifacts without publishing, as every PR's `release-dry-run` check does.

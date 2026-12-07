@@ -32,6 +32,8 @@ COPY --from=production-deps /app/node_modules node_modules
 COPY --from=production-deps /app/packages/core/node_modules packages/core/node_modules
 COPY --from=production-deps /app/apps/server/node_modules apps/server/node_modules
 COPY package.json ./
+# The licences ship with the image (ADR 0025).
+COPY LICENSE NOTICE ./
 COPY packages/core/package.json packages/core/
 COPY --from=build /app/packages/core/dist packages/core/dist
 COPY apps/server/package.json apps/server/
