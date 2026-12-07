@@ -1,6 +1,6 @@
 import { ChubError } from "@chub/core";
 import { type Command } from "commander";
-import { runCommand } from "../../shared/run-command.js";
+import { notSignedIn, runCommand } from "../../shared/run-command.js";
 import { bodyOf, remoteErrorOf } from "../../shared/server-client.js";
 import { originRemote } from "../infra/git-remote.fs.js";
 
@@ -14,8 +14,6 @@ export function registerStatus(program: Command): void {
     .description("Show the server, who is signed in, and the Workspace and Project of this repo")
     .action(async () => {
       await runCommand("status", {}, async (context) => {
-        const notSignedIn = () =>
-          new ChubError("CHUB_E_NOT_LOGGED_IN", { message: "You're not signed in. Run `chub login --server <url>`." });
         const server = context.server;
         const stored = server === undefined ? undefined : context.store.read(server);
         if (server === undefined || stored === undefined) throw notSignedIn();

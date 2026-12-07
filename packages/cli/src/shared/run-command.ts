@@ -4,7 +4,7 @@ import { chubHome, readConfig } from "./cli-config.fs.js";
 import { openCliLogger } from "./cli-logger.fs.js";
 import { CredentialStore, loadKeychain } from "./credential-store.js";
 import { describeError, tildePath } from "./print-error.js";
-import { createServerClient, RemoteError, type ServerClient } from "./server-client.js";
+import { createServerClient, type ServerClient } from "./server-client.js";
 
 export interface CommandContext {
   correlationId: string;
@@ -18,17 +18,19 @@ export interface CommandContext {
   print(line: string): void;
 }
 
+/** CHUB_E_NOT_LOGGED_IN with the instruction a person needs. */
+export function notSignedIn(): ChubError {
+  return new ChubError("CHUB_E_NOT_LOGGED_IN", { message: "You're not signed in. Run `chub login --server <url>`." });
+}
+
 function contextOf(parts: Pick<CommandContext, "correlationId" | "logger" | "home" | "store" | "server">) {
   const { correlationId, server } = parts;
   const context: CommandContext = {
     ...parts,
     logger: parts.logger.child({ correlation_id: correlationId }),
     client() {
-      if (server === undefined)
-        throw new ChubError("CHUB_E_NOT_LOGGED_IN", {
-          message: "You're not signed in. Run `chub login --server <url>`.",
-        });
-      return createServerClient({ server, correlationId });
+      if (server === undefined) throw notSignedIn();
+      return createServerClient({ server, correlationId, logger: context.logger });
     },
     print: (line) => {
       process.stdout.write(`${line}\n`);
@@ -56,8 +58,7 @@ export async function runCommand(
     logger.info("cli.command.completed", { ...completed, duration_ms: Date.now() - started });
   } catch (err) {
     const printed = describeError(err, { correlationId, logPath: tildePath(path, process.env.HOME) });
-    if (!(err instanceof ChubError) && !(err instanceof RemoteError))
-      logger.error("cli.command.crashed", err, completed);
+    logger.error("cli.command.failed", err, { ...completed, error_code: printed.code });
     logger.info("cli.command.completed", { ...completed, duration_ms: Date.now() - started, error_code: printed.code });
     process.stderr.write(`${printed.lines.join("\n")}\n`);
     process.exitCode = 1;

@@ -1,5 +1,5 @@
 // Calls to the chub server: every request carries the command's correlation id and gives up after a timeout.
-import { ChubError, CORRELATION_ID_HEADER } from "@chub/core";
+import { ChubError, CORRELATION_ID_HEADER, type Logger } from "@chub/core";
 
 const REQUEST_TIMEOUT_MS = 8000;
 
@@ -61,34 +61,37 @@ export function bodyOf(reply: Reply): Record<string, unknown> {
   return asRecord(reply.body);
 }
 
-export function createServerClient(options: {
-  server: string;
-  correlationId: string;
-  fetchImpl?: typeof fetch;
-  timeoutMs?: number;
-}): ServerClient {
+export function createServerClient(options: { server: string; correlationId: string; logger: Logger }): ServerClient {
   const { server, correlationId } = options;
-  const send = options.fetchImpl ?? fetch;
   return {
     server,
     async request(method, path, { body, token } = {}) {
       const headers: Record<string, string> = { [CORRELATION_ID_HEADER]: correlationId };
       if (body !== undefined) headers["content-type"] = "application/json";
       if (token !== undefined) headers.authorization = `Bearer ${token}`;
+      const started = Date.now();
       let response: Response;
       try {
-        response = await send(`${server}${path}`, {
+        response = await fetch(`${server}${path}`, {
           method,
           headers,
           body: body === undefined ? null : JSON.stringify(body),
-          signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
       } catch (err) {
-        throw new ChubError("CHUB_E_SERVER_UNREACHABLE", {
+        const unreachable = new ChubError("CHUB_E_SERVER_UNREACHABLE", {
           message: `Couldn't reach the chub server at ${server}.`,
           cause: err,
         });
+        options.logger.error("cli.request.failed", unreachable, { method, path, duration_ms: Date.now() - started });
+        throw unreachable;
       }
+      options.logger.info("cli.request.completed", {
+        method,
+        path: path.split("?")[0],
+        status: response.status,
+        duration_ms: Date.now() - started,
+      });
       const answer: unknown = await response.json().catch(() => undefined);
       return { status: response.status, ok: response.ok, body: answer };
     },
