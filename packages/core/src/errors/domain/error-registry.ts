@@ -66,6 +66,21 @@ export const errorRegistry = {
     message: "chub has no Project for this repo that you can read.",
     hint: "Install the chub GitHub App on the repo's account or org and give it this repo, then try again.",
   },
+  CHUB_E_NOT_LOGGED_IN: {
+    httpStatus: 401,
+    message: "You're not signed in.",
+    hint: "Run `chub login --server <url>`, then try again.",
+  },
+  CHUB_E_SERVER_UNREACHABLE: {
+    httpStatus: 503,
+    message: "The chub server didn't answer.",
+    hint: "Check the server URL and your network, then try again.",
+  },
+  CHUB_E_NO_GIT_REMOTE: {
+    httpStatus: 400,
+    message: "This folder has no git remote named origin.",
+    hint: "Run `chub status` inside a clone whose `origin` remote points at GitHub.",
+  },
   CHUB_E_GRAPH_REPO_NOT_FOUND: {
     httpStatus: 422,
     message: "The path given to the graph worker isn't a git repository with a commit.",

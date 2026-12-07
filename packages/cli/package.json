@@ -3,12 +3,26 @@
   "version": "0.0.3",
   "type": "module",
   "bin": {
-    "chub": "./dist/main.js"
+    "chub": "dist/chub.js"
   },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
+  "dependencies": {
+    "@napi-rs/keyring": "2.1.2",
+    "commander": "15.1.0",
+    "pino": "10.4.0",
+    "ulid": "3.0.2"
+  },
+  "devDependencies": {
+    "@chub/core": "workspace:*",
+    "tsup": "9.0.0"
+  },
+  "files": [
+    "dist/chub.js"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "Apache-2.0",
+  "scripts": {
+    "prepack": "tsup"
   }
 }
