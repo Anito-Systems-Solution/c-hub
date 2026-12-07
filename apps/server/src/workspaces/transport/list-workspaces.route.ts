@@ -1,18 +1,12 @@
 import { type FastifyRequest } from "fastify";
 import { type RouteRegistration } from "../../shared/http-server.js";
-import { readableWorkspaces } from "../domain/readable-workspaces.js";
-import { type ProjectAccess, type Requester } from "../domain/repo-access.js";
-import { type WorkspaceStore } from "../domain/workspace-store.port.js";
+import { type ReadDependencies, readableWorkspaces } from "../domain/readable-workspaces.js";
 
-export interface ReadRouteOptions {
-  store: WorkspaceStore;
-  access: ProjectAccess;
-  /** The signed-in Person of the request, or throws CHUB_E_UNAUTHENTICATED. */
-  personOf: (request: FastifyRequest) => Promise<Requester>;
-}
+/** The signed-in Person of the request, or throws CHUB_E_UNAUTHENTICATED. */
+type PersonOf = (request: FastifyRequest) => Promise<{ id: string; login: string }>;
 
 /** `GET /v1/workspaces`: the Workspaces and Projects the signed-in Person can read on GitHub. */
-export function listWorkspacesRoute(options: ReadRouteOptions): RouteRegistration {
+export function listWorkspacesRoute(options: ReadDependencies & { personOf: PersonOf }): RouteRegistration {
   return (server) => {
     server.get("/v1/workspaces", async (request) => {
       const person = await options.personOf(request);

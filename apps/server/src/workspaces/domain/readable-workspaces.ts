@@ -3,6 +3,12 @@ import { type Project } from "./project.js";
 import { type ProjectAccess, type Requester } from "./repo-access.js";
 import { type WorkspaceStore, type WorkspaceWithProjects } from "./workspace-store.port.js";
 
+/** What the reads need: the store and the access check every read goes through. */
+export interface ReadDependencies {
+  store: WorkspaceStore;
+  access: ProjectAccess;
+}
+
 /** The Workspaces and Projects this Person can read on GitHub; a Workspace with none of them isn't listed. */
 export async function readableWorkspaces(
   deps: { store: Pick<WorkspaceStore, "listActive">; access: ProjectAccess },
