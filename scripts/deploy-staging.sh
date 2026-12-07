@@ -291,7 +291,7 @@ apply() {
   file="predeploy-${previous_version:-none}-$ts.dump"
   echo "previous_version: ${previous_version:-none}"
   echo "snapshot_file: $file"
-  print_plan "$version" >/dev/null
+  print_plan "$version"
   log info deploy.started version "$version" previous_version "${previous_version:-}" snapshot_file "$file"
   env_id=$(jq -r --arg project "$DOKPLOY_PROJECT_ID" '[.project_all.body[] | select(.projectId == $project)][0].environments[0].environmentId // empty' <<<"$state")
   for step in "${steps[@]}"; do
