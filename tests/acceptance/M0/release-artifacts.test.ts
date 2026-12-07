@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, onTestFinished, test } from "vitest";
 import { parse } from "yaml";
 import { useChub } from "../harness/index.js";
 import { jsonLines, outputTail, repoRoot, type CommandResult } from "./repo-fixture.js";
@@ -59,7 +59,8 @@ function tarball(dir: string, options: { version: string; files: string[] }): st
   return file;
 }
 
-const noJob: Job = { steps: [] };
+/** A missing job, so the assertions below fail on its fields instead of throwing. */
+const missingJob: Job = { steps: [] };
 const runsScript = (job: Job, subcommand: string): Step | undefined =>
   job.steps.find((step) => step.run?.includes(`scripts/release-artifacts.sh ${subcommand}`) === true);
 
@@ -119,8 +120,8 @@ test("M0-10/AC1 the release job publishes the right things, wired correctly", ()
     tag_name: "${{ steps.release.outputs.tag_name }}",
     version: "${{ steps.release.outputs.version }}",
   });
-  const image = release.jobs["publish-image"] ?? noJob;
-  const npm = release.jobs["publish-npm"] ?? noJob;
+  const image = release.jobs["publish-image"] ?? missingJob;
+  const npm = release.jobs["publish-npm"] ?? missingJob;
   expectGatedOnRelease(image);
   expectGatedOnRelease(npm);
   expectImageJob(image);
@@ -137,16 +138,11 @@ test("M0-10/AC1 the release job publishes the right things, wired correctly", ()
 
 // AC2 and AC4 share one dry run: it builds the image (or reuses CI's `CHUB_IMAGE`, built from this same tree) and packs.
 let dryRun: CommandResult;
-const work = mkdtempSync(join(tmpdir(), "chub-release-"));
 
 beforeAll(() => {
   const image = process.env.CHUB_IMAGE;
   dryRun = script(image ? ["dry-run", "--image", image] : ["dry-run"]);
 }, 600_000);
-
-afterAll(() => {
-  rmSync(work, { recursive: true, force: true });
-});
 
 test("M0-10/AC2 the dry run builds the real image and the real tarball", () => {
   expect(dryRun.status, outputTail(dryRun)).toBe(0);
@@ -165,6 +161,10 @@ test("M0-10/AC2 the dry run builds the real image and the real tarball", () => {
 });
 
 test("M0-10/AC3 a version mismatch blocks publishing", () => {
+  const work = mkdtempSync(join(tmpdir(), "chub-release-"));
+  onTestFinished(() => {
+    rmSync(work, { recursive: true, force: true });
+  });
   const stale = tarball(work, { version: "0.0.3", files: ["LICENSE", "NOTICE"] });
   const mismatch = script(["verify", "--version", "0.0.4", "--tarball", stale]);
   expect(mismatch.status, outputTail(mismatch)).toBe(1);

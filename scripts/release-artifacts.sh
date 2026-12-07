@@ -8,6 +8,8 @@
 #   scripts/release-artifacts.sh publish-image --image <ref> --version <v> [--digest <sha256:…>]
 #   scripts/release-artifacts.sh publish-npm --version <v>          NPM_TOKEN set: token; unset: trusted publishing (OIDC)
 set -euo pipefail
+# Paths given as arguments are relative to where the script was run from.
+caller_dir=$PWD
 cd "$(dirname "$0")/.."
 
 # The licence files that ship in both artifacts (ADR 0025).
@@ -38,7 +40,12 @@ fail() {
 }
 
 usage() {
-  sed -n '5,9p' "$0" | sed 's/^# \{0,1\}//' >&2
+  cat >&2 <<'USAGE'
+usage: scripts/release-artifacts.sh dry-run [--image <ref>]
+       scripts/release-artifacts.sh verify --version <v> --tarball <file> [--image <ref>]
+       scripts/release-artifacts.sh publish-image --image <ref> --version <v> [--digest <sha256:…>]
+       scripts/release-artifacts.sh publish-npm --version <v>
+USAGE
   exit 2
 }
 
@@ -62,20 +69,29 @@ trap cleanup EXIT
 # (Globals, not `$(…)`: a failure's log line must reach stdout, not a variable.)
 pack_cli() {
   cp "${licence_files[@]}" packages/cli/
-  pnpm --filter c-hub pack --pack-destination "$work_dir" >&2
+  pnpm --filter c-hub pack --pack-destination "$work_dir" >&2 || fail release.pack_failed directory "$work_dir"
   for file in "${licence_files[@]}"; do rm -f "packages/cli/$file"; done
   local tarballs=("$work_dir"/c-hub-*.tgz)
   [[ -f "${tarballs[0]}" ]] || fail release.pack_failed directory "$work_dir"
   tarball="${tarballs[0]}"
 }
 
-# verify_tarball <version> <tarball>: the tarball is at the release version and ships the licence files.
+# verify_tarball <version> <tarball>: the tarball is at the release version, installs on its own (no `workspace:`
+# dependencies) and ships the licence files.
 verify_tarball() {
   local version="$1" tarball="$2"
-  local tarball_version
-  tarball_version=$(tar -xzOf "$tarball" package/package.json | node -e 'console.log(JSON.parse(require("fs").readFileSync(0)).version)')
+  local manifest tarball_version workspace_dependencies
+  manifest=$(tar -xzOf "$tarball" package/package.json) || fail release.tarball_unreadable tarball "$tarball"
+  tarball_version=$(node -e 'console.log(JSON.parse(process.argv[1]).version)' "$manifest")
   if [[ "$tarball_version" != "$version" ]]; then
     fail release.version_mismatch artifact tarball tarball "$tarball" tarball_version "$tarball_version" release_version "$version"
+  fi
+  workspace_dependencies=$(node -e '
+    const dependencies = Object.entries(JSON.parse(process.argv[1]).dependencies ?? {});
+    console.log(JSON.stringify(dependencies.filter(([, range]) => range.startsWith("workspace:")).map(([name]) => name)));
+  ' "$manifest")
+  if [[ "$workspace_dependencies" != "[]" ]]; then
+    fail release.not_self_contained tarball "$tarball" dependencies:json "$workspace_dependencies"
   fi
   local listing missing=()
   listing=$(tar -tzf "$tarball")
@@ -94,9 +110,9 @@ verify_image() {
   report=$(docker run --rm "$image" node -e '
     const { existsSync } = require("fs");
     const version = require("/app/package.json").version;
-    const missing = ["LICENSE", "NOTICE"].filter((file) => !existsSync(`/app/${file}`));
+    const missing = process.argv.slice(1).filter((file) => !existsSync(`/app/${file}`));
     console.log(JSON.stringify({ version, missing }));
-  ') || fail release.image_run_failed image "$image"
+  ' "${licence_files[@]}") || fail release.image_run_failed image "$image"
   local image_version missing
   image_version=$(node -e 'console.log(JSON.parse(process.argv[1]).version)' "$report")
   missing=$(node -e 'console.log(JSON.stringify(JSON.parse(process.argv[1]).missing))' "$report")
@@ -120,6 +136,7 @@ npm_dry_run() {
   files=$(node -e '
     const lines = process.argv[1].split("\n");
     const start = lines.findIndex((line) => line.includes("Tarball Contents"));
+    if (start === -1) { console.log("[]"); process.exit(0); }
     const end = lines.findIndex((line, index) => index > start && line.includes("Tarball Details"));
     const files = lines.slice(start + 1, end).map((line) => line.trim().split(/\s+/).at(-1));
     console.log(JSON.stringify(files));
@@ -140,7 +157,7 @@ dry_run() {
   if [[ -n "$image" ]]; then
     docker tag "$image" "$tagged"
   else
-    DOCKER_BUILDKIT=1 docker build --platform linux/amd64 -t "$tagged" . >&2
+    DOCKER_BUILDKIT=1 docker build --platform linux/amd64 -t "$tagged" . >&2 || fail release.image_build_failed image "$tagged"
   fi
   verify_image "$version" "$tagged"
 
@@ -161,7 +178,7 @@ verify() {
   while (($# > 0)); do
     case "$1" in
       --version) version="${2:?--version needs a value}"; shift 2 ;;
-      --tarball) tarball="${2:?--tarball needs a value}"; shift 2 ;;
+      --tarball) tarball=$(cd "$caller_dir" && realpath -- "${2:?--tarball needs a value}"); shift 2 ;;
       --image) image="${2:?--image needs a value}"; shift 2 ;;
       *) usage ;;
     esac
@@ -215,8 +232,8 @@ publish_npm() {
   npm_version=$(npm -v)
   node -e '
     const [have, need] = process.argv.slice(1).map((v) => v.split(".").map(Number));
-    const older = have.findIndex((part, i) => part !== need[i]);
-    process.exit(older === -1 || have[older] > need[older] ? 0 : 1);
+    const firstDifference = have.findIndex((part, i) => part !== need[i]);
+    process.exit(firstDifference === -1 || have[firstDifference] > need[firstDifference] ? 0 : 1);
   ' "$npm_version" "$npm_minimum" || fail release.npm_too_old npm_version "$npm_version" minimum "$npm_minimum"
 
   local tarball
