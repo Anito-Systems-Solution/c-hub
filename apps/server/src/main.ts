@@ -3,7 +3,15 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ChubError, createLogger, type Logger } from "@chub/core";
 import { createDatabase, type Database } from "./shared/database.pg.js";
-import { GithubAppIdentity, peopleRoutes, personOfRequest, PgPersonStore, PgSessionStore } from "./people/index.js";
+import {
+  GithubAppIdentity,
+  peopleRoutes,
+  personOfRequest,
+  PgCliTokenStore,
+  PgDeviceStore,
+  PgPersonStore,
+  PgSessionStore,
+} from "./people/index.js";
 import { GithubApp } from "./shared/github-app.github.js";
 import { githubWebhookRoute } from "./shared/github-webhook.route.js";
 import { PgWebhookDeliveries } from "./shared/webhook-deliveries.pg.js";
@@ -46,6 +54,8 @@ function signInDependencies(config: ServerConfig, db: Database) {
     github: new GithubAppIdentity(config.github),
     people: new PgPersonStore(db),
     sessions: new PgSessionStore(db, () => new Date()),
+    devices: new PgDeviceStore(db),
+    tokens: new PgCliTokenStore(db, () => new Date()),
   };
 }
 
@@ -55,6 +65,7 @@ function signInRoutes(config: ServerConfig, deps: ReturnType<typeof signInDepend
     logger: logger.child({ feature: "people" }),
     publicUrl: config.publicUrl,
     github: config.github,
+    now: () => new Date(),
   });
 }
 
@@ -71,14 +82,22 @@ function workspaceReadRoutes(
   logger: Logger,
 ) {
   const store = new PgWorkspaceStore(db);
+  const workspacesLogger = logger.child({ feature: "workspaces" });
+  const peopleLogger = logger.child({ feature: "people" });
   const access = new ProjectAccess({
     permissions: new GithubProjectPermission(app),
     cache: new PgAccessCache(db),
     workspaces: store,
-    logger: logger.child({ feature: "workspaces" }),
+    logger: workspacesLogger,
     now: () => new Date(),
   });
-  return workspaceRoutes({ store, access, personOf: personOfRequest(people), appSlug: () => app.appSlug() });
+  return workspaceRoutes({
+    store,
+    access,
+    personOf: personOfRequest(people, peopleLogger),
+    appSlug: () => app.appSlug(),
+    logger: workspacesLogger,
+  });
 }
 
 /** `POST /v1/github/webhooks`, with each feature's handlers registered by event name. */

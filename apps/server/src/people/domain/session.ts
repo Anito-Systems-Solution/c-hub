@@ -1,4 +1,5 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
+import { sha256Hex } from "./secret-hash.js";
 
 const hour = 60 * 60 * 1000;
 /** Sliding expiry: a session nobody used for 30 days is gone. */
@@ -17,7 +18,7 @@ export interface SignInSession {
 }
 
 export function hashSessionId(id: string): string {
-  return createHash("sha256").update(id).digest("hex");
+  return sha256Hex(id);
 }
 
 /** A random 32-byte session id for the cookie, and the hash that is stored. */

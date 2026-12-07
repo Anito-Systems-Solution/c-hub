@@ -1,6 +1,8 @@
 import { ChubError } from "@chub/core";
+import { canonicalRemote } from "./canonical-remote.js";
 import { type Project } from "./project.js";
 import { type ProjectAccess, type Requester } from "./repo-access.js";
+import { type Workspace } from "./workspace.js";
 import { type WorkspaceStore, type WorkspaceWithProjects } from "./workspace-store.port.js";
 
 /** What the reads need: the store and the access check every read goes through. */
@@ -34,4 +36,23 @@ export async function readableProject(
   const project = uuid.test(id) ? await deps.store.findProject(id) : undefined;
   if (project === undefined || !(await deps.access.canRead(person, project))) throw new ChubError("CHUB_E_NOT_FOUND");
   return project;
+}
+
+/**
+ * The Workspace and Project a git remote (any form canonical-remote.ts reads) names, if this Person can read it;
+ * CHUB_E_PROJECT_NOT_FOUND otherwise, so an unknown and a hidden repo look alike.
+ */
+export async function resolvedProject(
+  deps: { store: Pick<WorkspaceStore, "listActive">; access: ProjectAccess },
+  person: Requester,
+  remote: string,
+): Promise<{ workspace: Workspace; project: Project }> {
+  const wanted = canonicalRemote(remote);
+  for (const { workspace, projects } of await deps.store.listActive()) {
+    const project = projects.find((candidate) => candidate.remote === wanted);
+    if (project !== undefined && (await deps.access.canRead(person, project))) return { workspace, project };
+  }
+  throw new ChubError("CHUB_E_PROJECT_NOT_FOUND", {
+    hint: `Install the chub GitHub App on ${wanted.replace(/^github\.com\//, "")}'s account or org and give it this repo, then try again.`,
+  });
 }

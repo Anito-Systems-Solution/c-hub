@@ -1,8 +1,9 @@
 import { ChubError } from "@chub/core";
 
-// `owner/repo`, `https://github.com/owner/repo(.git)`, `git@github.com:owner/repo(.git)` or `ssh://git@github.com/…`.
+// `owner/repo`, `github.com/owner/repo`, `https://github.com/owner/repo(.git)`, `git@github.com:owner/repo(.git)` or `ssh://git@github.com/…`.
 const shapes = [
   /^(?<path>[^/:@\s]+\/[^/:@\s]+)$/,
+  /^github\.com\/(?<path>[^/:@\s]+\/[^/:@\s]+)$/i,
   /^https?:\/\/(?:[^@/]+@)?github\.com\/(?<path>[^/\s]+\/[^/\s]+?)\/?$/i,
   /^git@github\.com:(?<path>[^/\s]+\/[^/\s]+)$/i,
   /^ssh:\/\/git@github\.com\/(?<path>[^/\s]+\/[^/\s]+)$/i,

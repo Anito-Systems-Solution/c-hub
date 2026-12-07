@@ -1,3 +1,5 @@
+import { type CliTokenStore } from "./cli-token-store.port.js";
+import { hashCliToken, isCliTokenShaped } from "./cli-token.js";
 import { type Person } from "./person.js";
 import { type GithubIdentity } from "./github-identity.port.js";
 import { type PersonStore } from "./person-store.port.js";
@@ -26,6 +28,16 @@ export async function signedInPerson(
   if (sessionId === undefined || sessionId === "") return undefined;
   const session = await deps.sessions.lookUp(hashSessionId(sessionId));
   return session === undefined ? undefined : deps.people.findById(session.personId);
+}
+
+/** The Person a CLI token belongs to, or undefined when it's malformed or unknown. */
+export async function cliTokenPerson(
+  deps: { people: PersonStore; tokens: CliTokenStore },
+  token: string,
+): Promise<Person | undefined> {
+  if (!isCliTokenShaped(token)) return undefined;
+  const found = await deps.tokens.lookUp(hashCliToken(token));
+  return found === undefined ? undefined : deps.people.findById(found.personId);
 }
 
 /** Ends the session the cookie names, returning the Person it belonged to, if any. */

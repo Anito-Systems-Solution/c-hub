@@ -25,3 +25,24 @@ export async function signOut(): Promise<void> {
 export function signInHref(returnTo: string): string {
   return `/auth/github/login?return_to=${encodeURIComponent(returnTo)}`;
 }
+
+/** A CLI waiting for approval (`GET /v1/auth/device?code=`): its approval code and the machine it runs on. */
+export interface DeviceRequest {
+  user_code: string;
+  machine_name: string;
+}
+
+/** The pending device login this approval code names; an expired or used code throws CHUB_E_DEVICE_CODE_EXPIRED. */
+export async function fetchDeviceRequest(approvalCode: string): Promise<DeviceRequest> {
+  const response = await callApi(`/v1/auth/device?code=${encodeURIComponent(approvalCode)}`);
+  return (await response.json()) as DeviceRequest;
+}
+
+/** Approves or denies the CLI waiting with this approval code. */
+export async function decideDevice(approvalCode: string, decision: "approve" | "deny"): Promise<void> {
+  await callApi(`/v1/auth/device/${decision}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ user_code: approvalCode }),
+  });
+}

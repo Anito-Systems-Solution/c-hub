@@ -16,6 +16,8 @@ const shipped = [
   "0005_create_workspaces",
   "0006_create_projects",
   "0007_create_repo_access_cache",
+  "0008_create_device_authorizations",
+  "0009_create_cli_tokens",
 ];
 
 async function migrationNames(): Promise<string[]> {
