@@ -16,12 +16,22 @@
     "tsup": "9.0.0"
   },
   "files": [
-    "dist/chub.js"
+    "dist/chub.js",
+    "LICENSE",
+    "NOTICE"
   ],
   "engines": {
     "node": ">=22"
   },
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Anito-Systems-Solution/c-hub.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "prepack": "tsup"
   }
