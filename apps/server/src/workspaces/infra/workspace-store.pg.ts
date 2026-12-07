@@ -1,7 +1,12 @@
 import { ChubError } from "@chub/core";
 import { type Database, type Executor } from "../../shared/database.pg.js";
 import { type GithubRepo, type Project, type ProjectStatus } from "../domain/project.js";
-import { type InstallResult, type StatusChange, type WorkspaceStore } from "../domain/workspace-store.port.js";
+import {
+  type InstallResult,
+  type StatusChange,
+  type WorkspaceStore,
+  type WorkspaceWithProjects,
+} from "../domain/workspace-store.port.js";
 import { type Installation, type Workspace, type WorkspaceStatus } from "../domain/workspace.js";
 
 const workspaceColumns = [
@@ -90,6 +95,42 @@ export class PgWorkspaceStore implements WorkspaceStore {
       .where("installation_id", "=", String(installationId))
       .executeTakeFirst();
     return row === undefined ? undefined : toWorkspace(row);
+  }
+
+  async findById(id: string): Promise<Workspace | undefined> {
+    const row = await this.db.selectFrom("workspaces").select(workspaceColumns).where("id", "=", id).executeTakeFirst();
+    return row === undefined ? undefined : toWorkspace(row);
+  }
+
+  async findProject(id: string): Promise<Project | undefined> {
+    const row = await this.db.selectFrom("projects").select(projectColumns).where("id", "=", id).executeTakeFirst();
+    return row === undefined ? undefined : toProject(row);
+  }
+
+  async listActive(): Promise<WorkspaceWithProjects[]> {
+    const workspaces = await this.db
+      .selectFrom("workspaces")
+      .select(workspaceColumns)
+      .where("status", "=", "active")
+      .orderBy("created_at")
+      .orderBy("id")
+      .execute();
+    if (workspaces.length === 0) return [];
+    const projects = await this.db
+      .selectFrom("projects")
+      .select(projectColumns)
+      .where("status", "=", "active")
+      .where(
+        "workspace_id",
+        "in",
+        workspaces.map((row) => row.id),
+      )
+      .orderBy("remote")
+      .execute();
+    return workspaces.map((row) => ({
+      workspace: toWorkspace(row),
+      projects: projects.filter((project) => project.workspace_id === row.id).map(toProject),
+    }));
   }
 
   addProjects(workspace: Workspace, repos: readonly GithubRepo[]): Promise<Project[]> {

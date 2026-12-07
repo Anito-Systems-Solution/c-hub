@@ -80,6 +80,23 @@ export class GithubApp {
     this.auth = createAppAuth({ appId: credentials.appId, privateKey: credentials.privateKey, request: this.request });
   }
 
+  private slug: Promise<string> | undefined;
+
+  /** The App's URL slug from `GET /app`, read once and kept; a failed read isn't kept. */
+  appSlug(): Promise<string> {
+    this.slug ??= this.readSlug().catch((err: unknown) => {
+      this.slug = undefined;
+      throw err;
+    });
+    return this.slug;
+  }
+
+  private async readSlug(): Promise<string> {
+    const { token } = await this.auth({ type: "app" });
+    const response = await this.request("GET /app", { headers: { authorization: `bearer ${token}` } });
+    return (response.data as { slug: string }).slug;
+  }
+
   /** A `request` authenticated as the installation, with a fresh or cached installation token. */
   async forInstallation(installationId: number): Promise<GithubRequest> {
     const { token } = await this.auth({ type: "installation", installationId });

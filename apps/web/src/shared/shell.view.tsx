@@ -43,6 +43,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <>
       <header>
         <span className="name">chub</span>
+        <a href="/workspaces">Workspaces</a>
         {who.kind === "signed-out" && <a href={signInHref(currentPath())}>Sign in with GitHub</a>}
         {who.kind === "signed-in" && <SignedInPersonView person={who.person} onSignOut={onSignOut} />}
       </header>

@@ -18,6 +18,7 @@ const shipped = [
   "0004_create_webhook_deliveries",
   "0005_create_workspaces",
   "0006_create_projects",
+  "0007_create_repo_access_cache",
 ];
 
 // This file stops its database (AC2), so it gets its own Postgres instead of the run's shared one.

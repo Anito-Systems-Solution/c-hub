@@ -15,6 +15,7 @@ const shipped = [
   "0004_create_webhook_deliveries",
   "0005_create_workspaces",
   "0006_create_projects",
+  "0007_create_repo_access_cache",
 ];
 
 async function migrationNames(): Promise<string[]> {
