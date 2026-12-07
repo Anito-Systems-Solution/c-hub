@@ -9,7 +9,13 @@ type Step =
   | { kind: "confirm"; request: DeviceRequest }
   | { kind: "done"; decision: "approve" | "deny" };
 
-const codeInUrl = () => new URLSearchParams(window.location.search).get("code") ?? "";
+/** Kept across sign-in in this tab, so the code never travels in `return_to`, where request logs would show it. */
+const storedCodeKey = "chub_device_code";
+
+/** The code from `verification_uri_complete`, or the one kept while the Person signed in. */
+function codeToConfirm(): string {
+  return new URLSearchParams(window.location.search).get("code") ?? sessionStorage.getItem(storedCodeKey) ?? "";
+}
 
 /**
  * The device login page (`/device`, M0-09a): a signed-in Person enters or confirms the code `chub login` showed, sees
@@ -17,7 +23,7 @@ const codeInUrl = () => new URLSearchParams(window.location.search).get("code") 
  */
 export function DevicePage() {
   const [step, setStep] = useState<Step>({ kind: "loading" });
-  const [code, setCode] = useState(codeInUrl);
+  const [code, setCode] = useState(codeToConfirm);
   const [failure, setFailure] = useState<FailureReport | undefined>();
   const fail = (err: unknown) => setFailure(describeFailure(err));
   const lookUp = (approvalCode: string) => {
@@ -27,12 +33,15 @@ export function DevicePage() {
 
   useEffect(() => {
     fetchSignedInPerson().then((person) => {
+      const pending = codeToConfirm();
       if (person === undefined) {
-        window.location.assign(signInHref(`${window.location.pathname}${window.location.search}`));
+        sessionStorage.setItem(storedCodeKey, pending);
+        window.location.assign(signInHref(window.location.pathname));
         return;
       }
+      sessionStorage.removeItem(storedCodeKey);
       setStep({ kind: "enter" });
-      if (codeInUrl() !== "") lookUp(codeInUrl());
+      if (pending !== "") lookUp(pending);
     }, fail);
   }, []);
 

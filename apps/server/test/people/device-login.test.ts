@@ -16,7 +16,6 @@ function loginAt(clock: { now: Date }): DeviceLogin {
   const { db } = database();
   return new DeviceLogin({
     devices: new PgDeviceStore(db),
-    tokens: new PgCliTokenStore(db, () => clock.now),
     now: () => clock.now,
   });
 }
@@ -83,7 +82,7 @@ test("an approved device code gets a CLI token once, which names the Person", as
   clock.now = later(5 * second);
   const granted = await login.poll(issued.deviceCode);
   expect(granted).toMatchObject({ kind: "approved", personId: owner });
-  const token = granted.kind === "approved" ? granted.accessToken : "";
+  const token = granted.kind === "approved" ? granted.cliToken : "";
   expect(token).toMatch(/^chub_cli_[\w-]{43}$/);
   await expect(new PgCliTokenStore(database().db, () => clock.now).lookUp(hashCliToken(token))).resolves.toEqual({
     personId: owner,
@@ -129,4 +128,12 @@ test("last used is written at most once a minute", async () => {
   await store.lookUp("t1");
   expect(await lastUsed()).toEqual(later(61 * second));
   await expect(store.lookUp("unknown")).resolves.toBeUndefined();
+});
+
+test("of two polls at the same moment, one is slowed down", async () => {
+  const clock = { now: start };
+  const login = loginAt(clock);
+  const issued = await login.issue("laptop");
+  const outcomes = await Promise.all([login.poll(issued.deviceCode), login.poll(issued.deviceCode)]);
+  expect(outcomes).toEqual(expect.arrayContaining([{ kind: "pending" }, { kind: "slow_down", intervalSeconds: 10 }]));
 });

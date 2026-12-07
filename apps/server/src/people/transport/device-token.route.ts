@@ -26,7 +26,11 @@ export function deviceTokenRoute(options: DeviceRouteOptions): RouteRegistration
   return (server) => {
     server.post("/v1/auth/device/token", async (request, reply) => {
       const outcome = await login.poll(stringField(request.body, "device_code"));
-      const refuse = (body: Record<string, unknown>) => reply.code(400).send(body);
+      const refuse = (body: Record<string, unknown>) => {
+        if (outcome.kind === "expired" || outcome.kind === "denied")
+          logger.info("device.token_refused", { correlation_id: request.id, reason: outcome.kind });
+        return reply.code(400).send(body);
+      };
       switch (outcome.kind) {
         case "pending":
           return refuse(refusal(request, "authorization_pending"));
@@ -41,7 +45,7 @@ export function deviceTokenRoute(options: DeviceRouteOptions): RouteRegistration
           if (person === undefined) throw new ChubError("CHUB_E_UNAUTHENTICATED");
           logger.info("device.token_issued", { correlation_id: request.id, person_id: person.id });
           return {
-            access_token: outcome.accessToken,
+            access_token: outcome.cliToken,
             token_type: "bearer",
             person: { login: person.login, name: person.name },
           };

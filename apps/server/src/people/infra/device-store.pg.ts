@@ -67,12 +67,16 @@ export class PgDeviceStore implements DeviceStore {
     return row === undefined ? undefined : toAuthorization(row);
   }
 
-  async recordPoll(deviceCodeHash: string, at: Date, intervalSeconds: number): Promise<void> {
-    await this.db
+  async recordPoll(poll: { authorization: DeviceAuthorization; at: Date; intervalSeconds: number }): Promise<boolean> {
+    const { authorization, at, intervalSeconds } = poll;
+    const previous = authorization.lastPolledAt;
+    const result = await this.db
       .updateTable("device_authorizations")
       .set({ last_polled_at: at, interval_seconds: intervalSeconds })
-      .where("device_code_hash", "=", deviceCodeHash)
-      .execute();
+      .where("device_code_hash", "=", authorization.deviceCodeHash)
+      .where((row) => (previous === null ? row("last_polled_at", "is", null) : row("last_polled_at", "=", previous)))
+      .executeTakeFirst();
+    return result.numUpdatedRows > 0n;
   }
 
   async decide(choice: {
@@ -87,18 +91,34 @@ export class PgDeviceStore implements DeviceStore {
       .set({ status: decision, person_id: personId, decided_at: now })
       .where("user_code", "=", approvalCode)
       .where("status", "=", "pending")
+      // The expiry rule is checked here too, so a decision and the deadline can't race.
       .where("expires_at", ">=", now)
       .executeTakeFirst();
     return result.numUpdatedRows > 0n;
   }
 
-  async redeem(deviceCodeHash: string): Promise<boolean> {
-    const result = await this.db
-      .updateTable("device_authorizations")
-      .set({ status: "redeemed" })
-      .where("device_code_hash", "=", deviceCodeHash)
-      .where("status", "=", "approved")
-      .executeTakeFirst();
-    return result.numUpdatedRows > 0n;
+  async redeem(redemption: { authorization: DeviceAuthorization; tokenHash: string; now: Date }): Promise<boolean> {
+    const { authorization, tokenHash, now } = redemption;
+    return this.db.transaction().execute(async (trx) => {
+      const redeemed = await trx
+        .updateTable("device_authorizations")
+        .set({ status: "redeemed" })
+        .where("device_code_hash", "=", authorization.deviceCodeHash)
+        .where("status", "=", "approved")
+        .returning(["person_id", "machine_name"])
+        .executeTakeFirst();
+      if (redeemed?.person_id == null) return false;
+      await trx
+        .insertInto("cli_tokens")
+        .values({
+          token_hash: tokenHash,
+          person_id: redeemed.person_id,
+          machine_name: redeemed.machine_name,
+          created_at: now,
+          last_used_at: now,
+        })
+        .execute();
+      return true;
+    });
   }
 }

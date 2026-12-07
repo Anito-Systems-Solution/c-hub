@@ -45,6 +45,21 @@ export function personOfRequest(
   );
 }
 
+/**
+ * The signed-in Person of a request's session cookie only: approving a device needs the browser, so a CLI token
+ * can't approve another machine. A bearer token is refused (and logged as `cli_token.rejected`).
+ */
+function browserPersonOf(deps: Pick<PeopleDependencies, "people" | "sessions">, logger: Logger) {
+  return authenticate<Person>(
+    {
+      sessionCookie: cookieNames.session,
+      bySession: (sessionId) => signedInPerson(deps, sessionId),
+      byCliToken: () => Promise.resolve(undefined),
+    },
+    logger,
+  );
+}
+
 /** Cookie parsing, then the sign-in, `/v1/me`, sign-out and device login routes. */
 export function peopleRoutes(
   options: PeopleRouteOptions & { deps: PeopleDependencies; now: () => Date },
@@ -55,9 +70,9 @@ export function peopleRoutes(
   };
   const personOf = personOfRequest(deps, logger);
   const device = {
-    login: new DeviceLogin({ devices: deps.devices, tokens: deps.tokens, now: options.now }),
+    login: new DeviceLogin({ devices: deps.devices, now: options.now }),
     people: deps.people,
-    personOf,
+    personOf: browserPersonOf(deps, logger),
     logger,
     publicUrl,
   };

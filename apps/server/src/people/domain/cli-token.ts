@@ -1,7 +1,8 @@
 // A CLI token: what `chub login` keeps on a machine instead of any GitHub token (ADR 0008). Only its SHA-256 hash is
 // stored (cli_tokens), with the Person, the machine's name and when it was created and last used.
 
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
+import { sha256Hex } from "./secret-hash.js";
 
 const prefix = "chub_cli_";
 const shape = /^chub_cli_[A-Za-z0-9_-]{43}$/;
@@ -9,7 +10,7 @@ const shape = /^chub_cli_[A-Za-z0-9_-]{43}$/;
 const touchAfterMs = 60 * 1000;
 
 export function hashCliToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
+  return sha256Hex(token);
 }
 
 /** `chub_cli_` and 32 random bytes as base64url (43 characters), with the hash that is stored. */

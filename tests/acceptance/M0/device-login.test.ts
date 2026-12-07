@@ -182,6 +182,13 @@ test("M0-09a/AC6 An unknown remote is a clear 404", async () => {
   const token = await approvedToken(chub, signedInPerson(chub, "ana", 90_202));
   const me = await chub.request("/v1/me", bearer(token));
   expect(await me.json()).toMatchObject({ login: "ana" });
+  // A CLI token can't approve another machine: that needs the browser's session.
+  const other = await issueDeviceCode(chub);
+  const approval = await chub.request(
+    "/v1/auth/device/approve",
+    json({ user_code: other.user_code }, { authorization: `Bearer ${token}` }),
+  );
+  expect(approval.status).toBe(401);
 
   const remote = encodeURIComponent("https://github.com/someone/elsewhere");
   const response = await chub.request(`/v1/projects/resolve?remote=${remote}`, bearer(token));

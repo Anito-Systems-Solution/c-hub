@@ -10,7 +10,7 @@ import { displayApprovalCode } from "../domain/user-code.js";
 export interface DeviceRouteOptions {
   login: DeviceLogin;
   people: Pick<PersonStore, "findById">;
-  /** The caller of a request (session cookie or CLI token), or throws CHUB_E_UNAUTHENTICATED. */
+  /** The signed-in Person of a request's session cookie (never a CLI token), or throws CHUB_E_UNAUTHENTICATED. */
   personOf: (request: FastifyRequest) => Promise<Person>;
   logger: Logger;
   /** CHUB_PUBLIC_URL, without a trailing slash. */

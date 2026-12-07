@@ -1,7 +1,7 @@
-import { createHash, randomBytes } from "node:crypto";
-import { type CliTokenStore } from "./cli-token-store.port.js";
+import { randomBytes } from "node:crypto";
 import { newCliToken } from "./cli-token.js";
 import { type DeviceStore } from "./device-store.port.js";
+import { sha256Hex } from "./secret-hash.js";
 import { newApprovalCode, parseApprovalCode } from "./user-code.js";
 
 /** RFC 8628 §3.2: how long a device code lives, and how often the CLI may poll at first. */
@@ -37,11 +37,7 @@ export type PollOutcome =
   | { kind: "slow_down"; intervalSeconds: number }
   | { kind: "expired" }
   | { kind: "denied" }
-  | { kind: "approved"; personId: string; accessToken: string };
-
-function hashDeviceCode(deviceCode: string): string {
-  return createHash("sha256").update(deviceCode).digest("hex");
-}
+  | { kind: "approved"; personId: string; cliToken: string };
 
 function isExpiredAt(authorization: DeviceAuthorization, now: Date): boolean {
   return now.getTime() > authorization.expiresAt.getTime();
@@ -55,7 +51,6 @@ function isTooFast(authorization: DeviceAuthorization, now: Date): boolean {
 
 export interface DeviceLoginDependencies {
   devices: DeviceStore;
-  tokens: CliTokenStore;
   now: () => Date;
 }
 
@@ -69,7 +64,7 @@ export class DeviceLogin {
     const deviceCode = randomBytes(32).toString("base64url");
     const approvalCode = newApprovalCode();
     await this.deps.devices.create({
-      deviceCodeHash: hashDeviceCode(deviceCode),
+      deviceCodeHash: sha256Hex(deviceCode),
       approvalCode,
       machineName,
       status: "pending",
@@ -101,7 +96,7 @@ export class DeviceLogin {
   /** One poll. An unknown or already redeemed device code answers like an expired one: it can never give a token. */
   async poll(deviceCode: string): Promise<PollOutcome> {
     const now = this.deps.now();
-    const deviceCodeHash = hashDeviceCode(deviceCode);
+    const deviceCodeHash = sha256Hex(deviceCode);
     const authorization = await this.deps.devices.findByDeviceCodeHash(deviceCodeHash);
     if (authorization === undefined || authorization.status === "redeemed" || isExpiredAt(authorization, now))
       return { kind: "expired" };
@@ -109,16 +104,17 @@ export class DeviceLogin {
     if (authorization.status === "approved") return this.redeem(authorization);
     const slowDown = isTooFast(authorization, now);
     const intervalSeconds = authorization.intervalSeconds + (slowDown ? slowDownStepSeconds : 0);
-    await this.deps.devices.recordPoll(deviceCodeHash, now, intervalSeconds);
+    const recorded = await this.deps.devices.recordPoll({ authorization, at: now, intervalSeconds });
+    // Another poll recorded itself in between: this one came too fast.
+    if (!recorded) return { kind: "slow_down", intervalSeconds: authorization.intervalSeconds + slowDownStepSeconds };
     return slowDown ? { kind: "slow_down", intervalSeconds } : { kind: "pending" };
   }
 
   private async redeem(authorization: DeviceAuthorization): Promise<PollOutcome> {
     const personId = authorization.personId;
-    if (personId === null || !(await this.deps.devices.redeem(authorization.deviceCodeHash)))
-      return { kind: "expired" };
+    if (personId === null) return { kind: "expired" };
     const { token, tokenHash } = newCliToken();
-    await this.deps.tokens.create({ tokenHash, personId, machineName: authorization.machineName });
-    return { kind: "approved", personId, accessToken: token };
+    const redeemed = await this.deps.devices.redeem({ authorization, tokenHash, now: this.deps.now() });
+    return redeemed ? { kind: "approved", personId, cliToken: token } : { kind: "expired" };
   }
 }

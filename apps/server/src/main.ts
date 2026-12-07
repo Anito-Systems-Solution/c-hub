@@ -83,6 +83,7 @@ function workspaceReadRoutes(
 ) {
   const store = new PgWorkspaceStore(db);
   const workspacesLogger = logger.child({ feature: "workspaces" });
+  const peopleLogger = logger.child({ feature: "people" });
   const access = new ProjectAccess({
     permissions: new GithubProjectPermission(app),
     cache: new PgAccessCache(db),
@@ -93,7 +94,7 @@ function workspaceReadRoutes(
   return workspaceRoutes({
     store,
     access,
-    personOf: personOfRequest(people, logger.child({ feature: "people" })),
+    personOf: personOfRequest(people, peopleLogger),
     appSlug: () => app.appSlug(),
     logger: workspacesLogger,
   });

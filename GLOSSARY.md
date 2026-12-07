@@ -30,6 +30,18 @@ _Avoid_: repo (in product language), app, workspace
 A human who signs into chub with their GitHub account. People see only the Workspaces and Projects whose repos they can read.
 _Avoid_: user (in product language), member
 
+**Device login**:
+How `chub login` signs a machine in (RFC 8628): the CLI shows an **Approval code**, the **Person** approves it in the browser, and the CLI gets a **CLI token**. No GitHub token reaches the machine.
+_Avoid_: device flow (in product language), pairing
+
+**Approval code**:
+The 8-letter code (`XXXX-XXXX`) a **Device login** shows, which the **Person** confirms on chub's `/device` page. RFC 8628 and the API call it `user_code`.
+_Avoid_: user code, PIN
+
+**CLI token**:
+chub's own bearer token (`chub_cli_…`) that a machine holds after a **Device login**, naming one **Person** and that machine. chub stores only its hash.
+_Avoid_: API key, access token (in product language), GitHub token
+
 ## Agent activity
 
 **Session**:
