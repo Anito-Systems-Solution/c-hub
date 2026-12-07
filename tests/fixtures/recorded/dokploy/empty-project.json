@@ -1,0 +1,14 @@
+{
+  "project_all": {
+    "status": 200,
+    "body": [
+      {
+        "projectId": "proj-chub",
+        "name": "chub",
+        "environments": [{ "environmentId": "env-production", "name": "production", "isDefault": true, "compose": [] }]
+      }
+    ]
+  },
+  "compose_one": null,
+  "schedules": null
+}
