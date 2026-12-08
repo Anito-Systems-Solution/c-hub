@@ -1,0 +1,58 @@
+{
+  "project_all": {
+    "status": 200,
+    "body": [
+      {
+        "projectId": "proj-chub",
+        "name": "chub",
+        "environments": [
+          {
+            "environmentId": "env-production",
+            "name": "production",
+            "isDefault": true,
+            "compose": [{ "composeId": "compose-staging", "name": "c-hub-staging", "composeStatus": "done" }]
+          }
+        ]
+      }
+    ]
+  },
+  "compose_one": {
+    "status": 200,
+    "body": {
+      "composeId": "compose-staging",
+      "name": "c-hub-staging",
+      "sourceType": "raw",
+      "composeFile": "@repo",
+      "env": "CHUB_VERSION=0.0.1\nCHUB_IMAGE_OWNER=***\nCHUB_PUBLIC_URL=***\nCHUB_MASTER_KEY=***\nPOSTGRES_PASSWORD=***\nDATABASE_URL=***",
+      "domains": [
+        {
+          "domainId": "dom-1",
+          "host": "staging.chub.test",
+          "port": 8080,
+          "https": true,
+          "serviceName": "server",
+          "certificateType": "letsencrypt"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "status": 200,
+    "body": [
+      {
+        "scheduleId": "sch-1",
+        "name": "pre-deploy-snapshot",
+        "serviceName": "postgres",
+        "command": "pg_dump",
+        "enabled": true
+      },
+      {
+        "scheduleId": "sch-2",
+        "name": "nightly-backup",
+        "serviceName": "postgres",
+        "command": "pg_dump",
+        "enabled": true
+      }
+    ]
+  }
+}

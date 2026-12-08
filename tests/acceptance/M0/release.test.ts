@@ -79,7 +79,7 @@ test("M0-03/AC4 the first release is v0.0.1 and pre-1.0 bumps stay small", async
 
 interface Workflow {
   on: Record<string, { types?: string[]; branches?: string[]; paths?: string[] } | null>;
-  jobs: Record<string, { steps: { uses?: string }[] }>;
+  jobs: Record<string, { steps?: { uses?: string }[] }>;
 }
 
 const workflow = (name: string): Workflow =>
@@ -98,7 +98,7 @@ test("M0-03/AC5 the workflows are wired correctly", () => {
   expect(release.on).toEqual({ push: { branches: ["main"] } });
 
   const uses = [prTitle, release].flatMap((file) =>
-    Object.values(file.jobs).flatMap((job) => job.steps.flatMap((step) => (step.uses ? [step.uses] : []))),
+    Object.values(file.jobs).flatMap((job) => (job.steps ?? []).flatMap((step) => (step.uses ? [step.uses] : []))),
   );
   expect(uses).toContainEqual(expect.stringMatching(/^googleapis\/release-please-action@/));
   for (const action of uses) expect(action).toMatch(/@[0-9a-f]{40}$/);

@@ -1,0 +1,66 @@
+# chub on Dokploy (staging) or any Docker host (M0-11, ADR 0011). Everything comes from environment variables;
+# scripts/deploy-staging.sh sets them through the Dokploy API. README.md §Deploy lists them.
+# The external network `dokploy-network` is Dokploy's own: its Traefik routes the domain to the server's port 8080.
+# Locally: `docker network create dokploy-network`, then `docker compose -f compose.dokploy.yaml --env-file <file> up -d --wait`.
+name: chub-staging
+
+services:
+  server:
+    image: ghcr.io/${CHUB_IMAGE_OWNER:?lower-case owner of the image}/c-hub:${CHUB_VERSION:?version to run}
+    restart: unless-stopped
+    # 0 while a snapshot is restored (`deploy-staging.sh restore-snapshot`); Postgres stays up.
+    deploy:
+      replicas: ${CHUB_SERVER_REPLICAS:-1}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+      CHUB_PUBLIC_URL: ${CHUB_PUBLIC_URL:?}
+      CHUB_PORT: "8080"
+      CHUB_LOG_LEVEL: ${CHUB_LOG_LEVEL:-info}
+      CHUB_MASTER_KEY: ${CHUB_MASTER_KEY:?}
+      CHUB_GITHUB_APP_ID: ${CHUB_GITHUB_APP_ID:?}
+      CHUB_GITHUB_APP_PRIVATE_KEY: ${CHUB_GITHUB_APP_PRIVATE_KEY:?}
+      CHUB_GITHUB_WEBHOOK_SECRET: ${CHUB_GITHUB_WEBHOOK_SECRET:?}
+      CHUB_GITHUB_CLIENT_ID: ${CHUB_GITHUB_CLIENT_ID:?}
+      CHUB_GITHUB_CLIENT_SECRET: ${CHUB_GITHUB_CLIENT_SECRET:?}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8080/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+    networks:
+      - default
+      - dokploy-network
+
+  postgres:
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: chub
+    volumes:
+      - chub-pg-data:/var/lib/postgresql/data
+      - chub-pg-snapshots:/snapshots
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chub -d chub"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+networks:
+  dokploy-network:
+    external: true
+
+volumes:
+  chub-pg-data:
+  chub-pg-snapshots:
